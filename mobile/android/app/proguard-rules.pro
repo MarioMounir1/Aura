@@ -37,3 +37,20 @@
 -keep class androidx.security.crypto.** { *; }
 -dontwarn androidx.security.crypto.**
 
+# Firebase
+-keep class com.google.firebase.** { *; }
+-dontwarn com.google.firebase.**
+
+# Google Sign-In & Auth
+-keep class com.google.android.gms.auth.api.** { *; }
+-dontwarn com.google.android.gms.auth.api.**
+
+# ML Kit / Mobile Scanner
+-keep class com.google.mlkit.** { *; }
+-dontwarn com.google.mlkit.**
+
+# Preserve AndroidX EdgeToEdge so R8 does not strip/obfuscate enableEdgeToEdge()
+-keep class androidx.activity.EdgeToEdge { *; }
+-keep class androidx.activity.SystemBarStyle { *; }
+
+
