@@ -5,12 +5,19 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'bloc/calorie_tracker_bloc.dart';
+import 'bloc/calorie_tracker_state.dart';
 import 'bloc/dashboard_bloc.dart';
 import 'bloc/dashboard_state.dart';
 import 'bloc/dashboard_event.dart';
+import 'bloc/food_search_bloc.dart';
+import 'bloc/food_search_state.dart';
+import 'bloc/workout_bloc.dart';
+import 'bloc/workout_state.dart';
 import 'meals_dashboard_screen.dart';
 import 'workout_screen.dart';
 import 'settings_screen.dart';
+import '../../../core/services/in_app_review_service.dart';
 import '../../../core/services/notification_service.dart';
 
 class DashboardTabWrapper extends StatefulWidget {
@@ -89,6 +96,21 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           NotificationService().requestPermissions();
         }
       });
+
+      // Track app open and trigger Google Play in-app review when eligible
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted) {
+          InAppReviewService.instance.recordAppOpen();
+        }
+      });
+    });
+  }
+
+  void _triggerReviewAfterDelay() {
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        InAppReviewService.instance.recordPositiveAction();
+      }
     });
   }
 
@@ -104,24 +126,49 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final navBottom = bottomInset > 0 ? bottomInset + 8 : 16.0;
 
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      behavior: HitTestBehavior.opaque,
-      child: Scaffold(
-        backgroundColor: theme.background,
-        body: Stack(
-          children: [
-            IndexedStack(
-              index: _currentIndex,
-              children: _screens,
-            ),
-            Positioned(
-              bottom: navBottom,
-              left: 24,
-              right: 24,
-              child: _buildCustomNavBar(context),
-            ),
-          ],
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<CalorieTrackerBloc, CalorieTrackerState>(
+          listener: (context, state) {
+            if (state is CalorieTrackerAnalysisSuccess) {
+              _triggerReviewAfterDelay();
+            }
+          },
+        ),
+        BlocListener<FoodSearchBloc, FoodSearchState>(
+          listener: (context, state) {
+            if (state is FoodLogSuccess) {
+              _triggerReviewAfterDelay();
+            }
+          },
+        ),
+        BlocListener<WorkoutBloc, WorkoutState>(
+          listener: (context, state) {
+            if (state is WorkoutSessionFinished) {
+              _triggerReviewAfterDelay();
+            }
+          },
+        ),
+      ],
+      child: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        behavior: HitTestBehavior.opaque,
+        child: Scaffold(
+          backgroundColor: theme.background,
+          body: Stack(
+            children: [
+              IndexedStack(
+                index: _currentIndex,
+                children: _screens,
+              ),
+              Positioned(
+                bottom: navBottom,
+                left: 24,
+                right: 24,
+                child: _buildCustomNavBar(context),
+              ),
+            ],
+          ),
         ),
       ),
     );
