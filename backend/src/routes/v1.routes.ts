@@ -5,7 +5,7 @@
 // ============================================================
 
 import { Router } from "express";
-import { register, login, getMe, updateGoals, googleLogin, appleLogin, upgradeUser, unsubscribeUser, revenueCatWebhook, forgotPassword, resetPassword } from "../controllers/user.controller";
+import { register, login, getMe, updateGoals, googleLogin, appleLogin, upgradeUser, unsubscribeUser, syncSubscription, revenueCatWebhook, forgotPassword, resetPassword } from "../controllers/user.controller";
 import { analyzeMealHandler, manualLogMealHandler, updateMealLog, voiceLogMealHandler, estimateTextMealHandler } from "../controllers/meal.controller";
 import { getDailyBriefingHandler, getWeeklyInsightsHandler } from "../controllers/coach.controller";
 import { scanLocalHandler, getAiUsageHandler } from "../controllers/local-llama.controller";
@@ -81,6 +81,7 @@ router.post("/users/subscribe", requireAuth, upgradeUser);
 router.patch("/users/subscribe", requireAuth, upgradeUser);
 router.delete("/users/subscribe", requireAuth, unsubscribeUser);
 router.post("/users/unsubscribe", requireAuth, unsubscribeUser);
+router.post("/users/sync-subscription", requireAuth, syncSubscription);
 
 /**
  * @route   POST /api/v1/revenuecat/webhook
