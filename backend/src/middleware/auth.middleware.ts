@@ -6,6 +6,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import prisma from "../services/prisma.service";
+import { syncUserPremiumStatus } from "../services/subscription.service";
 
 export interface JwtPayload {
   userId: string;
@@ -85,7 +86,8 @@ export async function requireAuth(
       return;
     }
 
-    req.user = { id: user.id, email: user.email, name: user.name, isPremium: user.isPremium };
+    const isPremium = await syncUserPremiumStatus(user.id, user.isPremium);
+    req.user = { id: user.id, email: user.email, name: user.name, isPremium };
     next();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unknown error";
@@ -127,7 +129,8 @@ export async function optionalAuth(
       select: { id: true, email: true, name: true, isActive: true, isPremium: true },
     });
     if (user && user.isActive) {
-      req.user = { id: user.id, email: user.email, name: user.name, isPremium: user.isPremium };
+      const isPremium = await syncUserPremiumStatus(user.id, user.isPremium);
+      req.user = { id: user.id, email: user.email, name: user.name, isPremium };
     }
   } catch {
     // Silently ignore invalid tokens in optional auth
