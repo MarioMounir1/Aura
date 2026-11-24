@@ -14,6 +14,10 @@ import jwt from "jsonwebtoken";
 import prisma from "../services/prisma.service";
 import { generateToken } from "../middleware/auth.middleware";
 import { sendPasswordResetEmail } from "../services/email.service";
+import {
+  invalidatePremiumCache,
+  syncUserPremiumStatus,
+} from "../services/subscription.service";
 
 // ── User Controller ──────────────────────────────────────────
 
@@ -78,6 +82,7 @@ export async function upgradeUser(req: Request, res: Response): Promise<void> {
         where: { id: userId },
         data: { isPremium: false },
       });
+      invalidatePremiumCache(userId);
       res.status(403).json({ success: false, error: "No active premium subscription found." });
       return;
     }
@@ -86,6 +91,7 @@ export async function upgradeUser(req: Request, res: Response): Promise<void> {
       where: { id: userId },
       data: { isPremium: true },
     });
+    invalidatePremiumCache(userId);
     res.json({
       success: true,
       data: { user: userPublicProfile(updated) },
@@ -103,6 +109,7 @@ export async function unsubscribeUser(req: Request, res: Response): Promise<void
       where: { id: userId },
       data: { isPremium: false },
     });
+    invalidatePremiumCache(userId);
     res.json({
       success: true,
       data: { user: userPublicProfile(updated) },
@@ -110,6 +117,51 @@ export async function unsubscribeUser(req: Request, res: Response): Promise<void
   } catch (err) {
     console.error("❌ [User] unsubscribeUser error:", err);
     res.status(500).json({ success: false, error: "Failed to remove premium membership." });
+  }
+}
+
+export async function syncSubscription(req: Request, res: Response): Promise<void> {
+  const userId = req.user!.id;
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        dailyCalorieGoal: true,
+        proteinGoal: true,
+        carbsGoal: true,
+        fatsGoal: true,
+        isPremium: true,
+        createdAt: true,
+        age: true,
+        weightKg: true,
+        heightCm: true,
+        targetWeightKg: true,
+        gender: true,
+        activityLevel: true,
+        goal: true,
+        language: true,
+      },
+    });
+
+    if (!user) {
+      res.status(404).json({ success: false, error: "User not found." });
+      return;
+    }
+
+    const isPremium = await syncUserPremiumStatus(user.id, user.isPremium, { force: true });
+    res.json({
+      success: true,
+      data: {
+        isPremium,
+        user: userPublicProfile({ ...user, isPremium }),
+      },
+    });
+  } catch (err) {
+    console.error("❌ [User] syncSubscription error:", err);
+    res.status(500).json({ success: false, error: "Failed to synchronize subscription status." });
   }
 }
 
@@ -332,13 +384,16 @@ export async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const liveIsPremium = user.isPremium
+      ? await syncUserPremiumStatus(user.id, user.isPremium, { force: true })
+      : false;
     const token = generateToken(user.id, user.email);
 
     console.log(`✅ [Auth] User logged in: ${email}`);
     res.json({
       success: true,
       data: {
-        user: userPublicProfile(user),
+        user: userPublicProfile({ ...user, isPremium: liveIsPremium }),
         token,
       },
     });
@@ -538,6 +593,10 @@ export async function getMe(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const liveIsPremium = user.isPremium
+      ? await syncUserPremiumStatus(user.id, user.isPremium, { force: true })
+      : false;
+
     const todayTotals = todayLogs.reduce(
       (acc, log) => ({
         calories: acc.calories + log.calories,
@@ -551,7 +610,7 @@ export async function getMe(req: Request, res: Response): Promise<void> {
     res.json({
       success: true,
       data: {
-        user: userPublicProfile(user),
+        user: userPublicProfile({ ...user, isPremium: liveIsPremium }),
         todaySummary: {
           consumed: todayTotals,
           remaining: {
@@ -709,12 +768,15 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const liveIsPremium = user.isPremium
+      ? await syncUserPremiumStatus(user.id, user.isPremium, { force: true })
+      : false;
     const token = generateToken(user.id, user.email);
 
     res.json({
       success: true,
       data: {
-        user: userPublicProfile(user),
+        user: userPublicProfile({ ...user, isPremium: liveIsPremium }),
         token,
       },
     });
@@ -798,12 +860,15 @@ export async function appleLogin(req: Request, res: Response): Promise<void> {
       return;
     }
 
+    const liveIsPremium = user.isPremium
+      ? await syncUserPremiumStatus(user.id, user.isPremium, { force: true })
+      : false;
     const token = generateToken(user.id, user.email);
 
     res.json({
       success: true,
       data: {
-        user: userPublicProfile(user),
+        user: userPublicProfile({ ...user, isPremium: liveIsPremium }),
         token,
       },
     });
@@ -837,9 +902,8 @@ export async function revenueCatWebhook(req: Request, res: Response): Promise<vo
   }
 
   const type = event.type;
-  const appUserId = event.app_user_id;
   const entitlementId = event.entitlement_id;
-  const entitlementIds = event.entitlement_ids || [];
+  const entitlementIds = Array.isArray(event.entitlement_ids) ? event.entitlement_ids : [];
 
   // Verify this event pertains to our "premium" entitlement
   const hasPremiumEntitlement = entitlementId === "premium" || entitlementIds.includes("premium");
@@ -848,24 +912,77 @@ export async function revenueCatWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
+  // Resolve Aura user ID across app_user_id, original_app_user_id, and aliases
+  const candidateIds = Array.from(
+    new Set(
+      [
+        event.app_user_id,
+        event.original_app_user_id,
+        ...(Array.isArray(event.aliases) ? event.aliases : []),
+      ].filter((id): id is string => typeof id === "string" && id.trim().length > 0 && !id.startsWith("$RCAnonymousID:"))
+    )
+  );
+
+  if (candidateIds.length === 0) {
+    console.warn(`⚠️ [RevenueCat Webhook] No valid Aura user ID in ${type} event.`);
+    res.json({ success: true, message: "Ignored: Anonymous RevenueCat user." });
+    return;
+  }
+
   try {
+    const targetUser = await prisma.user.findFirst({
+      where: { id: { in: candidateIds } },
+      select: { id: true },
+    });
+
+    if (!targetUser) {
+      console.warn(`⚠️ [RevenueCat Webhook] User not found for IDs [${candidateIds.join(", ")}] on ${type}.`);
+      res.json({ success: true, message: "Ignored: User not found." });
+      return;
+    }
+
+    const expirationAtMs = event.expiration_at_ms ? Number(event.expiration_at_ms) : null;
+    const isAlreadyExpired = expirationAtMs !== null && !Number.isNaN(expirationAtMs) && expirationAtMs <= Date.now();
+
     switch (type) {
       case "INITIAL_PURCHASE":
       case "RENEWAL":
+      case "UNCANCELLATION":
+      case "NON_RENEWING_PURCHASE":
+      case "SUBSCRIPTION_EXTENDED":
+      case "TEMPORARY_ENTITLEMENT_GRANT":
         await prisma.user.update({
-          where: { id: appUserId },
-          data: { isPremium: true },
+          where: { id: targetUser.id },
+          data: { isPremium: !isAlreadyExpired },
         });
-        console.log(`✅ [RevenueCat Webhook] Subscribed user ${appUserId} to premium via ${type}.`);
+        invalidatePremiumCache(targetUser.id);
+        console.log(`✅ [RevenueCat Webhook] Set user ${targetUser.id} isPremium=${!isAlreadyExpired} via ${type}.`);
         break;
 
       case "EXPIRATION":
       case "REVOCATION":
+      case "SUBSCRIPTION_PAUSED":
         await prisma.user.update({
-          where: { id: appUserId },
+          where: { id: targetUser.id },
           data: { isPremium: false },
         });
-        console.log(`⚠️ [RevenueCat Webhook] Suspended premium user ${appUserId} due to ${type}.`);
+        invalidatePremiumCache(targetUser.id);
+        console.log(`⚠️ [RevenueCat Webhook] Revoked premium for user ${targetUser.id} due to ${type}.`);
+        break;
+
+      case "CANCELLATION":
+      case "BILLING_ISSUE":
+        if (isAlreadyExpired) {
+          await prisma.user.update({
+            where: { id: targetUser.id },
+            data: { isPremium: false },
+          });
+          invalidatePremiumCache(targetUser.id);
+          console.log(`⚠️ [RevenueCat Webhook] Revoked expired trial/subscription for user ${targetUser.id} on ${type}.`);
+        } else {
+          invalidatePremiumCache(targetUser.id);
+          console.log(`ℹ️ [RevenueCat Webhook] ${type} recorded for user ${targetUser.id}; access ends at ${expirationAtMs ? new Date(expirationAtMs).toISOString() : "expiration"}.`);
+        }
         break;
 
       default:
