@@ -52,20 +52,17 @@ class PurchaseService {
 
 
 
-      // Listen for subscription updates in real-time
+      // Listen for subscription updates in real-time (both upgrades and trial/subscription expirations)
       Purchases.addCustomerInfoUpdateListener((customerInfo) {
         final isActive = customerInfo.entitlements.all['premium']?.isActive ?? false;
-        if (isActive) {
-          setMockPremiumStatus(true);
-        }
+        _handleEntitlementStatus(isActive, notifyBackendIfInactive: !isActive);
       });
 
-      // Emit initial entitlement state if active
+      // Emit initial entitlement state (both active and expired)
+      await Purchases.invalidateCustomerInfoCache();
       final currentInfo = await Purchases.getCustomerInfo();
       final isInitActive = currentInfo.entitlements.all['premium']?.isActive ?? false;
-      if (isInitActive) {
-        setMockPremiumStatus(true);
-      }
+      _handleEntitlementStatus(isInitActive, notifyBackendIfInactive: !isInitActive);
     } catch (e) {
       print('❌ [RevenueCat] Initialization error: $e');
     }
@@ -76,8 +73,10 @@ class PurchaseService {
     try {
       if (!Platform.isAndroid && !Platform.isIOS) return;
       await Purchases.logIn(appUserId);
+      await Purchases.invalidateCustomerInfoCache();
       final currentInfo = await Purchases.getCustomerInfo();
-      setMockPremiumStatus(currentInfo.entitlements.all['premium']?.isActive ?? false);
+      final isActive = currentInfo.entitlements.all['premium']?.isActive ?? false;
+      _handleEntitlementStatus(isActive, notifyBackendIfInactive: !isActive);
     } catch (e) {
       print('❌ [RevenueCat] LogIn error: $e');
     }
@@ -122,9 +121,10 @@ class PurchaseService {
     if (isTestMode) return false;
     try {
       if (!Platform.isAndroid && !Platform.isIOS) return false;
+      await Purchases.invalidateCustomerInfoCache();
       final customerInfo = await Purchases.getCustomerInfo();
       final isActive = customerInfo.entitlements.all['premium']?.isActive ?? false;
-      _premiumStreamController.add(isActive);
+      _handleEntitlementStatus(isActive, notifyBackendIfInactive: !isActive);
       return isActive;
     } catch (e) {
       print('❌ [RevenueCat] syncCustomerInfoOnLaunch error: $e');
@@ -160,7 +160,7 @@ class PurchaseService {
     try {
       final customerInfo = await Purchases.restorePurchases();
       final isNowPremium = customerInfo.entitlements.all['premium']?.isActive ?? false;
-      _premiumStreamController.add(isNowPremium);
+      _handleEntitlementStatus(isNowPremium, notifyBackendIfInactive: !isNowPremium);
       return isNowPremium;
     } catch (e) {
       print('❌ [RevenueCat] restore error: $e');
@@ -190,8 +190,28 @@ class PurchaseService {
     return false;
   }
 
-  /// For mock/fallback testing purposes
+  /// Handle entitlement updates from RevenueCat and sync expired trials to backend
+  void _handleEntitlementStatus(bool isActive, {bool notifyBackendIfInactive = false}) {
+    setMockPremiumStatus(isActive);
+    if (!isActive && notifyBackendIfInactive) {
+      unawaited(_syncExpiredStatusWithBackend());
+    }
+  }
+
+  /// Ask backend to re-verify RevenueCat entitlement when client detects expiration
+  Future<void> _syncExpiredStatusWithBackend() async {
+    try {
+      final isAuthenticated = await ApiClient().isAuthenticated();
+      if (!isAuthenticated) return;
+      await ApiClient().dio.post('/users/sync-subscription');
+    } catch (e) {
+      print('⚠️ [RevenueCat] Backend subscription sync failed: $e');
+    }
+  }
+
+  /// Update local cached status and notify listeners
   void setMockPremiumStatus(bool isPremium) {
+    unawaited(ApiClient().saveIsPremium(isPremium));
     if (_currentMockStatus != isPremium) {
       _currentMockStatus = isPremium;
       _premiumStreamController.add(isPremium);
