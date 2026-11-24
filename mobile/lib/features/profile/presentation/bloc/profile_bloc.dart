@@ -175,15 +175,13 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     UpdatePremiumStatus event,
     Emitter<ProfileState> emit,
   ) {
+    unawaited(ApiClient().saveIsPremium(event.isPremium));
     final currentState = state;
     if (currentState is ProfileLoaded) {
-      // If the backend already considers this user premium, do not let RevenueCat sandbox override with false
-      if (currentState.user['isPremium'] == true && !event.isPremium) {
-        return;
-      }
       if (currentState.user['isPremium'] == event.isPremium) return;
       final updatedUser = Map<String, dynamic>.from(currentState.user);
       updatedUser['isPremium'] = event.isPremium;
+      unawaited(repository.cacheUserProfile(updatedUser));
       emit(ProfileLoaded(
         user: updatedUser,
         isOnboardingCompleted: currentState.isOnboardingCompleted,
