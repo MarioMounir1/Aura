@@ -7750,7 +7750,27 @@ void _showAIExerciseGuideModal(BuildContext context, String title, String target
   String executionGuide = 'Unrack the weight, lower it steadily to mid-chest while keeping elbows at a 45° angle, then explode upward.';
   String proTip = 'Maintain a solid arch with feet planted firmly. Focus on squeezing your chest at peak contraction.';
 
-  if (lower.contains('incline')) {
+  if (lower.contains('pulldown') || lower.contains('lat pull')) {
+    muscleGroup = 'Lats & Upper Back';
+    setupGuide = 'Sit upright with thighs locked under the pad, grip the wide bar slightly wider than shoulder-width, and keep your chest lifted.';
+    executionGuide = 'Pull the bar smoothly down toward your upper chest by driving your elbows down and back. Pause and squeeze your lats, then return slowly with full control.';
+    proTip = 'Avoid swinging your torso backward. Focus on pulling through your elbows rather than your hands to maximize lat engagement.';
+  } else if (lower.contains('pull up') || lower.contains('pullup') || lower.contains('chin up')) {
+    muscleGroup = 'Lats, Upper Back & Biceps';
+    setupGuide = 'Hang from the bar with an overhand grip slightly wider than shoulder-width, depress your shoulder blades, and brace your core.';
+    executionGuide = 'Pull your chest toward the bar by driving elbows down toward your ribs, then lower yourself steadily to a full dead hang.';
+    proTip = 'Avoid kipping or swinging your legs. Control the eccentric lowering phase for maximum back growth.';
+  } else if (lower.contains('face pull') || lower.contains('rear delt')) {
+    muscleGroup = 'Rear Delts & Upper Back';
+    setupGuide = 'Set the cable pulley at upper-chest to eye level with a rope attachment, step back into a staggered stance, and grip with thumbs pointing back.';
+    executionGuide = 'Pull the rope toward your forehead while flaring your elbows high and externally rotating your shoulders at peak contraction.';
+    proTip = 'Keep the weight light and controlled—focus on squeezing your rear delts and upper back rather than leaning back.';
+  } else if (lower.contains('row')) {
+    muscleGroup = 'Mid-Back, Lats & Rhomboids';
+    setupGuide = 'Maintain a neutral spine with chest proud and core braced. Grip the handle or bar firmly with shoulders pulled down away from your ears.';
+    executionGuide = 'Drive your elbows straight back toward your hips, squeezing your shoulder blades together firmly before extending smoothly.';
+    proTip = 'Avoid rounding your lower back or jerking the weight with momentum. Hold the peak squeeze for a full second.';
+  } else if (lower.contains('incline')) {
     muscleGroup = 'Upper Chest & Front Delts';
     setupGuide = 'Set the bench angle to 30°, press your back firmly against the pad, and position dumbbells at upper chest level.';
     executionGuide = 'Drive dumbbells straight up toward the ceiling, keeping wrists neutral. Lower smoothly under full tension.';
@@ -7780,6 +7800,31 @@ void _showAIExerciseGuideModal(BuildContext context, String title, String target
     setupGuide = 'Stand hip-width apart, hinge at your hips while keeping spine flat and chest upright.';
     executionGuide = 'Lower bar down along your shins until feeling a stretch in hamstrings, then drive hips forward to stand.';
     proTip = 'Keep the bar close to your body at all times to protect lower back and maximize hamstring tension.';
+  } else if (lower.contains('leg curl') || lower.contains('hamstring')) {
+    muscleGroup = 'Hamstrings';
+    setupGuide = 'Adjust the pad just above your heels and press your hips firmly into the bench throughout the set.';
+    executionGuide = 'Curl the pad smoothly toward your glutes, pause at peak contraction, and lower slowly without letting the stack slam.';
+    proTip = 'Keep your hips glued to the pad—lifting your hips shifts tension away from the hamstrings.';
+  } else if (lower.contains('calf')) {
+    muscleGroup = 'Calves (Gastrocnemius & Soleus)';
+    setupGuide = 'Place the balls of your feet firmly on the platform edge with knees straight (or slightly bent) and core braced.';
+    executionGuide = 'Lower heels into a full stretch at the bottom, then press high onto your toes and squeeze hard at the top.';
+    proTip = 'Pause for 1–2 seconds at both the bottom stretch and top peak to eliminate Achilles tendon bounce.';
+  } else if (lower.contains('pushdown') || lower.contains('tricep') || lower.contains('skull') || lower.contains('crusher')) {
+    muscleGroup = 'Triceps';
+    setupGuide = 'Pin your elbows tightly against your sides (or stacked over shoulders for skull crushers) with wrists neutral.';
+    executionGuide = 'Extend your elbows smoothly to full lockout, squeezing the triceps hard before returning with control.';
+    proTip = 'Do not let your elbows flare out or drift forward—pure elbow hinge keeps 100% tension on the triceps.';
+  } else if (lower.contains('curl') || lower.contains('bicep')) {
+    muscleGroup = 'Biceps & Forearms';
+    setupGuide = 'Stand tall with elbows pinned at your sides, shoulders pulled back, and grip the bar or dumbbells firmly.';
+    executionGuide = 'Curl the weight smoothly up toward your shoulders, squeeze the biceps at the top, and lower slowly under control.';
+    proTip = 'Avoid swinging your torso or letting elbows travel forward. Control the lowering phase for 2–3 seconds.';
+  } else if (lower.contains('crunch') || lower.contains('leg raise') || lower.contains('ab') || lower.contains('core')) {
+    muscleGroup = 'Core & Abdominals';
+    setupGuide = 'Brace your midsection, keep your lower back controlled, and avoid pulling on your neck.';
+    executionGuide = 'Curl your ribcage toward your pelvis (or raise your legs with pelvic tilt), exhaling firmly at peak contraction.';
+    proTip = 'Focus on spinal flexion rather than hip-flexor swinging to keep maximum tension on your abs.';
   }
 
   showModalBottomSheet(
