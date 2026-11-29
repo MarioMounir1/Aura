@@ -71,8 +71,8 @@ class ExerciseMediaService {
     ),
     'dumbbell_shoulder_press': const ExerciseMediaInfo(
       name: 'Dumbbell Shoulder Press',
-      gifUrl: '$_gifsBase/0361-84RyJf8.gif',
-      thumbnailUrl: '$_imagesBase/0361-84RyJf8.jpg',
+      gifUrl: '$_gifsBase/0405-znQUdHY.gif',
+      thumbnailUrl: '$_imagesBase/0405-znQUdHY.jpg',
     ),
     'lateral_raises': const ExerciseMediaInfo(
       name: 'Cable Lateral Raises',
@@ -81,8 +81,8 @@ class ExerciseMediaService {
     ),
     'dumbbell_lateral_raise': const ExerciseMediaInfo(
       name: 'Dumbbell Lateral Raises',
-      gifUrl: '$_gifsBase/0311-AQ0mC4Y.gif',
-      thumbnailUrl: '$_imagesBase/0311-AQ0mC4Y.jpg',
+      gifUrl: '$_gifsBase/0334-DsgkuIt.gif',
+      thumbnailUrl: '$_imagesBase/0334-DsgkuIt.jpg',
     ),
     'arnold_press': const ExerciseMediaInfo(
       name: 'Arnold Press',
@@ -103,8 +103,8 @@ class ExerciseMediaService {
     ),
     'lat_pulldown': const ExerciseMediaInfo(
       name: 'Lat Pulldown',
-      gifUrl: '$_gifsBase/2330-LEprlgG.gif',
-      thumbnailUrl: '$_imagesBase/2330-LEprlgG.jpg',
+      gifUrl: '$_gifsBase/0197-qdRxqCj.gif',
+      thumbnailUrl: '$_imagesBase/0197-qdRxqCj.jpg',
     ),
     'barbell_row': const ExerciseMediaInfo(
       name: 'Barbell Row',
@@ -118,8 +118,8 @@ class ExerciseMediaService {
     ),
     'cable_row': const ExerciseMediaInfo(
       name: 'Cable Row',
-      gifUrl: '$_gifsBase/0159-kesXOpB.gif',
-      thumbnailUrl: '$_imagesBase/0159-kesXOpB.jpg',
+      gifUrl: '$_gifsBase/0861-fUBheHs.gif',
+      thumbnailUrl: '$_imagesBase/0861-fUBheHs.jpg',
     ),
     'deadlift': const ExerciseMediaInfo(
       name: 'Deadlift',
@@ -135,8 +135,8 @@ class ExerciseMediaService {
     ),
     'leg_press': const ExerciseMediaInfo(
       name: 'Leg Press',
-      gifUrl: '$_gifsBase/1425-WWD6FzI.gif',
-      thumbnailUrl: '$_imagesBase/1425-WWD6FzI.jpg',
+      gifUrl: '$_gifsBase/0739-10Z2DXU.gif',
+      thumbnailUrl: '$_imagesBase/0739-10Z2DXU.jpg',
     ),
     'rdl': const ExerciseMediaInfo(
       name: 'Romanian Deadlifts',
