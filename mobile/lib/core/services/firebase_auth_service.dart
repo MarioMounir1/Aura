@@ -2,7 +2,9 @@
 // Aura — Firebase Authentication Service
 // Wraps FirebaseAuth + GoogleSignIn to provide a verified ID token.
 
+import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -44,7 +46,9 @@ class FirebaseAuthService {
         onTimeout: () {
           throw PlatformException(
             code: 'SIGN_IN_TIMEOUT',
-            message: 'Google Play Services took too long to respond. Please try again.',
+            message: (!kIsWeb && Platform.isAndroid)
+                ? 'Google Play Services took too long to respond. Please try again.'
+                : 'Google Sign-In took too long to respond. Please try again.',
           );
         },
       );
@@ -79,10 +83,12 @@ class FirebaseAuthService {
       );
     } catch (e, stackTrace) {
       String? runtimeSha1;
-      try {
-        const channel = MethodChannel('com.mario.aura/app_info');
-        runtimeSha1 = await channel.invokeMethod<String>('getSigningSha1');
-      } catch (_) {}
+      if (!kIsWeb && Platform.isAndroid) {
+        try {
+          const channel = MethodChannel('com.mario.aura/app_info');
+          runtimeSha1 = await channel.invokeMethod<String>('getSigningSha1');
+        } catch (_) {}
+      }
 
       final buffer = StringBuffer();
       buffer.writeln('Google Sign-In failed.');
