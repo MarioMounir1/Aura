@@ -95,7 +95,13 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // ── Firebase Initialization ───────────────────────────────────
-  await Firebase.initializeApp();
+  bool firebaseInitialized = false;
+  try {
+    await Firebase.initializeApp();
+    firebaseInitialized = Firebase.apps.isNotEmpty;
+  } catch (e) {
+    debugPrint('Firebase init skipped (missing config): $e');
+  }
 
   // ── Push Notifications & Local Alerts ─────────────────────────
   try {
@@ -110,15 +116,21 @@ Future<void> main() async {
     debugPrint('NotificationService init error: $e');
   }
 
-  // Route all Flutter framework errors to Crashlytics
-  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+  if (firebaseInitialized) {
+    try {
+      // Route all Flutter framework errors to Crashlytics
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
 
-  // Route async errors outside Flutter framework to Crashlytics
-  // ignore: deprecated_member_use
-  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+      // Route async errors outside Flutter framework to Crashlytics
+      // ignore: deprecated_member_use
+      await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
 
-  // Log app_open event to Analytics
-  await FirebaseAnalytics.instance.logAppOpen();
+      // Log app_open event to Analytics
+      await FirebaseAnalytics.instance.logAppOpen();
+    } catch (e) {
+      debugPrint('Firebase Crashlytics/Analytics setup error: $e');
+    }
+  }
 
   // Force portrait orientation
   try {
