@@ -4,6 +4,7 @@
 
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -20,9 +21,10 @@ class FirebaseAuthService {
 
   // ── Current user ──────────────────────────────────────────────
 
-  User? get currentUser => _auth.currentUser;
+  User? get currentUser => Firebase.apps.isEmpty ? null : _auth.currentUser;
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  Stream<User?> get authStateChanges =>
+      Firebase.apps.isEmpty ? const Stream.empty() : _auth.authStateChanges();
 
   // ── Google Sign-In ────────────────────────────────────────────
 
@@ -130,8 +132,8 @@ class FirebaseAuthService {
 
   Future<void> signOut() async {
     await Future.wait([
-      _auth.signOut(),
-      _googleSignIn.signOut(),
+      if (Firebase.apps.isNotEmpty) _auth.signOut().catchError((_) {}),
+      _googleSignIn.signOut().catchError((_) => null),
     ]);
   }
 
@@ -140,6 +142,7 @@ class FirebaseAuthService {
   /// Returns a fresh Firebase ID token for the currently signed-in user,
   /// or null if not signed in.
   Future<String?> getIdToken({bool forceRefresh = false}) async {
+    if (Firebase.apps.isEmpty) return null;
     return await _auth.currentUser?.getIdToken(forceRefresh);
   }
 }
