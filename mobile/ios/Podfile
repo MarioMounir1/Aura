@@ -55,6 +55,23 @@ post_install do |installer|
           config.build_settings[k] = v.map { |i| i.is_a?(String) ? i.gsub("DT_TOOLCHAIN_DIR", "TOOLCHAIN_DIR") : i }
         end
       end
+
+      if config.base_configuration_reference
+        xcconfig_path = config.base_configuration_reference.real_path
+        if File.exist?(xcconfig_path)
+          xcconfig = File.read(xcconfig_path)
+          if xcconfig.include?("DT_TOOLCHAIN_DIR")
+            File.write(xcconfig_path, xcconfig.gsub("DT_TOOLCHAIN_DIR", "TOOLCHAIN_DIR"))
+          end
+        end
+      end
+    end
+  end
+
+  Dir.glob(File.join(installer.sandbox.root.to_s, "Target Support Files", "**", "*.xcconfig")).each do |xcconfig_path|
+    xcconfig = File.read(xcconfig_path)
+    if xcconfig.include?("DT_TOOLCHAIN_DIR")
+      File.write(xcconfig_path, xcconfig.gsub("DT_TOOLCHAIN_DIR", "TOOLCHAIN_DIR"))
     end
   end
 end
