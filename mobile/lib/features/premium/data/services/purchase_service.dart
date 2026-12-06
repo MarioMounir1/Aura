@@ -24,10 +24,12 @@ class PurchaseService {
 
   // Public API Keys for Mobile App SDK
   static const _googleApiKey = String.fromEnvironment('REVENUECAT_GOOGLE_KEY', defaultValue: 'goog_yltfLffqMriTAuxEGOoODmTexnN');
-  static const _appleApiKey  = String.fromEnvironment('REVENUECAT_APPLE_KEY', defaultValue: 'goog_yltfLffqMriTAuxEGOoODmTexnN');
+  // Set via --dart-define=REVENUECAT_APPLE_KEY=appl_... once App Store Connect / RevenueCat iOS key is ready
+  static const _appleApiKey  = String.fromEnvironment('REVENUECAT_APPLE_KEY', defaultValue: '');
 
   final _premiumStreamController = StreamController<bool>.broadcast();
   bool? _currentMockStatus;
+  bool _isConfigured = false;
 
   /// Stream to listen to real-time subscription status changes (isPremium)
   Stream<bool> get premiumStream => _premiumStreamController.stream;
@@ -42,6 +44,10 @@ class PurchaseService {
       }
 
       final apiKey = Platform.isAndroid ? _googleApiKey : _appleApiKey;
+      if (apiKey.isEmpty || (Platform.isIOS && apiKey.startsWith('goog_'))) {
+        debugPrint('⚠️ [RevenueCat] Missing iOS Apple API key (REVENUECAT_APPLE_KEY). Skipping Purchases.configure on iOS.');
+        return;
+      }
       if (apiKey.startsWith('test_') && kReleaseMode) {
         print('⚠️ [RevenueCat] Test key detected in release mode. Skipping Purchases.configure to allow app testing.');
         return;
@@ -49,6 +55,7 @@ class PurchaseService {
 
       final configuration = PurchasesConfiguration(apiKey)..appUserID = appUserId;
       await Purchases.configure(configuration);
+      _isConfigured = true;
 
 
 
@@ -71,7 +78,7 @@ class PurchaseService {
   /// Log in the user to sync entitlements across devices
   Future<void> logIn(String appUserId) async {
     try {
-      if (!Platform.isAndroid && !Platform.isIOS) return;
+      if ((!Platform.isAndroid && !Platform.isIOS) || !_isConfigured) return;
       await Purchases.logIn(appUserId);
       await Purchases.invalidateCustomerInfoCache();
       final currentInfo = await Purchases.getCustomerInfo();
@@ -86,7 +93,7 @@ class PurchaseService {
   Future<void> logOut() async {
     try {
       setMockPremiumStatus(false);
-      if (!Platform.isAndroid && !Platform.isIOS) return;
+      if ((!Platform.isAndroid && !Platform.isIOS) || !_isConfigured) return;
       await Purchases.logOut();
     } catch (e) {
       print('⚠️ [RevenueCat] LogOut error: $e');
@@ -96,7 +103,7 @@ class PurchaseService {
   /// Check current entitlement status synchronously/on-demand
   Future<bool> isPremium() async {
     try {
-      if (!Platform.isAndroid && !Platform.isIOS) return false;
+      if ((!Platform.isAndroid && !Platform.isIOS) || !_isConfigured) return false;
       final customerInfo = await Purchases.getCustomerInfo();
       return customerInfo.entitlements.all['premium']?.isActive ?? false;
     } catch (e) {
@@ -120,7 +127,7 @@ class PurchaseService {
   Future<bool> syncCustomerInfoOnLaunch() async {
     if (isTestMode) return false;
     try {
-      if (!Platform.isAndroid && !Platform.isIOS) return false;
+      if ((!Platform.isAndroid && !Platform.isIOS) || !_isConfigured) return false;
       await Purchases.invalidateCustomerInfoCache();
       final customerInfo = await Purchases.getCustomerInfo();
       final isActive = customerInfo.entitlements.all['premium']?.isActive ?? false;
