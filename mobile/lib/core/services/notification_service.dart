@@ -19,7 +19,7 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FirebaseMessaging _fcm = FirebaseMessaging.instance;
+  FirebaseMessaging get _fcm => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications = FlutterLocalNotificationsPlugin();
 
   static const String channelId = 'aura_high_importance_channel';
@@ -48,8 +48,10 @@ class NotificationService {
     _isInitialized = true;
     onNotificationTapped = onRouteNavigation;
 
-    // 1. Background message handler
-    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    // 1. Background message handler (only when Firebase is initialized)
+    if (Firebase.apps.isNotEmpty) {
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+    }
 
     // 2. Android notification channel initialization
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -74,6 +76,11 @@ class NotificationService {
     final androidImplementation = _localNotifications.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     if (androidImplementation != null) {
       await androidImplementation.createNotificationChannel(_channel);
+    }
+
+    if (Firebase.apps.isEmpty) {
+      debugPrint('ℹ️ [NotificationService] Firebase not initialized; skipping FCM listeners.');
+      return;
     }
 
     // 3. Foreground message listener (Show local heads-up notification)
@@ -136,6 +143,20 @@ class NotificationService {
   /// Request push notification permissions from the user
   Future<bool> requestPermissions() async {
     try {
+      if (Firebase.apps.isEmpty) {
+        final iosImpl = _localNotifications
+            .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+        if (iosImpl != null) {
+          return await iosImpl.requestPermissions(
+                alert: true,
+                badge: true,
+                sound: true,
+              ) ??
+              false;
+        }
+        return false;
+      }
+
       final settings = await _fcm.requestPermission(
         alert: true,
         announcement: false,
@@ -162,6 +183,7 @@ class NotificationService {
 
   /// Retrieve the current FCM token
   Future<String?> getDeviceToken() async {
+    if (Firebase.apps.isEmpty) return null;
     try {
       _fcmToken = await _fcm.getToken();
       return _fcmToken;
