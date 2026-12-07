@@ -23,6 +23,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/services/analytics_service.dart';
 import '../../../core/widgets/ad_banner.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../premium/data/services/purchase_service.dart';
@@ -780,6 +781,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     };
 
     await _persistWorkoutSummary(todayStr, summaryData);
+    AnalyticsService.instance.workoutSessionCompleted(
+      durationMinutes: durationSeconds ~/ 60,
+      exercises: loggedSummary.length,
+    );
 
     if (currentSessionId != null && currentSessionId.isNotEmpty) {
       try {
@@ -1058,6 +1063,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFEAF5EE),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1071,26 +1077,33 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                         });
                       },
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 105,
-                      child: TextField(
-                        controller: controller,
-                        textAlign: TextAlign.center,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        autofocus: true,
-                        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1C2B1E)),
-                        decoration: InputDecoration(
-                          suffixText: 'kg',
-                          filled: true,
-                          fillColor: const Color(0xFFF1F6F2),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    const SizedBox(width: 6),
+                    // Flexible + max width: fits "182.5 kg" / "27 reps" on small
+                    // phones (dialog content can be < 200dp wide) without clipping.
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: TextField(
+                          controller: controller,
+                          textAlign: TextAlign.center,
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          autofocus: true,
+                          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF1C2B1E)),
+                          decoration: InputDecoration(
+                            suffixText: 'kg',
+                            suffixStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF7A8B7B)),
+                            isDense: true,
+                            filled: true,
+                            fillColor: const Color(0xFFF1F6F2),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFEAF5EE),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1162,6 +1175,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFEAF5EE),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1175,26 +1189,33 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                         });
                       },
                     ),
-                    const SizedBox(width: 10),
-                    SizedBox(
-                      width: 105,
-                      child: TextField(
-                        controller: controller,
-                        textAlign: TextAlign.center,
-                        keyboardType: TextInputType.number,
-                        autofocus: true,
-                        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1C2B1E)),
-                        decoration: InputDecoration(
-                          suffixText: 'reps',
-                          filled: true,
-                          fillColor: const Color(0xFFF1F6F2),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                    const SizedBox(width: 6),
+                    // Flexible + max width: fits "182.5 kg" / "27 reps" on small
+                    // phones (dialog content can be < 200dp wide) without clipping.
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 140),
+                        child: TextField(
+                          controller: controller,
+                          textAlign: TextAlign.center,
+                          keyboardType: TextInputType.number,
+                          autofocus: true,
+                          style: GoogleFonts.inter(fontSize: 18, fontWeight: FontWeight.w800, color: const Color(0xFF1C2B1E)),
+                          decoration: InputDecoration(
+                            suffixText: 'reps',
+                            suffixStyle: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF7A8B7B)),
+                            isDense: true,
+                            filled: true,
+                            fillColor: const Color(0xFFF1F6F2),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     IconButton(
+                      visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFEAF5EE),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -1961,8 +1982,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                 onTap: () => _updateSetWeight(_activeExerciseIndex, sIdx, -2.5),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
-                                  width: 28,
-                                  height: 28,
+                                  width: 26,
+                                  height: 26,
                                   decoration: const BoxDecoration(
                                     color: Colors.white,
                                     shape: BoxShape.circle,
@@ -1984,7 +2005,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               child: InkWell(
                                 onTap: () => _showEditWeightDialog(_activeExerciseIndex, sIdx),
                                 child: Center(
-                                  child: Row(
+                                  // scaleDown: never clip "182.5 kg" on narrow screens
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -2009,6 +2033,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                       ),
                                     ],
                                   ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -2019,8 +2044,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                 onTap: () => _updateSetWeight(_activeExerciseIndex, sIdx, 2.5),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
-                                  width: 28,
-                                  height: 28,
+                                  width: 26,
+                                  height: 26,
                                   decoration: const BoxDecoration(
                                     color: Colors.white,
                                     shape: BoxShape.circle,
@@ -2070,8 +2095,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                 onTap: () => _updateSetReps(_activeExerciseIndex, sIdx, -1),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
-                                  width: 28,
-                                  height: 28,
+                                  width: 26,
+                                  height: 26,
                                   decoration: const BoxDecoration(
                                     color: Colors.white,
                                     shape: BoxShape.circle,
@@ -2093,13 +2118,16 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               child: InkWell(
                                 onTap: () => _showEditRepsDialog(_activeExerciseIndex, sIdx),
                                 child: Center(
-                                  child: Text(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
                                     '${setDraft.reps}',
                                     style: GoogleFonts.inter(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w800,
                                       color: const Color(0xFF1C2B1E),
                                     ),
+                                  ),
                                   ),
                                 ),
                               ),
@@ -2111,8 +2139,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                 onTap: () => _updateSetReps(_activeExerciseIndex, sIdx, 1),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
-                                  width: 28,
-                                  height: 28,
+                                  width: 26,
+                                  height: 26,
                                   decoration: const BoxDecoration(
                                     color: Colors.white,
                                     shape: BoxShape.circle,
@@ -6357,6 +6385,9 @@ class CoachChatCard extends StatefulWidget {
 }
 
 class _CoachChatCardState extends State<CoachChatCard> {
+  /// Free AI Coach messages left today (from X-Coach-Remaining); null = unknown/unlimited.
+  int? _coachRemaining;
+
   final List<CoachChatMessage> _messages = [];
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -6406,24 +6437,13 @@ class _CoachChatCardState extends State<CoachChatCard> {
     final msg = retryMsg ?? _controller.text.trim();
     if (msg.isEmpty || _isInterpreting) return;
 
+    // Free users get a few AI Coach messages per day; the server enforces
+    // the limit and answers 403 PREMIUM_REQUIRED once it's used up.
     final profileState = context.read<ProfileBloc>().state;
     final isPremium = profileState is ProfileLoaded && profileState.isPremium;
-
-    if (!isPremium) {
-      if (retryMsg == null) {
-        _controller.clear();
-      }
-      setState(() {
-        _messages.add(CoachChatMessage(text: msg, isUser: true));
-        _messages.add(CoachChatMessage(
-          text: widget.isArabic
-              ? 'المدرب الشخصي بالذكاء الاصطناعي متاح فقط لمشتركي باقة بريميوم. اشترك في Premium للوصول الكامل!'
-              : 'AI Workout Coach is a Premium feature. Upgrade to Premium for unlimited AI workout guidance!',
-          isUser: false,
-        ));
-      });
-      _scrollToBottom();
-      PurchaseService.instance.presentPaywall(context);
+    if (!isPremium && _coachRemaining == 0) {
+      AnalyticsService.instance.coachLimitHit();
+      PurchaseService.instance.presentPaywall(context, trigger: 'coach_limit');
       return;
     }
 
@@ -6443,6 +6463,9 @@ class _CoachChatCardState extends State<CoachChatCard> {
 
     try {
       final resp = await widget.dio.post('/workouts/session/interpret', data: {'message': msg});
+      AnalyticsService.instance.coachMessageSent();
+      final remaining = int.tryParse(resp.headers.value('x-coach-remaining') ?? '');
+      if (mounted) setState(() => _coachRemaining = remaining);
       final data = resp.data['data'];
       final intent = data?['intent'] as String? ?? 'unrecognized';
       final actionExecuted = data?['actionExecuted'] as bool? ?? false;
@@ -6474,13 +6497,17 @@ class _CoachChatCardState extends State<CoachChatCard> {
                     (e.response?.data['code'] == 'PREMIUM_REQUIRED' ||
                         (e.response?.data['error'] as String? ?? '').contains('Premium'))));
 
+        final serverMsg = e is DioException && e.response?.data is Map
+            ? e.response?.data['error'] as String?
+            : null;
         setState(() {
+          if (isPremiumRequired) _coachRemaining = 0;
           _messages.removeWhere((m) => m.isTyping);
           _messages.add(CoachChatMessage(
             text: isPremiumRequired
                 ? (widget.isArabic
-                    ? 'المدرب الشخصي بالذكاء الاصطناعي ميزة للمشتركين فقط. اشترك في Premium للوصول الكامل!'
-                    : 'AI Workout Coach is a Premium feature. Upgrade to Premium for unlimited AI workout guidance!')
+                    ? 'لقد استخدمت رسائل المدرب المجانية لليوم. اشترك في Premium لمدرب ذكي غير محدود!'
+                    : (serverMsg ?? "You've used today's free AI Coach messages. Upgrade to Premium for an unlimited AI coach!"))
                 : (widget.isArabic
                     ? 'تعذر الاتصال بالخادم الآن. اضغط لإعادة المحاولة.'
                     : 'Connection issue. Tap to retry sending.'),
@@ -6493,7 +6520,8 @@ class _CoachChatCardState extends State<CoachChatCard> {
         _scrollToBottom();
 
         if (isPremiumRequired) {
-          PurchaseService.instance.presentPaywall(context);
+          AnalyticsService.instance.coachLimitHit();
+          PurchaseService.instance.presentPaywall(context, trigger: 'coach_limit');
         }
       }
     }
@@ -6605,16 +6633,23 @@ class _CoachChatCardState extends State<CoachChatCard> {
                   Expanded(
                     child: TextField(
                       controller: _controller,
-                      readOnly: !isPremium,
-                      onTap: !isPremium
-                          ? () => PurchaseService.instance.presentPaywall(context)
+                      readOnly: !isPremium && _coachRemaining == 0,
+                      onTap: !isPremium && _coachRemaining == 0
+                          ? () {
+                              AnalyticsService.instance.coachLimitHit();
+                              PurchaseService.instance.presentPaywall(context, trigger: 'coach_limit');
+                            }
                           : null,
                       enabled: !_isInterpreting,
                       style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF1C2B1E)),
                       decoration: InputDecoration(
                         hintText: isArabic
                             ? 'اسأل مدربك أي شيء...'
-                            : 'Ask your coach anything',
+                            : (!isPremium && _coachRemaining != null
+                                ? (_coachRemaining == 0
+                                    ? 'Free messages used today. Tap to upgrade'
+                                    : 'Ask your coach ($_coachRemaining free left today)')
+                                : 'Ask your coach anything'),
                         hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF6B7C6E)),
                         border: InputBorder.none,
                         isDense: true,

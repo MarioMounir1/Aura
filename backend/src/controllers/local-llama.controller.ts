@@ -14,7 +14,8 @@
 
 import { Request, Response } from "express";
 import { processUpload } from "../middleware/upload.middleware";
-import { getScanLimit } from "../config";
+import { getScanLimit, USAGE_LIMITS } from "../config";
+import { checkUsage, recordUsage, sendLimitResponse, getDailyUsage } from "../services/usage.service";
 import prisma from "../services/prisma.service";
 import { analyzeMeal } from "../services/ai.service";
 
@@ -38,6 +39,8 @@ export interface LlamaMealResponse {
   source: "local_llama_inference";
   mealAnalysis: LlamaMealAnalysis;
   llamaRecommendation: LlamaRecommendation;
+  /** Free AI scans left today after this one (null = unlimited). */
+  scansRemaining?: number | null;
 }
 
 // ── Vision Prompt ────────────────────────────────────────────
@@ -143,31 +146,16 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
   const userId = req.user!.id;
   const isPremium = req.user!.isPremium;
 
+  let usageDay: Date | undefined;
+  let scansRemaining: number | null = null;
   try {
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setUTCHours(23, 59, 59, 999);
-
-    const usageCount = await prisma.aiUsageLog.count({
-      where: {
-        userId,
-        scanType,
-        date: { gte: todayStart, lte: todayEnd },
-      },
-    });
-
-    const limit = getScanLimit(scanType, isPremium);
-    if (usageCount >= limit) {
-      res.status(isPremium ? 429 : 402).json({
-        success: false,
-        error: isPremium 
-          ? `Daily ${scanType} scan limit reached (${limit}/day). Scans reset at midnight UTC.`
-          : `Daily free ${scanType} limit reached. Upgrade to Premium for unlimited scans!`,
-        code: "QUOTA_EXCEEDED",
-      });
+    const decision = await checkUsage(userId, isPremium, "scan");
+    if (!decision.allowed) {
+      sendLimitResponse(res, decision, "scan");
       return;
     }
+    usageDay = decision.day;
+    scansRemaining = decision.remaining === null ? null : decision.remaining - 1;
   } catch (err: unknown) {
     console.error("❌ [LocalLlama] Quota check failed:", err);
     // Best-effort: allow if check fails to avoid blocking legitimate users due to DB errors
@@ -236,6 +224,9 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
     return;
   }
 
+  // Count the scan as soon as the AI call succeeded (independent of MealLog save)
+  await recordUsage(userId, scanType, usageDay);
+
   // ── Step 5: Generate contextual recommendation ───────────
   const llamaRecommendation = generateRecommendation(mealAnalysis);
 
@@ -256,7 +247,6 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
       },
       select: { id: true },
     });
-    await prisma.aiUsageLog.create({ data: { userId, scanType, date: new Date() } });
   } catch (dbErr: unknown) {
     console.warn("⚠️  [LocalLlama] DB log failed (non-critical):", dbErr instanceof Error ? dbErr.message : dbErr);
   }
@@ -271,6 +261,7 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
     source:  "local_llama_inference",
     mealAnalysis,
     llamaRecommendation,
+    scansRemaining,
   };
 
   res.status(200).json(response);
@@ -285,55 +276,34 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
 export async function getAiUsageHandler(req: Request, res: Response): Promise<void> {
   try {
     const userId = req.user!.id;
-    
-    // Get start and end of today in UTC
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setUTCHours(23, 59, 59, 999);
-
-    const logs = await prisma.aiUsageLog.groupBy({
-      by: ['scanType'],
-      where: {
-        userId,
-        date: {
-          gte: todayStart,
-          lte: todayEnd,
-        }
-      },
-      _count: {
-        id: true,
-      }
-    });
-
-    const usage = {
-      camera: 0,
-      gallery: 0,
-      barcode: 0,
-      voice: 0,
-    };
-
-    logs.forEach(log => {
-      if (log.scanType === 'camera') usage.camera = log._count.id;
-      if (log.scanType === 'gallery') usage.gallery = log._count.id;
-      if (log.scanType === 'barcode') usage.barcode = log._count.id;
-      if (log.scanType === 'voice') usage.voice = log._count.id;
-    });
-
     const isPremium = req.user?.isPremium ?? false;
+    const daily = await getDailyUsage(userId);
+
+    // camera/gallery/voice share ONE free AI-scan bucket. Report the shared
+    // count under each key so older app builds show the right "exceeded" state.
+    const scanLimit = isPremium ? getScanLimit("camera", true) : USAGE_LIMITS.freeDailyScans;
+    const coachLimit = isPremium ? null : USAGE_LIMITS.freeDailyCoachMessages;
 
     res.status(200).json({
       success: true,
       data: {
-        usage,
-        limits: {
-          camera: getScanLimit("camera", isPremium),
-          gallery: getScanLimit("gallery", isPremium),
-          barcode: getScanLimit("barcode", isPremium),
-          voice: getScanLimit("voice", isPremium),
+        usage: {
+          camera: daily.scans,
+          gallery: daily.scans,
+          voice: daily.scans,
+          barcode: daily.byType["barcode"] ?? 0,
         },
-        isPremium
-      }
+        limits: {
+          camera: scanLimit,
+          gallery: scanLimit,
+          voice: scanLimit,
+          barcode: getScanLimit("barcode", isPremium),
+        },
+        scans: { used: daily.scans, limit: isPremium ? null : scanLimit },
+        coach: { used: daily.coach, limit: coachLimit },
+        costCapReached: daily.total >= USAGE_LIMITS.dailyAiCallCap,
+        isPremium,
+      },
     });
   } catch (error: unknown) {
     console.error("❌ [AiUsage] Failed to fetch usage:", error);

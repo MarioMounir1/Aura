@@ -39,11 +39,12 @@ android {
     }
 
     signingConfigs {
+        // Upload-key credentials come ONLY from android/key.properties (git-ignored).
         create("release") {
             keyAlias = keystoreProperties["keyAlias"] as String? ?: "upload"
-            keyPassword = keystoreProperties["keyPassword"] as String? ?: "aura123456"
+            keyPassword = keystoreProperties["keyPassword"] as String?
             storeFile = keystoreProperties["storeFile"]?.let { file(it) } ?: file("upload-keystore.jks")
-            storePassword = keystoreProperties["storePassword"] as String? ?: "aura123456"
+            storePassword = keystoreProperties["storePassword"] as String?
         }
     }
 

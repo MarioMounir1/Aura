@@ -6,6 +6,7 @@
 //  GET  /api/v1/workouts/routine — get active routine + currentSession
 // ============================================================
 
+import { checkUsage, recordUsage, sendLimitResponse, COACH_USAGE_TYPE } from "../services/usage.service";
 import { Request, Response } from "express";
 import { z } from "zod";
 import prisma from "../services/prisma.service";
@@ -1558,14 +1559,23 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
 
     const isFirstTimeUser = !user.workoutSplitType;
 
-    if (!user.isPremium && !isFirstTimeUser) {
-      res.status(403).json({
-        success: false,
-        error: "AI Workout Coach is a Premium feature. Upgrade to Premium for unlimited AI workout guidance!",
-        code: "PREMIUM_REQUIRED",
-      });
+    // ── AI Coach quota ─────────────────────────────────────
+    // Free users: N messages per local day (a plan swap via chat = 1 message).
+    // First-time routine setup is free and not counted toward the coach
+    // bucket, but every call still counts toward the daily cost cap.
+    const isPremium = req.user?.isPremium ?? user.isPremium;
+    const coachDecision = await checkUsage(userId, isPremium, "coach");
+    const blocked = isFirstTimeUser
+      ? coachDecision.reason === "cost_cap"
+      : !coachDecision.allowed;
+    if (blocked) {
+      sendLimitResponse(res, coachDecision, "coach");
       return;
     }
+    await recordUsage(userId, isFirstTimeUser ? "coach_onboarding" : COACH_USAGE_TYPE, coachDecision.day);
+    const coachRemaining =
+      isFirstTimeUser || coachDecision.remaining === null ? null : coachDecision.remaining - 1;
+    res.setHeader("X-Coach-Remaining", coachRemaining === null ? "unlimited" : String(coachRemaining));
 
     const targetDateStr = new Date().toISOString().split("T")[0];
 

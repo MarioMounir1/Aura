@@ -49,6 +49,25 @@ export const AI_SCAN_QUOTA = {
   },
 };
 
+function envInt(name: string, fallback: number): number {
+  const n = Number.parseInt(process.env[name] ?? "", 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/**
+ * Daily AI usage limits, counted per user per *local* day (User.timezone).
+ * - AI food scans (camera, gallery, voice, text estimate) share one free bucket.
+ * - AI Coach messages (incl. plan swaps) have their own free bucket.
+ * - dailyAiCallCap is a hard cost ceiling for EVERY user, subscribers included,
+ *   across all AI calls recorded in AiUsageLog.
+ * All values are overridable via env vars.
+ */
+export const USAGE_LIMITS = {
+  freeDailyScans: envInt("FREE_DAILY_SCANS", 3),
+  freeDailyCoachMessages: envInt("FREE_DAILY_COACH_MESSAGES", 3),
+  dailyAiCallCap: envInt("DAILY_AI_CALL_CAP", 100),
+};
+
 export function getScanLimit(scanType: "camera" | "gallery" | "barcode" | "voice" | string, isPremium: boolean): number {
   const tier = isPremium ? AI_SCAN_QUOTA.premium : AI_SCAN_QUOTA.free;
   return (tier as Record<string, number>)[scanType] ?? (isPremium ? 9999 : 2);

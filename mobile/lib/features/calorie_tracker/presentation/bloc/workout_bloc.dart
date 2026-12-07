@@ -1,3 +1,4 @@
+import '../../../../core/services/analytics_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../domain/repositories/workout_repository.dart';
@@ -211,6 +212,7 @@ class WorkoutBloc extends Bloc<WorkoutEvent, WorkoutState> {
     try {
       final res = await repository.finishSession(currentState.sessionId, notes: 'Great workout!');
       final summaryNote = res['summaryNote'] as String? ?? 'Workout successfully completed!';
+      AnalyticsService.instance.workoutSessionCompleted();
       emit(WorkoutSessionFinished(summaryNote));
     } catch (e) {
       emit(currentState.copyWith(
