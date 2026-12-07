@@ -24,6 +24,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/entities/meal_log_entity.dart';
 import '../data/models/llama_meal_response.dart';
+import '../../../core/services/analytics_service.dart';
+import 'widgets/scan_share_card.dart';
 import '../data/models/ai_usage_quota.dart';
 import '../data/models/barcode_product.dart';
 import '../../premium/data/services/purchase_service.dart';
@@ -652,7 +654,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
                       ? quota.isBarcodeExceeded
                       : false;
           if (isNowExceeded) {
-            PurchaseService.instance.presentPaywall(context);
+            AnalyticsService.instance.scanLimitHit(source: checkLimitForType);
+            PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
           }
         }
       }
@@ -907,7 +910,15 @@ class _MealsDashboardState extends State<MealsDashboard> {
         _llamaResult = result;
         _layoutState = LayoutState.resultLoaded;
       });
+      AnalyticsService.instance.scanCompleted(
+        source: scanType,
+        calories: result.mealAnalysis.calories,
+      );
       _fetchQuota();
+      PurchaseService.instance.maybeShowFirstScanPaywall(
+        context,
+        isPremium: _quota?.isPremium ?? false,
+      );
     } on LlamaApiException catch (e) {
       if (!mounted) return;
       if (e.message.toLowerCase().contains('limit') || e.message.toLowerCase().contains('upgrade')) {
@@ -916,7 +927,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
           _errorMessage = clean;
           _layoutState  = LayoutState.idle;
         });
-        PurchaseService.instance.presentPaywall(context);
+        AnalyticsService.instance.scanLimitHit(source: scanType);
+        PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
         return;
       }
       setState(() {
@@ -932,7 +944,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
           _errorMessage = clean;
           _layoutState  = LayoutState.idle;
         });
-        PurchaseService.instance.presentPaywall(context);
+        AnalyticsService.instance.scanLimitHit(source: scanType);
+        PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
         return;
       }
       setState(() {
@@ -955,7 +968,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
   void _showUpgradeDialog(String scanType, AiUsageQuota quota) {
     final isPremium = quota.isPremium;
     if (!isPremium) {
-      PurchaseService.instance.presentPaywall(context);
+      AnalyticsService.instance.scanLimitHit(source: scanType);
+      PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
       return;
     }
 
@@ -1836,7 +1850,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       if (e.message.toLowerCase().contains('limit') || e.message.toLowerCase().contains('upgrade') || e.message.toLowerCase().contains('quota')) {
         _fetchQuota();
-        PurchaseService.instance.presentPaywall(context);
+        AnalyticsService.instance.scanLimitHit(source: 'barcode');
+        PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
         return;
       }
       _showErrorSnackbar(AppErrorHandler.getUserMessage(e, 'Could not find product details. Please try again.'));
@@ -1847,7 +1862,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
       final errStr = e.toString().toLowerCase();
       if (errStr.contains('limit') || errStr.contains('upgrade') || errStr.contains('quota') || errStr.contains('402')) {
         _fetchQuota();
-        PurchaseService.instance.presentPaywall(context);
+        AnalyticsService.instance.scanLimitHit(source: 'barcode');
+        PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
         return;
       }
       _showErrorSnackbar(AppErrorHandler.getUserMessage(e, 'Something went wrong. Please try again.'));
@@ -2688,6 +2704,35 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
   int? _editedCarbs;
   int? _editedFats;
   String? _selectedCategory;
+  bool _isSharing = false;
+
+  Future<void> _shareResult(BuildContext btnCtx, int calories, int protein, int carbs, int fats) async {
+    AnalyticsService.instance.shareClicked(content: 'scan_result');
+    final box = btnCtx.findRenderObject() as RenderBox?;
+    final origin = box != null ? box.localToGlobal(Offset.zero) & box.size : null;
+    setState(() => _isSharing = true);
+    try {
+      await ScanShareCard.share(
+        ScanShareData(
+          foodName: _foodName,
+          calories: calories,
+          protein: protein,
+          carbs: carbs,
+          fats: fats,
+          photo: widget.selectedImage,
+        ),
+        origin: origin,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't create the share image. Please try again.")),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
 
   String get _foodName => _editedFoodName ?? widget.llamaResult.mealAnalysis.detectedFood;
   int get _calories    => _editedCalories ?? widget.llamaResult.mealAnalysis.calories;
@@ -3566,7 +3611,28 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                   ),
                 ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 12),
+
+              // ——— Share card ————————————————————————————————
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Builder(
+                  builder: (btnCtx) => TextButton.icon(
+                    onPressed: _isSharing
+                        ? null
+                        : () => _shareResult(btnCtx, scaledCalories, scaledProtein, scaledCarbs, scaledFats),
+                    icon: _isSharing
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Icon(Icons.ios_share_rounded, size: 18, color: theme.primary),
+                    label: Text(
+                      'Share',
+                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700, color: theme.primary),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 8),
 
               // ——— 5. ACTION BUTTONS AT BOTTOM ————————————————————————————————
               Padding(
@@ -3936,7 +4002,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                           children: [
                             MobileScanner(
                               controller: _controller,
-                              errorBuilder: (context, error, child) {
+                              errorBuilder: (context, error) {
                                 final isPerm = error.errorCode == MobileScannerErrorCode.permissionDenied;
                                 return Container(
                                   color: theme.surface,
@@ -5469,6 +5535,10 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
     setState(() => _isCalculating = true);
     try {
       final data = await widget.service.estimateFromText(description);
+      AnalyticsService.instance.scanCompleted(
+        source: 'text',
+        calories: ((data['calories'] as num?) ?? 0).round(),
+      );
       if (!mounted) return;
       String fmt(dynamic v) => ((v as num?) ?? 0).round().toString();
       setState(() {
@@ -5482,6 +5552,11 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isCalculating = false);
+      if (e is DioException && e.response?.statusCode == 402) {
+        AnalyticsService.instance.scanLimitHit(source: 'text');
+        PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
+        return;
+      }
       widget.onError(AppErrorHandler.getUserMessage(
         e,
         'Could not calculate this meal. Please try again or enter macros manually.',

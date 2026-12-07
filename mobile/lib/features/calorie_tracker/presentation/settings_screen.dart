@@ -642,7 +642,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     } else {
       return InkWell(
-        onTap: () => PurchaseService.instance.presentPaywall(context),
+        onTap: () => PurchaseService.instance.presentPaywall(context, trigger: 'settings'),
         borderRadius: BorderRadius.circular(20),
         child: Container(
           width: double.infinity,

@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:purchases_ui_flutter/purchases_ui_flutter.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/services/analytics_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/widgets/ad_banner.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
@@ -143,7 +145,16 @@ class PurchaseService {
   Future<bool> purchaseSubPackage(Package package) async {
     try {
       final purchaseResult = await Purchases.purchasePackage(package);
-      final isNowPremium = purchaseResult.customerInfo.entitlements.all['premium']?.isActive ?? false;
+      final entitlement = purchaseResult.customerInfo.entitlements.all['premium'];
+      final isNowPremium = entitlement?.isActive ?? false;
+      if (isNowPremium) {
+        unawaited(AnalyticsService.instance.subscriptionStarted(
+          productId: package.storeProduct.identifier,
+          isTrial: entitlement?.periodType == PeriodType.trial,
+          price: package.storeProduct.price,
+          currency: package.storeProduct.currencyCode,
+        ));
+      }
       return isNowPremium;
     } on PlatformException catch (e) {
       final errorCode = PurchasesErrorHelper.getErrorCode(e);
@@ -179,14 +190,22 @@ class PurchaseService {
   /// If the purchase is successful, syncs to backend and refreshes profile.
   /// If the user dismisses the paywall without subscribing (stays on Free Tier),
   /// displays a full-screen Google AdMob Interstitial Ad.
-  Future<bool> presentPaywall(BuildContext context, {bool showAdOnDismiss = true}) async {
+  ///
+  /// [trigger] says what opened it (scan_limit, coach_limit, first_scan,
+  /// settings, banner, other) and is used for analytics + headline copy.
+  Future<bool> presentPaywall(
+    BuildContext context, {
+    bool showAdOnDismiss = true,
+    String trigger = 'other',
+  }) async {
     if (context.mounted) {
       AdMobInterstitialHelper.preload();
+      unawaited(AnalyticsService.instance.paywallViewed(trigger: trigger));
       final isNowPremium = await showModalBottomSheet<bool>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
-        builder: (context) => const CustomPaywallSheet(),
+        builder: (context) => CustomPaywallSheet(trigger: trigger),
       );
       final subscribed = isNowPremium ?? false;
       if (!subscribed && showAdOnDismiss) {
@@ -195,6 +214,21 @@ class PurchaseService {
       return subscribed;
     }
     return false;
+  }
+
+  static const _firstScanPaywallKey = 'paywall_after_first_scan_shown';
+
+  /// Show the paywall once, right after a free user's first successful scan
+  /// (a "value moment"). Never on first launch. No interstitial ad on dismiss.
+  Future<void> maybeShowFirstScanPaywall(BuildContext context, {required bool isPremium}) async {
+    if (isPremium) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_firstScanPaywallKey) ?? false) return;
+    await prefs.setBool(_firstScanPaywallKey, true);
+    // Let the user see their result first.
+    await Future<void>.delayed(const Duration(milliseconds: 2500));
+    if (!context.mounted) return;
+    await presentPaywall(context, showAdOnDismiss: false, trigger: 'first_scan');
   }
 
   /// Handle entitlement updates from RevenueCat and sync expired trials to backend

@@ -1,5 +1,6 @@
 // lib/features/premium/presentation/custom_paywall_sheet.dart
 
+import '../../../core/services/analytics_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,7 +13,10 @@ import '../../../../core/error/error_handler.dart';
 import '../data/services/purchase_service.dart';
 
 class CustomPaywallSheet extends StatefulWidget {
-  const CustomPaywallSheet({super.key});
+  const CustomPaywallSheet({super.key, this.trigger = 'other'});
+
+  /// What opened the paywall (scan_limit, coach_limit, first_scan, settings…). Analytics only.
+  final String trigger;
 
   @override
   State<CustomPaywallSheet> createState() => _CustomPaywallSheetState();
@@ -62,6 +66,10 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
       return;
     }
 
+    AnalyticsService.instance.paywallCtaClicked(
+      plan: package.packageType == PackageType.annual ? 'annual' : 'monthly',
+      trigger: widget.trigger,
+    );
     setState(() => _isUpgrading = true);
     try {
       final bool success = await PurchaseService.instance.purchasePackage(package);
@@ -120,11 +128,75 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     }
   }
 
+  // ── Store-driven pricing & trial helpers ───────────────────
+
+  /// Free-trial length in days for this package, if Google Play / App Store
+  /// currently offers one to THIS user (stores only return eligible offers).
+  static int? _trialDays(Package? p) {
+    final product = p?.storeProduct;
+    if (product == null) return null;
+    final period = product.defaultOption?.freePhase?.billingPeriod;
+    if (period != null) return _periodToDays(period.unit, period.value);
+    final intro = product.introductoryPrice;
+    if (intro != null && intro.price == 0) {
+      return _periodToDays(intro.periodUnit, intro.periodNumberOfUnits);
+    }
+    return null;
+  }
+
+  static int _periodToDays(PeriodUnit unit, int value) {
+    switch (unit) {
+      case PeriodUnit.day:
+        return value;
+      case PeriodUnit.week:
+        return value * 7;
+      case PeriodUnit.month:
+        return value * 30;
+      case PeriodUnit.year:
+        return value * 365;
+      default:
+        return value;
+    }
+  }
+
+  static String _trialLabel(int days) => days % 7 == 0 && days >= 7
+      ? '${days ~/ 7 == 1 ? '7-day' : '${days ~/ 7}-week'} free trial'
+      : '$days-day free trial';
+
   @override
   Widget build(BuildContext context) {
-    final package = _offerings?.current?.monthly;
+    final monthly = _offerings?.current?.monthly;
+    final annual = _offerings?.current?.annual;
     final mediaQuery = MediaQuery.of(context);
-    final displayPrice = package?.storeProduct.priceString ?? '\$4.99';
+
+    // Prices always come from the store (localized); fallbacks only show
+    // while offerings are loading/unavailable.
+    final monthlyPrice = monthly?.storeProduct.priceString ?? '\$5';
+    final annualPrice = annual?.storeProduct.priceString ?? '\$20';
+    final annualPerMonth = annual?.storeProduct.pricePerMonthString;
+
+    int? savePct;
+    if (monthly != null && annual != null && monthly.storeProduct.price > 0) {
+      final yearlyAtMonthly = monthly.storeProduct.price * 12;
+      savePct = (((yearlyAtMonthly - annual.storeProduct.price) / yearlyAtMonthly) * 100).round();
+      if (savePct <= 0) savePct = null;
+    }
+
+    final selected = _isAnnualSelected ? (annual ?? monthly) : monthly;
+    final trialDays = _trialDays(selected);
+    final annualTrial = _trialDays(annual);
+    final monthlyTrial = _trialDays(monthly);
+
+    final ctaText = trialDays != null
+        ? 'Start ${_trialLabel(trialDays)}'
+        : (_isAnnualSelected ? 'Get Premium — $annualPrice/year' : 'Get Premium — $monthlyPrice/month');
+
+    final finePrint = trialDays != null
+        ? '$trialDays days free, then ${_isAnnualSelected ? '$annualPrice/year' : '$monthlyPrice/month'}. '
+            'Cancel anytime in Google Play before the trial ends and you won\'t be charged.'
+        : (_isAnnualSelected
+            ? '$annualPrice billed yearly. Renews automatically. Cancel anytime in Google Play.'
+            : '$monthlyPrice billed monthly. Renews automatically. Cancel anytime in Google Play.');
 
     return Container(
       constraints: BoxConstraints(
@@ -147,7 +219,6 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: 12),
-            // Top Drag Handle
             Container(
               width: 44,
               height: 4,
@@ -157,7 +228,6 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               ),
             ),
             const SizedBox(height: 4),
-            // Close Button
             Align(
               alignment: Alignment.centerRight,
               child: Padding(
@@ -173,36 +243,24 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
                 child: Column(
                   children: [
-                    // Premium Icon Badge
                     Container(
                       width: 76,
                       height: 76,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: const Color(0xFFEAF5EE),
-                        border: Border.all(
-                          color: const Color(0xFF235A42),
-                          width: 2,
-                        ),
+                        border: Border.all(color: const Color(0xFF235A42), width: 2),
                         boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x15235A42),
-                            blurRadius: 18,
-                            spreadRadius: 2,
-                          ),
+                          BoxShadow(color: Color(0x15235A42), blurRadius: 18, spreadRadius: 2),
                         ],
                       ),
                       child: const Center(
-                        child: Icon(
-                          Icons.workspace_premium_rounded,
-                          size: 42,
-                          color: Color(0xFF235A42),
-                        ),
+                        child: Icon(Icons.workspace_premium_rounded, size: 42, color: Color(0xFF235A42)),
                       ),
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'Unlock Aura Premium',
+                      _headline(),
                       style: GoogleFonts.outfit(
                         color: const Color(0xFF1C2B1E),
                         fontSize: 24,
@@ -213,128 +271,115 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Unlimited AI scans, Barcode scanning, AI Coach Chat & 100% ad-free.',
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF5A6E5D),
-                        fontSize: 13.5,
-                        height: 1.4,
-                      ),
+                      'Go Premium for unlimited AI food scans, an unlimited AI coach and personalized workout plans.',
+                      style: GoogleFonts.inter(color: const Color(0xFF5A6E5D), fontSize: 13.5, height: 1.4),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
-                    // Features Section
                     _buildFeatureItem(
                       icon: Icons.auto_awesome_rounded,
                       iconColor: const Color(0xFF235A42),
-                      title: 'Unlimited AI Meal Scans',
-                      subtitle: 'Snap photos or upload screenshots anytime without limits.',
-                    ),
-                    const SizedBox(height: 12),
-                    _buildFeatureItem(
-                      icon: Icons.qr_code_scanner_rounded,
-                      iconColor: const Color(0xFF235A42),
-                      title: 'Unlimited Barcode Scanning',
-                      subtitle: 'Instant nutritional facts for packaged foods.',
+                      title: 'Unlimited AI food scans',
+                      subtitle: 'Snap any meal and get calories and macros in seconds, as often as you like.',
                     ),
                     const SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.chat_bubble_outline_rounded,
                       iconColor: const Color(0xFF235A42),
-                      title: 'Unlimited AI Workout Coach Chat',
-                      subtitle: 'Interactive AI coach & personalized fitness advice.',
+                      title: 'Unlimited AI coach',
+                      subtitle: 'Ask anything, swap exercises and adjust your plan any time of day.',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildFeatureItem(
+                      icon: Icons.fitness_center_rounded,
+                      iconColor: const Color(0xFF235A42),
+                      title: 'Personalized workout plans',
+                      subtitle: 'Plans built around your goal, schedule and equipment, that adapt as you progress.',
                     ),
                     const SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.block_rounded,
                       iconColor: const Color(0xFF235A42),
-                      title: '100% Ad-Free Experience',
-                      subtitle: 'Zero banner or popup ads for uninterrupted tracking.',
+                      title: 'No ads',
+                      subtitle: 'A clean, distraction-free experience.',
                     ),
                     const SizedBox(height: 24),
-                    // Plan Selection Section
                     _buildPlanOptionTile(
                       isAnnual: true,
                       isSelected: _isAnnualSelected,
-                      badgeText: 'BEST VALUE — SAVE 67% (8 MOS FREE)',
-                      title: 'Annual Pass',
-                      subtitle: '4 Days Free · then \$19.99/year (\$1.66/mo)',
-                      priceText: '\$19.99',
+                      badgeText: savePct != null ? 'BEST VALUE · SAVE $savePct%' : 'BEST VALUE',
+                      title: 'Yearly',
+                      subtitle: annualTrial != null
+                          ? '${_trialLabel(annualTrial)}, then $annualPrice/year'
+                          : (annualPerMonth != null ? 'Just $annualPerMonth/month, billed yearly' : 'Billed yearly'),
+                      priceText: annualPrice,
                       periodText: '/year',
-                      comparisonText: '🏆 4 days free trial · billed \$19.99/yr after',
+                      comparisonText: annualPerMonth != null && annualTrial != null
+                          ? 'Only $annualPerMonth/month'
+                          : null,
                       onTap: () => setState(() => _isAnnualSelected = true),
                     ),
                     const SizedBox(height: 12),
                     _buildPlanOptionTile(
                       isAnnual: false,
                       isSelected: !_isAnnualSelected,
-                      badgeText: 'FLEXIBLE',
-                      title: 'Monthly Pass',
-                      subtitle: '4 Days Free · then \$4.99/month',
-                      priceText: '\$4.99',
-                      periodText: '/mo',
+                      badgeText: null,
+                      title: 'Monthly',
+                      subtitle: monthlyTrial != null
+                          ? '${_trialLabel(monthlyTrial)}, then $monthlyPrice/month'
+                          : 'Billed monthly',
+                      priceText: monthlyPrice,
+                      periodText: '/month',
                       comparisonText: null,
                       onTap: () => setState(() => _isAnnualSelected = false),
                     ),
                     const SizedBox(height: 24),
-
-                    // Subscribe Action Button
                     SizedBox(
                       width: double.infinity,
                       height: 52,
                       child: _loadingOfferings
-                          ? const Center(
-                              child: CircularProgressIndicator(
-                                color: Color(0xFF235A42),
-                              ),
-                            )
+                          ? const Center(child: CircularProgressIndicator(color: Color(0xFF235A42)))
                           : ElevatedButton(
-                              onPressed: _isUpgrading
-                                   ? null
-                                  : () => _handleSubscribe(
-                                        _isAnnualSelected
-                                            ? (_offerings?.current?.annual ?? package)
-                                            : package,
-                                      ),
+                              onPressed: _isUpgrading ? null : () => _handleSubscribe(selected),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF235A42),
                                 foregroundColor: Colors.white,
                                 elevation: 0,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                               ),
                               child: _isUpgrading
                                   ? const SizedBox(
                                       width: 22,
                                       height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                     )
-                                  : Text(
-                                      _isAnnualSelected
-                                          ? 'Start 4-Day Free Trial — Then \$19.99/yr'
-                                          : 'Start 4-Day Free Trial — Then \$4.99/mo',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
+                                  : FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        ctaText,
+                                        style: GoogleFonts.inter(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w800,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                             ),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      _isAnnualSelected
-                          ? '4 days free, then \$19.99 billed annually (\$1.66/mo). Cancel anytime.'
-                          : '4 days free, then \$4.99 billed monthly. Cancel anytime.',
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF7A8B7B),
-                        fontSize: 12,
-                      ),
+                      finePrint,
+                      style: GoogleFonts.inter(color: const Color(0xFF7A8B7B), fontSize: 12, height: 1.35),
                       textAlign: TextAlign.center,
                     ),
+                    if (_offeringsError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'Couldn\'t load prices from Google Play. Check your connection and try again.',
+                        style: GoogleFonts.inter(color: AppColors.error, fontSize: 12),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
                     const SizedBox(height: 24),
                   ],
                 ),
@@ -344,6 +389,19 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
         ),
       ),
     );
+  }
+
+  String _headline() {
+    switch (widget.trigger) {
+      case 'scan_limit':
+        return "You've used today's free scans";
+      case 'coach_limit':
+        return "You've used today's free coach messages";
+      case 'first_scan':
+        return 'Nice! Keep the momentum going';
+      default:
+        return 'Unlock Aura Premium';
+    }
   }
 
   Widget _buildFeatureItem({

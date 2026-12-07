@@ -8,7 +8,7 @@ import { Request, Response } from "express";
 import { z } from "zod";
 import { processUpload } from "../middleware/upload.middleware";
 import { analyzeMeal } from "../services/ai.service";
-import { getScanLimit } from "../config";
+import { checkUsage, recordUsage, sendLimitResponse } from "../services/usage.service";
 import prisma from "../services/prisma.service";
 import redis, { isRedisReady } from "../services/redis.service";
 
@@ -136,7 +136,21 @@ export async function analyzeMealHandler(
     }
   }
 
-  // ── Step 4: Call Gemini AI ───────────────────────────────
+  // ── Step 4: Shared daily AI-scan quota + cost cap ────────
+  // (Cache hits above cost nothing and are not counted.)
+  let usageDay: Date | undefined;
+  try {
+    const decision = await checkUsage(userId, req.user?.isPremium ?? false, "scan");
+    if (!decision.allowed) {
+      sendLimitResponse(res, decision, "scan");
+      return;
+    }
+    usageDay = decision.day;
+  } catch (err: unknown) {
+    console.error("❌ [Meal] Quota check failed:", err);
+  }
+
+  // ── Step 4b: Call Gemini AI ──────────────────────────────
   let aiResult;
   try {
     if (hasImage) {
@@ -177,6 +191,8 @@ export async function analyzeMealHandler(
     });
     return;
   }
+
+  await recordUsage(userId, hasImage ? "camera" : "text", usageDay);
 
   // ── Step 5: Save MealLog to PostgreSQL ───────────────────
   let mealLog;
@@ -414,32 +430,15 @@ export async function voiceLogMealHandler(
   const { transcript, mealType } = parsed.data;
   const isPremium = req.user?.isPremium ?? false;
 
-  // ── Step 0: Check Voice Quota ─────────────────────────────
+  // ── Step 0: Shared daily AI-scan quota + cost cap ────────
+  let usageDay: Date | undefined;
   try {
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setUTCHours(23, 59, 59, 999);
-
-    const usageCount = await prisma.aiUsageLog.count({
-      where: {
-        userId,
-        scanType: "voice",
-        date: { gte: todayStart, lte: todayEnd },
-      },
-    });
-
-    const limit = getScanLimit("voice", isPremium);
-    if (usageCount >= limit) {
-      res.status(isPremium ? 429 : 402).json({
-        success: false,
-        error: isPremium
-          ? `Daily voice logging limit reached (${limit}/day). Logs reset at midnight UTC.`
-          : `Daily free voice logging limit reached (${limit}/day). Upgrade to Premium for unlimited voice logging!`,
-        code: "QUOTA_EXCEEDED",
-      });
+    const decision = await checkUsage(userId, isPremium, "scan");
+    if (!decision.allowed) {
+      sendLimitResponse(res, decision, "scan");
       return;
     }
+    usageDay = decision.day;
   } catch (err: unknown) {
     console.error("❌ [VoiceLog] Quota check failed:", err);
   }
@@ -469,13 +468,7 @@ export async function voiceLogMealHandler(
       select: { id: true, createdAt: true },
     });
 
-    try {
-      await prisma.aiUsageLog.create({
-        data: { userId, scanType: "voice", date: new Date() },
-      });
-    } catch (logErr) {
-      console.warn("⚠️  [VoiceLog] Failed to record aiUsageLog:", logErr);
-    }
+    await recordUsage(userId, "voice", usageDay);
 
     console.log(`✅ [VoiceLog] Logged: "${aiResult.mealName}" (${aiResult.calories} kcal)`);
 
@@ -537,6 +530,20 @@ export async function estimateTextMealHandler(
   }
 
   const { description } = parsed.data;
+  const userId = req.user!.id;
+  const isPremium = req.user?.isPremium ?? false;
+
+  let usageDay: Date | undefined;
+  try {
+    const decision = await checkUsage(userId, isPremium, "scan");
+    if (!decision.allowed) {
+      sendLimitResponse(res, decision, "scan");
+      return;
+    }
+    usageDay = decision.day;
+  } catch (err: unknown) {
+    console.error("❌ [EstimateText] Quota check failed:", err);
+  }
 
   try {
     const aiResult = await analyzeMeal({
@@ -544,6 +551,7 @@ export async function estimateTextMealHandler(
       restaurantName: "Manual Log",
       mealDescription: description,
     });
+    await recordUsage(userId, "text", usageDay);
 
     res.status(200).json({
       success: true,

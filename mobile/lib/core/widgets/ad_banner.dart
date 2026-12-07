@@ -323,7 +323,7 @@ class _AdBannerState extends State<AdBanner> {
               ),
               const SizedBox(width: 8),
               GestureDetector(
-                onTap: () => PurchaseService.instance.presentPaywall(context),
+                onTap: () => PurchaseService.instance.presentPaywall(context, trigger: 'banner'),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
