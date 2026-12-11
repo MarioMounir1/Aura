@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/weight_progress_screen.dart
 // The Teneen — Weight Progress Tracking with Line Charts
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -69,14 +70,15 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               context.read<WeightBloc>().add(const LoadWeightHistory(days: 30));
             }
 
-            final displayState = _lastLoadedState ?? const WeightLoaded(
-              logs: [],
-              currentWeight: 0.0,
-              goal: 'maintain',
-              stats: null,
-              coachNote: 'Loading...',
-              activeDaysFilter: 30,
-            );
+            final displayState = _lastLoadedState ??
+                const WeightLoaded(
+                  logs: [],
+                  currentWeight: 0.0,
+                  goal: 'maintain',
+                  stats: null,
+                  coachNote: 'Loading...',
+                  activeDaysFilter: 30,
+                );
 
             if (state is WeightFailure) {
               return Center(
@@ -85,10 +87,12 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                   children: [
                     Text(state.message, style: const TextStyle(color: Colors.red)),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => context.read<WeightBloc>().add(const LoadWeightHistory(days: 30)),
-                      child: Text(l10n.retryButton),
-                    ),
+                    PressScale(
+                        scale: 0.97,
+                        child: ElevatedButton(
+                          onPressed: () => context.read<WeightBloc>().add(const LoadWeightHistory(days: 30)),
+                          child: Text(l10n.retryButton),
+                        )),
                   ],
                 ),
               );
@@ -99,7 +103,9 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                 _buildContent(context, displayState, l10n),
                 if (state is WeightLoading || _lastLoadedState == null)
                   const Positioned(
-                    top: 0, left: 0, right: 0,
+                    top: 0,
+                    left: 0,
+                    right: 0,
                     child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
                   ),
               ],
@@ -213,8 +219,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
           const SizedBox(height: 24),
 
           // ── Stats Summary Grid ────────────────────────────────────────────
-          if (hasHistory && state.stats != null)
-            _buildStatsGrid(state.stats!, l10n, unitSystem),
+          if (hasHistory && state.stats != null) _buildStatsGrid(state.stats!, l10n, unitSystem),
           const SizedBox(height: 32),
 
           // ── Recent Weight logs ────────────────────────────────────────────
@@ -470,11 +475,13 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               onPressed: () => Navigator.pop(ctx, false),
               child: Text(l10n.cancelButton),
             ),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
-              child: Text(l10n.deleteButton),
-            ),
+            PressScale(
+                scale: 0.97,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+                  child: Text(l10n.deleteButton),
+                )),
           ],
         );
       },
@@ -511,18 +518,20 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               },
               child: Text(l10n.cancelButton),
             ),
-            ElevatedButton(
-              onPressed: () {
-                final input = double.tryParse(_weightInputController.text.trim());
-                if (input != null && input > 0) {
-                  final weightKg = unitSystem == UnitSystem.imperial ? UnitConverter.lbsToKg(input) : input;
-                  context.read<WeightBloc>().add(LogWeightMeasurement(weightKg));
-                }
-                _weightInputController.clear();
-                Navigator.pop(ctx);
-              },
-              child: Text(l10n.addButton),
-            ),
+            PressScale(
+                scale: 0.97,
+                child: ElevatedButton(
+                  onPressed: () {
+                    final input = double.tryParse(_weightInputController.text.trim());
+                    if (input != null && input > 0) {
+                      final weightKg = unitSystem == UnitSystem.imperial ? UnitConverter.lbsToKg(input) : input;
+                      context.read<WeightBloc>().add(LogWeightMeasurement(weightKg));
+                    }
+                    _weightInputController.clear();
+                    Navigator.pop(ctx);
+                  },
+                  child: Text(l10n.addButton),
+                )),
           ],
         );
       },

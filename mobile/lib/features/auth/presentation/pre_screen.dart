@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/pre_screen.dart
 // Aura — Atmospheric Pre-Screen / Splash Screen with Orbital Animation & Progress Indicator
 
+import '../../../core/theme/app_colors.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -66,7 +67,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAFBF9),
+      backgroundColor: AppColors.background,
       body: AuraAuthBackground(
         child: SafeArea(
           child: Center(
@@ -101,7 +102,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                             const SizedBox(width: 6),
                             Text(
                               'QUIETLY GETTING READY',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.3,
@@ -129,7 +130,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                     Text(
                       'YOUR SPACE TO RETURN\nTO',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.roboto(
+                      style: GoogleFonts.inter(
                         textStyle: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.5,
@@ -149,7 +150,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                     Text(
                       'A little more you,\nevery day.',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.roboto(
+                      style: GoogleFonts.inter(
                         textStyle: textTheme.headlineMedium?.copyWith(
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.8,
@@ -169,7 +170,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                     Text(
                       "We're shaping a rhythm around how you want\nto feel.",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.roboto(
+                      style: GoogleFonts.inter(
                         textStyle: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w400,
                           color: AuraAuthTokens.textSecondary,
@@ -216,9 +217,9 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                 height: 96,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: context.auraTheme.card,
                   border: Border.all(
-                    color: const Color(0xFFD4E8DC),
+                    color: AppColors.border,
                     width: 1.5,
                   ),
                   boxShadow: [
@@ -290,7 +291,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                     children: [
                       Text(
                         'PREPARING YOUR EXPERIENCE',
-                        style: GoogleFonts.roboto(
+                        style: GoogleFonts.inter(
                           textStyle: textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.2,
@@ -305,7 +306,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                       const SizedBox(height: 3),
                       Text(
                         'Tuning the details to you',
-                        style: GoogleFonts.roboto(
+                        style: GoogleFonts.inter(
                           textStyle: textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                             color: AuraAuthTokens.textPrimary,
@@ -319,7 +320,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                   ),
                   Text(
                     '$percentInt%',
-                    style: GoogleFonts.roboto(
+                    style: GoogleFonts.inter(
                       textStyle: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: AuraAuthTokens.brandDeep,
@@ -338,7 +339,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                 height: 7,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5EEE7),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: LayoutBuilder(
@@ -352,8 +353,8 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                           borderRadius: BorderRadius.circular(4),
                           gradient: const LinearGradient(
                             colors: [
-                              Color(0xFF388E6A),
-                              Color(0xFF1E513D),
+                              AppColors.primary,
+                              Color(0xFFE0663A),
                             ],
                           ),
                         ),
@@ -388,7 +389,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                       const SizedBox(width: 8),
                       Text(
                         'Finding your starting point',
-                        style: GoogleFonts.roboto(
+                        style: GoogleFonts.inter(
                           textStyle: textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w500,
                             color: AuraAuthTokens.textSecondary,
@@ -402,7 +403,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                   ),
                   Text(
                     'NEARLY THERE',
-                    style: GoogleFonts.roboto(
+                    style: GoogleFonts.inter(
                       textStyle: textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.1,
@@ -436,13 +437,13 @@ class _OrbitalRingsPainter extends CustomPainter {
 
     // Inner soft aura glow disc
     final glowPaint = Paint()
-      ..color = const Color(0xFFDCEEE2).withValues(alpha: 0.50)
+      ..color = AppColors.surface.withValues(alpha: 0.50)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, 76, glowPaint);
 
     // Middle concentric circle
     final middleRingPaint = Paint()
-      ..color = const Color(0xFFCBE2D3).withValues(alpha: 0.65)
+      ..color = AppColors.border.withValues(alpha: 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawCircle(center, 64, middleRingPaint);
@@ -450,7 +451,7 @@ class _OrbitalRingsPainter extends CustomPainter {
     // Outermost orbit ring (radius ~ 98)
     const double outerRadius = 96.0;
     final outerRingPaint = Paint()
-      ..color = const Color(0xFFB8D4C2).withValues(alpha: 0.60)
+      ..color = AppColors.borderMid.withValues(alpha: 0.60)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
 
@@ -488,7 +489,7 @@ class _OrbitalRingsPainter extends CustomPainter {
 
     // Inner white highlight on particle
     final particleHighlight = Paint()
-      ..color = Colors.white.withValues(alpha: 0.70)
+      ..color = AppColors.textPrimary.withValues(alpha: 0.10)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(Offset(particleX - 1, particleY - 1), 1.4, particleHighlight);
   }

@@ -1,6 +1,8 @@
 // lib/features/calorie_tracker/presentation/workout_plan_wizard.dart
 // Aura — Step-by-Step Guided Workout Plan Builder + AI Coach Conversation
 
+import '../../../core/widgets/press_scale.dart';
+import '../../../core/theme/app_colors.dart';
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -117,7 +119,8 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
     try {
       final resp = await widget.dio.post('/workouts/session/interpret', data: {'message': query});
       final data = resp.data['data'];
-      final reply = data?['reply'] as String? ?? (widget.isArabic ? 'تم تحديث خطتك بناءً على طلبك!' : 'Updated your plan based on your request!');
+      final reply = data?['reply'] as String? ??
+          (widget.isArabic ? 'تم تحديث خطتك بناءً على طلبك!' : 'Updated your plan based on your request!');
 
       if (data?['splitType'] != null) {
         final newSplitType = data['splitType'] as String;
@@ -202,12 +205,12 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD3E4D7), width: 1.2),
+        border: Border.all(color: context.auraTheme.border, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF1E3A2B).withValues(alpha: 0.04),
+            color: context.auraTheme.textPrimary.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -242,7 +245,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
               children: [
                 if (_currentStep > 1)
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: Color(0xFF235A42)),
+                    icon: Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: context.auraTheme.primary),
                     onPressed: () => _goToStep(_currentStep - 1),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -250,10 +253,10 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 if (_currentStep > 1) const SizedBox(width: 8),
                 Text(
                   isAr ? 'إنشاء خطة التمارين' : 'Workout Plan Builder',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1E3A2B),
+                    color: context.auraTheme.textPrimary,
                   ),
                 ),
               ],
@@ -261,16 +264,16 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF5EE),
+                color: context.auraTheme.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFC7E2D1)),
+                border: Border.all(color: context.auraTheme.primary),
               ),
               child: Text(
                 '${isAr ? "الخطوة" : "Step"} $_currentStep / 4',
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF235A42),
+                  color: context.auraTheme.primary,
                 ),
               ),
             ),
@@ -288,12 +291,12 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 height: 3,
                 margin: EdgeInsets.only(right: index < 3 ? 5 : 0),
                 decoration: BoxDecoration(
-                  color: isCompleted ? const Color(0xFF235A42) : const Color(0xFFE2ECE5),
+                  color: isCompleted ? context.auraTheme.primary : const Color(0xFFECE7E2),
                   borderRadius: BorderRadius.circular(2),
                   boxShadow: isCurrent
                       ? [
                           BoxShadow(
-                            color: const Color(0xFF235A42).withValues(alpha: 0.3),
+                            color: context.auraTheme.primary.withValues(alpha: 0.3),
                             blurRadius: 4,
                             offset: const Offset(0, 1),
                           )
@@ -363,12 +366,12 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
       children: [
         Text(
           isAr ? 'كم يوماً في الأسبوع تريد التدريب؟' : 'How many days do you want to train?',
-          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF1E3A2B)),
+          style: GoogleFonts.sora(fontSize: 15, fontWeight: FontWeight.w700, color: context.auraTheme.textPrimary),
         ),
         const SizedBox(height: 3),
         Text(
           isAr ? 'اختر الأيام المناسبة لجدولك اليومي.' : 'Select the weekly commitment that best fits your lifestyle.',
-          style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF5A6E5D)),
+          style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textSecondary),
         ),
         const SizedBox(height: 10),
         ...options.map((opt) {
@@ -383,10 +386,10 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEAF5EE) : Colors.white,
+                  color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2ECE5),
+                    color: isSelected ? context.auraTheme.primary : const Color(0xFFECE7E2),
                     width: isSelected ? 1.6 : 1.1,
                   ),
                 ),
@@ -395,13 +398,13 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: isSelected ? const Color(0xFF235A42) : const Color(0xFFF1F6F3),
+                        color: isSelected ? context.auraTheme.primary : context.auraTheme.surface,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         opt['icon'] as IconData,
                         size: 18,
-                        color: isSelected ? Colors.white : const Color(0xFF5A6E5D),
+                        color: isSelected ? Colors.white : context.auraTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -416,14 +419,16 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                                 style: GoogleFonts.inter(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1E3A2B),
+                                  color: context.auraTheme.textPrimary,
                                 ),
                               ),
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? const Color(0xFF235A42).withValues(alpha: 0.12) : const Color(0xFFEFF4F0),
+                                  color: isSelected
+                                      ? context.auraTheme.primary.withValues(alpha: 0.12)
+                                      : const Color(0xFFF4F2EF),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -431,7 +436,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                                   style: GoogleFonts.inter(
                                     fontSize: 9.5,
                                     fontWeight: FontWeight.w700,
-                                    color: isSelected ? const Color(0xFF235A42) : const Color(0xFF5A6E5D),
+                                    color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
                                   ),
                                 ),
                               ),
@@ -440,14 +445,14 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                           const SizedBox(height: 1),
                           Text(
                             opt['subtitle'] as String,
-                            style: GoogleFonts.inter(fontSize: 10.5, color: const Color(0xFF5A6E5D)),
+                            style: GoogleFonts.inter(fontSize: 10.5, color: context.auraTheme.textSecondary),
                           ),
                         ],
                       ),
                     ),
                     Icon(
                       isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: isSelected ? const Color(0xFF235A42) : const Color(0xFFCBDCD0),
+                      color: isSelected ? context.auraTheme.primary : const Color(0xFFD9D3CE),
                       size: 18,
                     ),
                   ],
@@ -477,12 +482,12 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
       children: [
         Text(
           isAr ? 'اختر نظام تقسيم العضلات' : 'Choose Your Training Split',
-          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF1E3A2B)),
+          style: GoogleFonts.sora(fontSize: 15, fontWeight: FontWeight.w700, color: context.auraTheme.textPrimary),
         ),
         const SizedBox(height: 3),
         Text(
           isAr ? 'الأنظمة المقترحة لـ $_selectedDays أيام أسبوعياً:' : 'Optimized splits for $_selectedDays days/week:',
-          style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF5A6E5D)),
+          style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textSecondary),
         ),
         const SizedBox(height: 10),
         ...availableSplits.map((split) {
@@ -496,10 +501,10 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEAF5EE) : Colors.white,
+                  color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2ECE5),
+                    color: isSelected ? context.auraTheme.primary : const Color(0xFFECE7E2),
                     width: isSelected ? 1.6 : 1.1,
                   ),
                 ),
@@ -515,13 +520,13 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                             style: GoogleFonts.inter(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1E3A2B),
+                              color: context.auraTheme.textPrimary,
                             ),
                           ),
                         ),
                         Icon(
                           isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                          color: isSelected ? const Color(0xFF235A42) : const Color(0xFFCBDCD0),
+                          color: isSelected ? context.auraTheme.primary : const Color(0xFFD9D3CE),
                           size: 18,
                         ),
                       ],
@@ -531,7 +536,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                       split.tagline,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF5A6E5D)),
+                      style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textSecondary),
                     ),
                     const SizedBox(height: 8),
                     // Weekly breakdown tags in a clean horizontal single row
@@ -548,7 +553,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                           return Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isRest ? const Color(0xFFF1F4F2) : const Color(0xFFD8ECDF),
+                              color: isRest ? const Color(0xFFF4F2F1) : const Color(0xFFECE2D8),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Center(
@@ -557,7 +562,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                                 style: GoogleFonts.inter(
                                   fontSize: 9.5,
                                   fontWeight: FontWeight.w600,
-                                  color: isRest ? const Color(0xFF7A8B7D) : const Color(0xFF1E3A2B),
+                                  color: isRest ? context.auraTheme.textSecondary : context.auraTheme.textPrimary,
                                 ),
                               ),
                             ),
@@ -585,10 +590,22 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
   // ══════════════════════════════════════════════════════════════
   Widget _buildStep3Goal(bool isAr) {
     final goals = [
-      {'id': 'hypertrophy', 'label': isAr ? 'بناء العضلات والضخامة' : 'Muscle Growth (Hypertrophy)', 'icon': Icons.fitness_center_rounded},
+      {
+        'id': 'hypertrophy',
+        'label': isAr ? 'بناء العضلات والضخامة' : 'Muscle Growth (Hypertrophy)',
+        'icon': Icons.fitness_center_rounded
+      },
       {'id': 'strength', 'label': isAr ? 'زيادة القوة والأوزان' : 'Strength & Power', 'icon': Icons.bolt_rounded},
-      {'id': 'fat_loss', 'label': isAr ? 'حرق الدهون ونحت الجسم' : 'Fat Loss & Conditioning', 'icon': Icons.local_fire_department_rounded},
-      {'id': 'endurance', 'label': isAr ? 'اللياقة العامة والصحة' : 'General Fitness & Health', 'icon': Icons.favorite_rounded},
+      {
+        'id': 'fat_loss',
+        'label': isAr ? 'حرق الدهون ونحت الجسم' : 'Fat Loss & Conditioning',
+        'icon': Icons.local_fire_department_rounded
+      },
+      {
+        'id': 'endurance',
+        'label': isAr ? 'اللياقة العامة والصحة' : 'General Fitness & Health',
+        'icon': Icons.favorite_rounded
+      },
     ];
 
     final focuses = [
@@ -604,7 +621,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
       children: [
         Text(
           isAr ? 'ما هو هدفك التدريبي الأساسي؟' : 'What is your primary training goal?',
-          style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF1E3A2B)),
+          style: GoogleFonts.sora(fontSize: 15, fontWeight: FontWeight.w700, color: context.auraTheme.textPrimary),
         ),
         const SizedBox(height: 8),
         ...goals.map((g) {
@@ -617,16 +634,17 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFEAF5EE) : Colors.white,
+                  color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2ECE5),
+                    color: isSelected ? context.auraTheme.primary : const Color(0xFFECE7E2),
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
                 child: Row(
                   children: [
-                    Icon(g['icon'] as IconData, size: 16, color: isSelected ? const Color(0xFF235A42) : const Color(0xFF5A6E5D)),
+                    Icon(g['icon'] as IconData,
+                        size: 16, color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -634,12 +652,11 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                         style: GoogleFonts.inter(
                           fontSize: 12.5,
                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: const Color(0xFF1E3A2B),
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                     ),
-                    if (isSelected)
-                      const Icon(Icons.check_rounded, color: Color(0xFF235A42), size: 16),
+                    if (isSelected) Icon(Icons.check_rounded, color: context.auraTheme.primary, size: 16),
                   ],
                 ),
               ),
@@ -649,7 +666,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
         const SizedBox(height: 12),
         Text(
           isAr ? 'منطقة التركيز المفضلة:' : 'Target Muscle Emphasis:',
-          style: GoogleFonts.outfit(fontSize: 13.5, fontWeight: FontWeight.w700, color: const Color(0xFF1E3A2B)),
+          style: GoogleFonts.sora(fontSize: 13.5, fontWeight: FontWeight.w700, color: context.auraTheme.textPrimary),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -663,7 +680,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFF235A42) : const Color(0xFFF1F6F3),
+                  color: isSelected ? context.auraTheme.primary : context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -671,7 +688,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   style: GoogleFonts.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : const Color(0xFF235A42),
+                    color: isSelected ? Colors.white : context.auraTheme.primary,
                   ),
                 ),
               ),
@@ -703,9 +720,9 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF6F9F7),
+            color: const Color(0xFFF9F8F6),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFD6E8DC)),
+            border: Border.all(color: const Color(0xFFE8DFD6)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -716,17 +733,17 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   Expanded(
                     child: Text(
                       _selectedRoutine.name,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1E3A2B),
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF235A42),
+                      color: context.auraTheme.primary,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -749,7 +766,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: isRest ? const Color(0xFFE8ECE9) : const Color(0xFFD6ECD9),
+                      color: isRest ? const Color(0xFFECEAE8) : const Color(0xFFECE1D6),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -757,7 +774,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                       style: GoogleFonts.inter(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: isRest ? const Color(0xFF718274) : const Color(0xFF1E3A2B),
+                        color: isRest ? const Color(0xFF827871) : context.auraTheme.textPrimary,
                       ),
                     ),
                   );
@@ -771,7 +788,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
         // Quick Suggestion Chips
         Text(
           isAr ? 'اقتراحات سريعة للمدرب:' : 'Quick AI Adjustments:',
-          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: const Color(0xFF5A6E5D)),
+          style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w700, color: context.auraTheme.textSecondary),
         ),
         const SizedBox(height: 8),
         Wrap(
@@ -780,9 +797,10 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
           children: chips.map((c) {
             return ActionChip(
               label: Text(c),
-              labelStyle: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF235A42)),
-              backgroundColor: const Color(0xFFEAF5EE),
-              side: const BorderSide(color: Color(0xFFCBE2D4), width: 1),
+              labelStyle:
+                  GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: context.auraTheme.primary),
+              backgroundColor: context.auraTheme.surface,
+              side: const BorderSide(color: Color(0xFFDBD6D2), width: 1),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               onPressed: () => _sendChatMessage(c),
             );
@@ -795,9 +813,9 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
           constraints: const BoxConstraints(maxHeight: 180),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF9FAF9),
+            color: context.auraTheme.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2ECE5)),
+            border: Border.all(color: const Color(0xFFECE7E2)),
           ),
           child: ListView.builder(
             controller: _scrollController,
@@ -806,17 +824,18 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
             itemBuilder: (ctx, i) {
               final msg = _messages[i];
               if (msg.isTyping) {
-                return const Padding(
+                return Padding(
                   padding: EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
                       SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF235A42)),
+                        child: CircularProgressIndicator(strokeWidth: 2, color: context.auraTheme.primary),
                       ),
                       SizedBox(width: 8),
-                      Text('AI Coach is thinking...', style: TextStyle(fontSize: 11, color: Color(0xFF5A6E5D))),
+                      Text('AI Coach is thinking...',
+                          style: TextStyle(fontSize: 11, color: context.auraTheme.textSecondary)),
                     ],
                   ),
                 );
@@ -827,15 +846,15 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   margin: const EdgeInsets.symmetric(vertical: 4),
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: msg.isUser ? const Color(0xFF235A42) : Colors.white,
+                    color: msg.isUser ? context.auraTheme.primary : context.auraTheme.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: msg.isUser ? null : Border.all(color: const Color(0xFFD6E8DC)),
+                    border: msg.isUser ? null : Border.all(color: const Color(0xFFE8DFD6)),
                   ),
                   child: Text(
                     msg.text,
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: msg.isUser ? Colors.white : const Color(0xFF1E3A2B),
+                      color: msg.isUser ? Colors.white : context.auraTheme.textPrimary,
                     ),
                   ),
                 ),
@@ -854,9 +873,9 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 style: GoogleFonts.inter(fontSize: 13),
                 decoration: InputDecoration(
                   hintText: isAr ? 'اسأل المدرب أو اطلب تعديلاً...' : 'Ask coach or request tweak...',
-                  hintStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF8B9B8E)),
+                  hintStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF9B928B)),
                   filled: true,
-                  fillColor: const Color(0xFFF1F6F3),
+                  fillColor: context.auraTheme.surface,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(20),
@@ -871,8 +890,8 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
               onPressed: () => _sendChatMessage(_chatController.text),
               icon: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFF235A42),
+                decoration: BoxDecoration(
+                  color: context.auraTheme.primary,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
@@ -901,26 +920,28 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
   }) {
     return SizedBox(
       width: double.infinity,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF235A42),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        onPressed: onPressed,
-        child: isLoading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-              )
-            : Text(
-                label,
-                style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700),
-              ),
-      ),
+      child: PressScale(
+          scale: 0.97,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: context.auraTheme.primary,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+            onPressed: onPressed,
+            child: isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : Text(
+                    label,
+                    style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700),
+                  ),
+          )),
     );
   }
 }

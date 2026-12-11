@@ -1,5 +1,6 @@
 // lib/features/premium/presentation/premium_upgrade_screen.dart
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dio/dio.dart';
@@ -19,8 +20,7 @@ class PremiumUpgradeScreen extends StatefulWidget {
   State<PremiumUpgradeScreen> createState() => _PremiumUpgradeScreenState();
 }
 
-class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
-    with SingleTickerProviderStateMixin {
+class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _fadeAnim;
   late Animation<Offset> _slideAnim;
@@ -93,11 +93,10 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
         // ONLY IF purchase succeeded, send request to the backend to update isPremium: true
         final dio = ApiClient().dio;
         final response = await dio.post('/users/subscribe');
-        
+
         final data = response.data;
-        final bool isBackendSuccess = response.statusCode == 200 || 
-                                      response.statusCode == 201 ||
-                                      (data != null && data['success'] == true);
+        final bool isBackendSuccess =
+            response.statusCode == 200 || response.statusCode == 201 || (data != null && data['success'] == true);
 
         if (isBackendSuccess) {
           // State & UI Sync: Update local state and stream status ONLY AFTER backend confirms
@@ -107,7 +106,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 content: Text('Welcome to Aura Premium!'),
-                backgroundColor: Color(0xFF4CAF50),
+                backgroundColor: Color(0xFFE19D80),
                 duration: Duration(seconds: 2),
               ),
             );
@@ -183,7 +182,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
               ),
             ),
           ),
-          
+
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -195,7 +194,7 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const SizedBox(height: 40),
-                      
+
                       // Premium Icon/Badge
                       Container(
                         padding: const EdgeInsets.all(20),
@@ -213,9 +212,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                           color: Color(0xFFFBBF24),
                         ),
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
                       const Text(
                         'Unlock Aura Premium',
                         style: TextStyle(
@@ -226,9 +225,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      
+
                       const SizedBox(height: 12),
-                      
+
                       const Text(
                         'Unlimited AI scans, Barcode scanning, AI Coach Chat & 100% ad-free.',
                         style: TextStyle(
@@ -238,9 +237,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                         ),
                         textAlign: TextAlign.center,
                       ),
-                      
+
                       const SizedBox(height: 36),
-                      
+
                       // Features List
                       _buildFeatureRow(
                         icon: Icons.auto_awesome,
@@ -265,9 +264,9 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                         title: '100% Ad-Free Experience',
                         subtitle: 'Zero banner or popup ads for uninterrupted tracking.',
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
                       // Pricing Options (Annual vs Monthly)
                       _buildPlanTileDark(
                         isAnnual: true,
@@ -305,41 +304,41 @@ class _PremiumUpgradeScreenState extends State<PremiumUpgradeScreen>
                                   color: Color(0xFFFBBF24),
                                 ),
                               )
-                            : ElevatedButton(
-                                onPressed: _isUpgrading
-                                    ? null
-                                    : () => _handleSubscribe(
-                                          _isAnnualSelected
-                                              ? (_offerings?.current?.annual ?? package)
-                                              : package,
-                                        ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFBBF24), // Amber primary
-                                  foregroundColor: Colors.black, // Dark text
-                                  elevation: 0,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
+                            : PressScale(
+                                scale: 0.97,
+                                child: ElevatedButton(
+                                  onPressed: _isUpgrading
+                                      ? null
+                                      : () => _handleSubscribe(
+                                            _isAnnualSelected ? (_offerings?.current?.annual ?? package) : package,
+                                          ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFBBF24), // Amber primary
+                                    foregroundColor: Colors.black, // Dark text
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
                                   ),
-                                ),
-                                child: _isUpgrading
-                                    ? const SizedBox(
-                                        width: 24,
-                                        height: 24,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.black54,
+                                  child: _isUpgrading
+                                      ? const SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: Colors.black54,
+                                          ),
+                                        )
+                                      : Text(
+                                          _isAnnualSelected
+                                              ? 'Start 4-Day Free Trial — Then \$19.99/yr'
+                                              : 'Start 4-Day Free Trial — Then \$4.99/mo',
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
-                                      )
-                                    : Text(
-                                        _isAnnualSelected
-                                            ? 'Start 4-Day Free Trial — Then \$19.99/yr'
-                                            : 'Start 4-Day Free Trial — Then \$4.99/mo',
-                                        style: const TextStyle(
-                                          fontSize: 17,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                              ),
+                                )),
                       ),
                       const SizedBox(height: 16),
 

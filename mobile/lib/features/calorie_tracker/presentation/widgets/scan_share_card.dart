@@ -35,10 +35,10 @@ class ScanShareCard {
 
   static const double _w = 1080;
   static const double _h = 1350;
-  static const _green = Color(0xFF235A42);
-  static const _mint = Color(0xFFEAF5EE);
-  static const _ink = Color(0xFF1C2B1E);
-  static const _muted = Color(0xFF5A6E5D);
+  static const _green = Color(0xFFC2552B);
+  static const _mint = Color(0xFFF5F0EA);
+  static const _ink = Color(0xFF1B1714);
+  static const _muted = Color(0xFF6E625A);
 
   /// Builds the PNG bytes for [data].
   static Future<List<int>> render(ScanShareData data) async {
@@ -46,7 +46,7 @@ class ScanShareCard {
     final canvas = Canvas(recorder, const Rect.fromLTWH(0, 0, _w, _h));
 
     // Background
-    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h), Paint()..color = const Color(0xFFF6F8F5));
+    canvas.drawRect(const Rect.fromLTWH(0, 0, _w, _h), Paint()..color = const Color(0xFFF7F3EE));
 
     // Photo (top 60%, cover-fit, rounded)
     const photoRect = Rect.fromLTWH(60, 60, _w - 120, 760);

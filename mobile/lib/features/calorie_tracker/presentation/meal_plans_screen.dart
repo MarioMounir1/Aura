@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/meal_plans_screen.dart
 // The Teneen — Weekly Meal Planner UI
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_colors.dart';
@@ -57,11 +58,12 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
               context.read<MealPlanBloc>().add(LoadWeeklyMealPlan());
             }
 
-            final displayState = _lastLoadedState ?? const MealPlanLoaded(
-              days: [],
-              hasPlan: false,
-              weekStart: '',
-            );
+            final displayState = _lastLoadedState ??
+                const MealPlanLoaded(
+                  days: [],
+                  hasPlan: false,
+                  weekStart: '',
+                );
 
             if (state is MealPlanFailure) {
               return Center(
@@ -70,10 +72,12 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                   children: [
                     Text(state.message, style: const TextStyle(color: Colors.red)),
                     const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => context.read<MealPlanBloc>().add(LoadWeeklyMealPlan()),
-                      child: Text(l10n.retryButton),
-                    ),
+                    PressScale(
+                        scale: 0.97,
+                        child: ElevatedButton(
+                          onPressed: () => context.read<MealPlanBloc>().add(LoadWeeklyMealPlan()),
+                          child: Text(l10n.retryButton),
+                        )),
                   ],
                 ),
               );
@@ -84,7 +88,9 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                 _buildContent(context, displayState, l10n, isArabic),
                 if (state is MealPlanLoading || _lastLoadedState == null)
                   const Positioned(
-                    top: 0, left: 0, right: 0,
+                    top: 0,
+                    left: 0,
+                    right: 0,
                     child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
                   ),
               ],
@@ -110,16 +116,18 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                 style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: () {
-                  context.read<MealPlanBloc>().add(GenerateWeeklyPlanEvent());
-                },
-                icon: const Icon(Icons.auto_awesome_rounded),
-                label: Text(l10n.mealPlanGenerate),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                ),
-              ),
+              PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      context.read<MealPlanBloc>().add(GenerateWeeklyPlanEvent());
+                    },
+                    icon: const Icon(Icons.auto_awesome_rounded),
+                    label: Text(l10n.mealPlanGenerate),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                    ),
+                  )),
             ],
           ),
         ),
@@ -222,7 +230,8 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                             ),
                             Text(
                               '${dayCalories.round()} kcal',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
                             ),
                           ],
                         ),
@@ -251,9 +260,12 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                     final double servings = (entry['servings'] as num).toDouble();
 
                     String typeLabel = mealType;
-                    if (mealType == 'breakfast') typeLabel = l10n.mealTypeBreakfast;
-                    else if (mealType == 'lunch') typeLabel = l10n.mealTypeLunch;
-                    else if (mealType == 'dinner') typeLabel = l10n.mealTypeDinner;
+                    if (mealType == 'breakfast')
+                      typeLabel = l10n.mealTypeBreakfast;
+                    else if (mealType == 'lunch')
+                      typeLabel = l10n.mealTypeLunch;
+                    else if (mealType == 'dinner')
+                      typeLabel = l10n.mealTypeDinner;
                     else if (mealType == 'snack') typeLabel = l10n.mealTypeSnack;
 
                     return Container(
@@ -304,18 +316,20 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                 // Regenerate weekly plan button
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      context.read<MealPlanBloc>().add(GenerateWeeklyPlanEvent());
-                    },
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: Text(l10n.mealPlanGenerate),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: AppColors.border),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
+                  child: PressScale(
+                      scale: 0.97,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          context.read<MealPlanBloc>().add(GenerateWeeklyPlanEvent());
+                        },
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(l10n.mealPlanGenerate),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppColors.border),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                      )),
                 ),
               ],
             ),

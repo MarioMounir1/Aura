@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -467,9 +468,9 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F6F2),
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: const Color(0xFFD6E7DC), width: 0.8),
+        border: Border.all(color: context.auraTheme.border, width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -481,7 +482,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
             style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF235A42),
+              color: context.auraTheme.primary,
             ),
           ),
         ],
@@ -496,9 +497,9 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
         width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: context.auraTheme.card,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFE2EFE5), width: 1.2),
+          border: Border.all(color: context.auraTheme.surface, width: 1.2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -509,7 +510,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                   width: 90,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F6F2),
+                    color: context.auraTheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -518,7 +519,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                   width: 70,
                   height: 22,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF0F6F2),
+                    color: context.auraTheme.surface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                 ),
@@ -529,7 +530,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
               width: 180,
               height: 16,
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F6F2),
+                color: context.auraTheme.surface,
                 borderRadius: BorderRadius.circular(6),
               ),
             ),
@@ -538,7 +539,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
               width: double.infinity,
               height: 12,
               decoration: BoxDecoration(
-                color: const Color(0xFFF0F6F2),
+                color: context.auraTheme.surface,
                 borderRadius: BorderRadius.circular(6),
               ),
             ),
@@ -559,15 +560,15 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isYesterdayRecap ? const Color(0xFFC7E2D1) : const Color(0xFFDCEEE3),
+          color: isYesterdayRecap ? context.auraTheme.primary : context.auraTheme.surface,
           width: 1.2,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x081E3A2B),
+            color: Color(0x08312B27),
             blurRadius: 12,
             offset: Offset(0, 3),
           ),
@@ -592,22 +593,22 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8F4EC),
+                            color: context.auraTheme.surface,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFCBE3D1), width: 0.8),
+                            border: Border.all(color: context.auraTheme.border, width: 0.8),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.auto_awesome, color: Color(0xFF235A42), size: 12),
+                              Icon(Icons.auto_awesome, color: context.auraTheme.primary, size: 12),
                               const SizedBox(width: 5),
                               Text(
                                 'AURA COACH',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.8,
-                                  color: const Color(0xFF235A42),
+                                  color: context.auraTheme.primary,
                                 ),
                               ),
                             ],
@@ -619,18 +620,18 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             decoration: BoxDecoration(
                               color: isYesterdayRecap
-                                  ? const Color(0xFFEBF5EE)
-                                  : const Color(0xFFF4F7F5),
+                                  ? context.auraTheme.surface
+                                  : context.auraTheme.surface,
                               borderRadius: BorderRadius.circular(8),
                               border: isYesterdayRecap
-                                  ? Border.all(color: const Color(0xFFBFE3CD), width: 0.8)
+                                  ? Border.all(color: context.auraTheme.primary, width: 0.8)
                                   : null,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (isYesterdayRecap) ...[
-                                  const Icon(Icons.history_rounded, size: 12, color: Color(0xFF235A42)),
+                                  Icon(Icons.history_rounded, size: 12, color: context.auraTheme.primary),
                                   const SizedBox(width: 4),
                                 ],
                                 Text(
@@ -639,8 +640,8 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
                                     color: isYesterdayRecap
-                                        ? const Color(0xFF235A42)
-                                        : const Color(0xFF5A7060),
+                                        ? context.auraTheme.primary
+                                        : context.auraTheme.textSecondary,
                                   ),
                                 ),
                               ],
@@ -656,13 +657,13 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF235A42),
+                            color: context.auraTheme.primary,
                           ),
                         ),
                         const SizedBox(width: 2),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFF235A42),
+                          color: context.auraTheme.primary,
                           size: 16,
                         ),
                       ],
@@ -674,10 +675,10 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                 // Headline
                 Text(
                   displayHeadline,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1E3A2B),
+                    color: context.auraTheme.textPrimary,
                     letterSpacing: -0.2,
                   ),
                 ),
@@ -689,7 +690,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF5A7060),
+                    color: context.auraTheme.textSecondary,
                     height: 1.4,
                   ),
                 ),

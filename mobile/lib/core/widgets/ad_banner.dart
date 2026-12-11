@@ -267,16 +267,16 @@ class _AdBannerState extends State<AdBanner> {
           margin: const EdgeInsets.symmetric(vertical: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFFF3F6F4),
+            color: const Color(0xFFF6F4F3),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFE2EBE4), width: 1),
+            border: Border.all(color: const Color(0xFFEBE6E2), width: 1),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF7A8B7B).withValues(alpha: 0.2),
+                  color: const Color(0xFF8B817A).withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -284,7 +284,7 @@ class _AdBannerState extends State<AdBanner> {
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF5A6E5D),
+                    color: const Color(0xFF6E625A),
                   ),
                 ),
               ),
@@ -301,7 +301,7 @@ class _AdBannerState extends State<AdBanner> {
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C2B1E),
+                        color: const Color(0xFF1B1714),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -313,7 +313,7 @@ class _AdBannerState extends State<AdBanner> {
                           : 'Remove ads & unlock unlimited AI scans. Tap to upgrade →',
                       style: GoogleFonts.inter(
                         fontSize: 11,
-                        color: const Color(0xFF5A6E5D),
+                        color: const Color(0xFF6E625A),
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -327,7 +327,7 @@ class _AdBannerState extends State<AdBanner> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF235A42),
+                    color: const Color(0xFFC2552B),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(

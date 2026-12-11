@@ -1,6 +1,8 @@
 // lib/features/auth/presentation/widgets/auth_components.dart
 // Aura — Google Material Standard Design Tokens & Shared Authentication UI Components
 
+import '../../../../core/widgets/press_scale.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,26 +12,26 @@ import '../../../../core/error/error_handler.dart';
 
 /// Google Material Standard design tokens tailored for Aura's luxury wellness experience.
 abstract class AuraAuthTokens {
-  static const Color brandDark           = Color(0xFF1B3D2F); // Deep Forest Green
-  static const Color brandDeep           = Color(0xFF142F24); // Darker Forest for Headings
-  static const Color brandButton         = Color(0xFF1E513D); // Primary CTA Button
-  static const Color brandButtonDisabled = Color(0xFF98B8A6); // Disabled CTA Button
-  static const Color terracotta          = Color(0xFFBA6942); // Warm Earth Eyebrow / Links
-  static const Color amberBadge          = Color(0xFFD97736); // Small badge dot
-  static const Color sageBgLight         = Color(0xFFE6F0E8); // Top ambient glow
-  static const Color sageSurface         = Color(0xFFF1F6F2); // Input field background
-  static const Color sageBorder          = Color(0xFFDEECE2); // Input and card borders
-  static const Color cardBg              = Color(0xFFFFFFFF); // Card background
-  static const Color textPrimary         = Color(0xFF182A22); // Primary heading/input text
-  static const Color textSecondary       = Color(0xFF5A7065); // Subtitles & field labels
-  static const Color textMuted           = Color(0xFF889D91); // Placeholders & dividers
-  static const Color checkPillBg         = Color(0xFFDCEEE2); // Reassurance icon pill background
-  static const Color checkPillIcon       = Color(0xFF1E513D); // Reassurance icon color
-  static const Color dividerLine         = Color(0xFFE4ECE6); // Horizontal divider
-  static const Color cardShadow          = Color(0x0C1B3D2F); // Soft ambient card shadow
+  static const Color brandDark = AppColors.textPrimary; // Deep Forest Green
+  static const Color brandDeep = AppColors.textPrimary; // Darker Forest for Headings
+  static const Color brandButton = AppColors.primary; // Primary CTA Button
+  static const Color brandButtonDisabled = AppColors.borderMid; // Disabled CTA Button
+  static const Color terracotta = AppColors.primary; // Warm Earth Eyebrow / Links
+  static const Color amberBadge = AppColors.primary; // Small badge dot
+  static const Color sageBgLight = AppColors.surface; // Top ambient glow
+  static const Color sageSurface = AppColors.surface; // Input field background
+  static const Color sageBorder = AppColors.border; // Input and card borders
+  static const Color cardBg = AppColors.card; // Card background
+  static const Color textPrimary = AppColors.textPrimary; // Primary heading/input text
+  static const Color textSecondary = AppColors.textSecondary; // Subtitles & field labels
+  static const Color textMuted = AppColors.textMuted; // Placeholders & dividers
+  static const Color checkPillBg = AppColors.surface; // Reassurance icon pill background
+  static const Color checkPillIcon = AppColors.primary; // Reassurance icon color
+  static const Color dividerLine = AppColors.border; // Horizontal divider
+  static const Color cardShadow = Color(0x33000000); // Soft ambient card shadow
 
   // Max width for Google standard responsive aspect ratios on phones/tablets
-  static const double maxContentWidth    = 460.0;
+  static const double maxContentWidth = 460.0;
 }
 
 /// Serene ambient background with Google standard gradient transitioning from sage glow to ivory.
@@ -43,16 +45,16 @@ class AuraAuthBackground extends StatelessWidget {
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: const BoxDecoration(
-        color: Color(0xFFFAFBF9),
+      decoration: BoxDecoration(
+        color: AppColors.background,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFFE2EFE5), // Soft sage ambient aura glow
-            Color(0xFFEDF5EF),
-            Color(0xFFF7FAF7),
-            Color(0xFFFAFBF9), // Porcelain bottom
+            Color(0xFF1E1916), // Soft sage ambient aura glow
+            Color(0xFF151210),
+            context.auraTheme.surface,
+            AppColors.background, // Porcelain bottom
           ],
           stops: [0.0, 0.22, 0.55, 1.0],
         ),
@@ -86,22 +88,16 @@ class AuraBrandHeader extends StatelessWidget {
           width: iconSize,
           height: iconSize,
           decoration: BoxDecoration(
-            color: AuraAuthTokens.brandDark,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(iconSize * 0.28),
-            boxShadow: [
-              BoxShadow(
-                color: AuraAuthTokens.brandDark.withValues(alpha: 0.16),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
+            border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Image.asset(
             'assets/images/aura_logo.png',
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => Container(
-              color: AuraAuthTokens.brandDark,
+              color: AppColors.surface,
               padding: EdgeInsets.all(iconSize * 0.20),
               child: const CustomPaint(
                 painter: AuraEmblemPainter(),
@@ -113,7 +109,7 @@ class AuraBrandHeader extends StatelessWidget {
           const SizedBox(width: 10),
           Text(
             'AURA',
-            style: GoogleFonts.fraunces(
+            style: GoogleFonts.sora(
               textStyle: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2.0,
@@ -150,24 +146,36 @@ class AuraEmblemPainter extends CustomPainter {
     final path = Path();
     path.moveTo(w * 0.5, h * 0.88);
     path.cubicTo(
-      w * 0.10, h * 0.70,
-      w * 0.10, h * 0.15,
-      w * 0.48, h * 0.15,
+      w * 0.10,
+      h * 0.70,
+      w * 0.10,
+      h * 0.15,
+      w * 0.48,
+      h * 0.15,
     );
     path.cubicTo(
-      w * 0.65, h * 0.15,
-      w * 0.52, h * 0.55,
-      w * 0.50, h * 0.88,
+      w * 0.65,
+      h * 0.15,
+      w * 0.52,
+      h * 0.55,
+      w * 0.50,
+      h * 0.88,
     );
     path.cubicTo(
-      w * 0.48, h * 0.55,
-      w * 0.35, h * 0.15,
-      w * 0.52, h * 0.15,
+      w * 0.48,
+      h * 0.55,
+      w * 0.35,
+      h * 0.15,
+      w * 0.52,
+      h * 0.15,
     );
     path.cubicTo(
-      w * 0.90, h * 0.15,
-      w * 0.90, h * 0.70,
-      w * 0.50, h * 0.88,
+      w * 0.90,
+      h * 0.15,
+      w * 0.90,
+      h * 0.70,
+      w * 0.50,
+      h * 0.88,
     );
 
     final linePaint = Paint()
@@ -206,11 +214,11 @@ class AuraCircularBackButton extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: Colors.white,
+            color: context.auraTheme.card,
             border: Border.all(color: AuraAuthTokens.sageBorder, width: 1),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x081B3D2F),
+                color: Color(0x08312B27),
                 blurRadius: 8,
                 offset: Offset(0, 2),
               ),
@@ -374,57 +382,59 @@ class AuraPrimaryButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 52,
-      child: ElevatedButton(
-        onPressed: active ? onPressed : null,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: active ? AuraAuthTokens.brandButton : AuraAuthTokens.brandButtonDisabled,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: AuraAuthTokens.brandButtonDisabled,
-          disabledForegroundColor: Colors.white.withValues(alpha: 0.85),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: isLoading
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.4,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      label,
-                      style: GoogleFonts.inter(
-                        textStyle: textTheme.labelLarge?.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
+      child: PressScale(
+          scale: 0.97,
+          child: ElevatedButton(
+            onPressed: active ? onPressed : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: active ? AuraAuthTokens.brandButton : AuraAuthTokens.brandButtonDisabled,
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: AuraAuthTokens.brandButtonDisabled,
+              disabledForegroundColor: Colors.white.withValues(alpha: 0.85),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              elevation: 0,
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: isLoading
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.4,
+                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          label,
+                          style: GoogleFonts.inter(
+                            textStyle: textTheme.labelLarge?.copyWith(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.2,
+                              color: Colors.white,
+                            ),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18,
                           color: Colors.white,
                         ),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.2,
-                        color: Colors.white,
-                      ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      size: 18,
-                      color: Colors.white,
-                    ),
-                  ],
-                ),
-        ),
-      ),
+            ),
+          )),
     );
   }
 }
@@ -496,37 +506,39 @@ class AuraGoogleButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 50,
-      child: OutlinedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          side: const BorderSide(color: AuraAuthTokens.sageBorder, width: 1.1),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          backgroundColor: const Color(0xFFFAFBF9),
-          foregroundColor: AuraAuthTokens.textPrimary,
-          elevation: 0,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildGoogleIcon(),
-            const SizedBox(width: 10),
-            Text(
-              'Continue with Google',
-              style: GoogleFonts.inter(
-                textStyle: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AuraAuthTokens.textPrimary,
-                ),
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AuraAuthTokens.textPrimary,
+      child: PressScale(
+          scale: 0.97,
+          child: OutlinedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: AuraAuthTokens.sageBorder, width: 1.1),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
+              backgroundColor: AppColors.background,
+              foregroundColor: AuraAuthTokens.textPrimary,
+              elevation: 0,
             ),
-          ],
-        ),
-      ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildGoogleIcon(),
+                const SizedBox(width: 10),
+                Text(
+                  'Continue with Google',
+                  style: GoogleFonts.inter(
+                    textStyle: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AuraAuthTokens.textPrimary,
+                    ),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AuraAuthTokens.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          )),
     );
   }
 
@@ -569,7 +581,7 @@ class _GoogleLogoPainter extends CustomPainter {
 
     // Green: #34A853
     final greenPaint = Paint()
-      ..color = const Color(0xFF34A853)
+      ..color = const Color(0xFFDB8A67)
       ..isAntiAlias = true
       ..style = PaintingStyle.fill;
     final greenPath = Path()
@@ -642,36 +654,38 @@ class AuraAppleButton extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       height: 50,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AuraAuthTokens.brandDeep,
-          foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 0,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.apple_rounded, size: 20, color: Colors.white),
-            const SizedBox(width: 10),
-            Text(
-              'Continue with Apple',
-              style: GoogleFonts.inter(
-                textStyle: textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+      child: PressScale(
+          scale: 0.97,
+          child: ElevatedButton(
+            onPressed: isLoading ? null : onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AuraAuthTokens.brandDeep,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
+              elevation: 0,
             ),
-          ],
-        ),
-      ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.apple_rounded, size: 20, color: Colors.white),
+                const SizedBox(width: 10),
+                Text(
+                  'Continue with Apple',
+                  style: GoogleFonts.inter(
+                    textStyle: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          )),
     );
   }
 }
@@ -724,7 +738,7 @@ class AuraAuthErrorDialog extends StatelessWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      backgroundColor: context.auraTheme.card,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480, maxHeight: 600),
@@ -741,7 +755,7 @@ class AuraAuthErrorDialog extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFDE8E8),
+                      color: context.auraTheme.error.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
@@ -757,7 +771,7 @@ class AuraAuthErrorDialog extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: GoogleFonts.fraunces(
+                          style: GoogleFonts.sora(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                             color: AuraAuthTokens.brandDeep,
@@ -824,57 +838,61 @@ class AuraAuthErrorDialog extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: fullText));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'Error copied to clipboard',
-                              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-                            ),
-                            duration: const Duration(seconds: 2),
-                            backgroundColor: AuraAuthTokens.brandDark,
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                    child: PressScale(
+                        scale: 0.97,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Clipboard.setData(ClipboardData(text: fullText));
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Error copied to clipboard',
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                                ),
+                                duration: const Duration(seconds: 2),
+                                backgroundColor: AuraAuthTokens.brandDark,
+                                behavior: SnackBarBehavior.floating,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.copy_rounded, size: 16),
+                          label: Text(
+                            'Copy Error',
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
                           ),
-                        );
-                      },
-                      icon: const Icon(Icons.copy_rounded, size: 16),
-                      label: Text(
-                        'Copy Error',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AuraAuthTokens.brandDeep,
-                        side: const BorderSide(color: AuraAuthTokens.sageBorder),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AuraAuthTokens.brandDeep,
+                            side: const BorderSide(color: AuraAuthTokens.sageBorder),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
+                        )),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AuraAuthTokens.brandButton,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        'Dismiss',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
-                    ),
+                    child: PressScale(
+                        scale: 0.97,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AuraAuthTokens.brandButton,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            elevation: 0,
+                          ),
+                          child: Text(
+                            'Dismiss',
+                            style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
+                          ),
+                        )),
                   ),
                 ],
               ),
@@ -885,4 +903,3 @@ class AuraAuthErrorDialog extends StatelessWidget {
     );
   }
 }
-

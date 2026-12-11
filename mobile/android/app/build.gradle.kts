@@ -18,7 +18,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.mario.aura"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -74,10 +74,10 @@ configurations.all {
     exclude(group = "com.revenuecat.purchases", module = "purchases-store-amazon")
     resolutionStrategy {
         force("com.google.mlkit:barcode-scanning:17.3.0")
-        force("androidx.camera:camera-core:1.4.1")
-        force("androidx.camera:camera-camera2:1.4.1")
-        force("androidx.camera:camera-lifecycle:1.4.1")
-        force("androidx.camera:camera-view:1.4.1")
+        force("androidx.camera:camera-core:1.6.1")
+        force("androidx.camera:camera-camera2:1.6.1")
+        force("androidx.camera:camera-lifecycle:1.6.1")
+        force("androidx.camera:camera-view:1.6.1")
     }
 }
 
@@ -99,9 +99,9 @@ dependencies {
 
     // ML Kit & CameraX 16 KB page-aligned native libraries
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
-    implementation("androidx.camera:camera-core:1.4.1")
-    implementation("androidx.camera:camera-camera2:1.4.1")
-    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-core:1.6.1")
+    implementation("androidx.camera:camera-camera2:1.6.1")
+    implementation("androidx.camera:camera-lifecycle:1.6.1")
 
     // Firebase BoM — manages all Firebase library versions
     implementation(platform("com.google.firebase:firebase-bom:34.18.0"))

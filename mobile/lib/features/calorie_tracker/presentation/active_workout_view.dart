@@ -1,3 +1,4 @@
+import '../../../core/widgets/press_scale.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,34 +15,34 @@ import 'bloc/workout_state.dart';
 // ── Light-theme palette for ActiveWorkoutView ─────────────────
 abstract class _C {
   // Backgrounds & Surfaces
-  static const Color background    = Color(0xFFF6F8F5);
-  static const Color card          = Color(0xFFFFFFFF);
-  static const Color cardElev      = Color(0xFFF1F6F2);
-  static const Color surface       = Color(0xFFF1F6F2);
+  static const Color background = AppColors.surface;
+  static const Color card = Color(0xFFFFFFFF);
+  static const Color cardElev = AppColors.surface;
+  static const Color surface = AppColors.surface;
   static const Color cardBackground = Color(0xFFFFFFFF);
 
   // Borders
-  static const Color border        = Color(0xFFE2EBE4);
-  static const Color borderMid     = Color(0xFFD3E4D7);
+  static const Color border = AppColors.border;
+  static const Color borderMid = AppColors.border;
 
   // Text
-  static const Color textPrimary   = Color(0xFF1C2B1E);
-  static const Color textSecondary = Color(0xFF5A6E5D);
-  static const Color textMuted     = Color(0xFF7A8B7B);
-  static const Color textPri       = Color(0xFF1C2B1E);
-  static const Color textSec       = Color(0xFF5A6E5D);
-  static const Color textMut       = Color(0xFF7A8B7B);
+  static const Color textPrimary = AppColors.textPrimary;
+  static const Color textSecondary = AppColors.textSecondary;
+  static const Color textMuted = AppColors.textSecondary;
+  static const Color textPri = AppColors.textPrimary;
+  static const Color textSec = AppColors.textSecondary;
+  static const Color textMut = AppColors.textSecondary;
 
   // Brand
-  static const Color primary       = Color(0xFF235A42);
-  static const Color cyan          = Color(0xFF235A42);
-  static const Color accent        = Color(0xFF235A42);
+  static const Color primary = AppColors.primary;
+  static const Color cyan = AppColors.primary;
+  static const Color accent = AppColors.primary;
 
   // Semantic
-  static const Color success       = Color(0xFF235A42);
-  static const Color error         = Color(0xFFEF4444);
-  static const Color amber         = Color(0xFFF59E0B);
-  static const Color warning       = Color(0xFFF59E0B);
+  static const Color success = AppColors.primary;
+  static const Color error = Color(0xFFEF4444);
+  static const Color amber = Color(0xFFF59E0B);
+  static const Color warning = Color(0xFFF59E0B);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -209,26 +210,28 @@ class _ActiveWorkoutViewState extends State<ActiveWorkoutView> {
                   ),
                   const SizedBox(width: 8),
                   // Skip
-                  ElevatedButton(
-                    onPressed: _stopTimer,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _C.cardElev,
-                      foregroundColor: _C.textPri,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      minimumSize: Size.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    child: Text(
-                      widget.isArabic ? 'تخطي' : 'Skip',
-                      style: GoogleFonts.inter(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  PressScale(
+                      scale: 0.97,
+                      child: ElevatedButton(
+                        onPressed: _stopTimer,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _C.cardElev,
+                          foregroundColor: _C.textPri,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          minimumSize: Size.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: Text(
+                          widget.isArabic ? 'تخطي' : 'Skip',
+                          style: GoogleFonts.inter(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )),
                 ],
               ),
             ),
@@ -263,153 +266,155 @@ class _ActiveWorkoutViewState extends State<ActiveWorkoutView> {
       },
       child: Stack(
         children: [
-        Column(
-          key: const ValueKey('activeWorkout'),
-          children: [
-            // AppBar-like header
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: const BoxDecoration(
-                color: _C.card,
-                border: Border(bottom: BorderSide(color: _C.border, width: 1)),
+          Column(
+            key: const ValueKey('activeWorkout'),
+            children: [
+              // AppBar-like header
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                decoration: const BoxDecoration(
+                  color: _C.card,
+                  border: Border(bottom: BorderSide(color: _C.border, width: 1)),
+                ),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: widget.onExit,
+                      child: const Icon(Icons.close_rounded, color: _C.textPri, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        widget.isArabic ? 'جلسة التمرين النشطة' : 'Active Workout Session',
+                        style: GoogleFonts.sora(fontSize: 16, fontWeight: FontWeight.w700, color: _C.textPri),
+                      ),
+                    ),
+                    // Logged set counter
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: _C.cyan.withOpacity(0.10),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: _C.cyan.withOpacity(0.25)),
+                      ),
+                      child: Text(
+                        '$loggedSets/$totalSets sets',
+                        style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: _C.cyan),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: widget.onExit,
-                    child: const Icon(Icons.close_rounded, color: _C.textPri, size: 22),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      widget.isArabic ? 'جلسة التمرين النشطة' : 'Active Workout Session',
-                      style: GoogleFonts.outfit(
-                          fontSize: 16, fontWeight: FontWeight.w700, color: _C.textPri),
-                    ),
-                  ),
-                  // Logged set counter
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: _C.cyan.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: _C.cyan.withOpacity(0.25)),
-                    ),
-                    child: Text(
-                      '$loggedSets/$totalSets sets',
-                      style: GoogleFonts.inter(
-                          fontSize: 11, fontWeight: FontWeight.w700, color: _C.cyan),
-                    ),
-                  ),
-                ],
-              ),
-            ),
 
-            Expanded(
-              child: ListView.builder(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
-                itemCount: logs.length + 1,
-                itemBuilder: (context, index) {
-                  if (index == logs.length) {
-                    // Add Exercise & Finish Workout Buttons
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 40),
-                      child: Column(
-                        children: [
-                          ElevatedButton(
-                            onPressed: () => _showAddExerciseSheet(context),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _C.cardElev,
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              minimumSize: const Size(double.infinity, 50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: const BorderSide(color: _C.border, width: 1.2),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.add_rounded, color: _C.cyan),
-                                const SizedBox(width: 8),
-                                Text(
-                                  widget.isArabic ? 'إضافة تمرين' : 'Add Exercise',
-                                  style: GoogleFonts.inter(
-                                    color: _C.cyan,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Container(
-                            width: double.infinity,
-                            height: 52,
-                            decoration: BoxDecoration(
-                              color: _C.cyan,
-                              borderRadius: BorderRadius.circular(16),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _C.cyan.withOpacity(0.25),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: ElevatedButton(
-                              onPressed: widget.onFinish,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                shadowColor: Colors.transparent,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    widget.isArabic ? 'إنهاء التمرين' : 'Finish Workout',
-                                    style: GoogleFonts.outfit(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.3,
+              Expanded(
+                child: ListView.builder(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+                  itemCount: logs.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == logs.length) {
+                      // Add Exercise & Finish Workout Buttons
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 10, bottom: 40),
+                        child: Column(
+                          children: [
+                            PressScale(
+                                scale: 0.97,
+                                child: ElevatedButton(
+                                  onPressed: () => _showAddExerciseSheet(context),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: _C.cardElev,
+                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    minimumSize: const Size(double.infinity, 50),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                      side: const BorderSide(color: _C.border, width: 1.2),
                                     ),
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.add_rounded, color: _C.cyan),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        widget.isArabic ? 'إضافة تمرين' : 'Add Exercise',
+                                        style: GoogleFonts.inter(
+                                          color: _C.cyan,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )),
+                            const SizedBox(height: 14),
+                            Container(
+                              width: double.infinity,
+                              height: 52,
+                              decoration: BoxDecoration(
+                                color: _C.cyan,
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: _C.cyan.withOpacity(0.25),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
+                              child: PressScale(
+                                  scale: 0.97,
+                                  child: ElevatedButton(
+                                    onPressed: widget.onFinish,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.transparent,
+                                      shadowColor: Colors.transparent,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          widget.isArabic ? 'إنهاء التمرين' : 'Finish Workout',
+                                          style: GoogleFonts.sora(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.3,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )),
                             ),
-                          ),
-                        ],
-                      ),
+                          ],
+                        ),
+                      );
+                    }
+                    return _ExerciseCard(
+                      log: logs[index],
+                      isArabic: widget.isArabic,
+                      onSetCompleted: () => _startTimer(90),
                     );
-                  }
-                  return _ExerciseCard(
-                    log: logs[index],
-                    isArabic: widget.isArabic,
-                    onSetCompleted: () => _startTimer(90),
-                  );
-                },
+                  },
+                ),
               ),
-            ),
-          ],
-        ),
-        if (_timerSeconds > 0)
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 20,
-            child: _buildTimerBanner(),
+            ],
           ),
-      ],
-    ),
-  );
+          if (_timerSeconds > 0)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 20,
+              child: _buildTimerBanner(),
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -446,9 +451,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
       for (int i = 0; i < widget.log.sets.length; i++) {
         final os = oldWidget.log.sets[i];
         final ns = widget.log.sets[i];
-        if (os.isLogged != ns.isLogged ||
-            os.loggedWeightKg != ns.loggedWeightKg ||
-            os.loggedReps != ns.loggedReps) {
+        if (os.isLogged != ns.isLogged || os.loggedWeightKg != ns.loggedWeightKg || os.loggedReps != ns.loggedReps) {
           needsReinit = true;
           break;
         }
@@ -514,14 +517,10 @@ class _ExerciseCardState extends State<_ExerciseCard> {
 
   void _logSet(int index) {
     final weightStr = _weightCtrl[index].text.trim();
-    final repsStr   = _repsCtrl[index].text.trim();
+    final repsStr = _repsCtrl[index].text.trim();
 
-    final weight = weightStr.isEmpty
-        ? widget.log.sets[index].targetWeightKg
-        : double.tryParse(weightStr);
-    final reps = repsStr.isEmpty
-        ? widget.log.sets[index].targetReps
-        : int.tryParse(repsStr);
+    final weight = weightStr.isEmpty ? widget.log.sets[index].targetWeightKg : double.tryParse(weightStr);
+    final reps = repsStr.isEmpty ? widget.log.sets[index].targetReps : int.tryParse(repsStr);
 
     if (weight == null || reps == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -541,13 +540,13 @@ class _ExerciseCardState extends State<_ExerciseCard> {
 
     if (willLog) {
       context.read<WorkoutBloc>().add(
-        LogSetEvent(
-          setIndex: s.setIndex,
-          weightKg: weight,
-          reps: reps,
-          workoutExerciseId: s.id ?? widget.log.exerciseName,
-        ),
-      );
+            LogSetEvent(
+              setIndex: s.setIndex,
+              weightKg: weight,
+              reps: reps,
+              workoutExerciseId: s.id ?? widget.log.exerciseName,
+            ),
+          );
       widget.onSetCompleted();
     }
     HapticFeedback.lightImpact();
@@ -561,9 +560,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
     if (widget.log.sets[index].isLogged) return;
     final s = widget.log.sets[index];
     final ctrl = isWeight ? _weightCtrl[index] : _repsCtrl[index];
-    final lastVal = isWeight
-        ? (s.loggedWeightKg ?? s.targetWeightKg)
-        : (s.loggedReps ?? s.targetReps)?.toDouble();
+    final lastVal = isWeight ? (s.loggedWeightKg ?? s.targetWeightKg) : (s.loggedReps ?? s.targetReps)?.toDouble();
 
     await showModalBottomSheet<void>(
       context: context,
@@ -574,9 +571,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
         hintValue: lastVal,
         isWeight: isWeight,
         label: isWeight ? 'Weight (kg)' : 'Reps',
-        quickAdds: isWeight
-            ? const [2.5, 5.0, 10.0]
-            : const [1.0, 2.0, 5.0],
+        quickAdds: isWeight ? const [2.5, 5.0, 10.0] : const [1.0, 2.0, 5.0],
         onConfirm: (value) {
           setState(() {
             ctrl.text = value;
@@ -635,8 +630,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                     Expanded(
                       child: Text(
                         log.exerciseName,
-                        style: GoogleFonts.inter(
-                            fontSize: 22, fontWeight: FontWeight.w900, color: _C.textPri),
+                        style: GoogleFonts.inter(fontSize: 22, fontWeight: FontWeight.w900, color: _C.textPri),
                       ),
                     ),
                     IconButton(
@@ -657,8 +651,7 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: _C.border),
                 ),
-                child: Text(log.muscleGroup,
-                    style: GoogleFonts.inter(fontSize: 11, color: _C.textSec)),
+                child: Text(log.muscleGroup, style: GoogleFonts.inter(fontSize: 11, color: _C.textSec)),
               ),
             ],
           ),
@@ -680,10 +673,12 @@ class _ExerciseCardState extends State<_ExerciseCard> {
           const SizedBox(height: 16),
 
           // Dynamic set rows
-          ...List.generate(log.sets.length, (i) => Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _buildSetRow(i, log.sets[i]),
-          )),
+          ...List.generate(
+              log.sets.length,
+              (i) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _buildSetRow(i, log.sets[i]),
+                  )),
         ],
       ),
     );
@@ -720,12 +715,12 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                   ],
                   Text('Set ${s.setIndex}',
                       style: GoogleFonts.inter(
-                          fontSize: 13, fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
                           color: s.label == 'Top Set' ? _C.amber : (locked ? _C.cyan : _C.textSec))),
                 ]),
                 const SizedBox(height: 2),
-                Text(s.targetDisplayLabel,
-                    style: GoogleFonts.inter(fontSize: 9.5, color: _C.textMut)),
+                Text(s.targetDisplayLabel, style: GoogleFonts.inter(fontSize: 9.5, color: _C.textMut)),
               ],
             ),
           ),
@@ -878,14 +873,10 @@ class _SwipeValueChipState extends State<_SwipeValueChip> {
         duration: const Duration(milliseconds: 180),
         height: 52,
         decoration: BoxDecoration(
-          color: locked
-              ? _C.cyan.withValues(alpha: 0.08)
-              : (_hasValue ? _C.cardElev : _C.surface),
+          color: locked ? _C.cyan.withValues(alpha: 0.08) : (_hasValue ? _C.cardElev : _C.surface),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: locked
-                ? _C.cyan.withValues(alpha: 0.35)
-                : (_hasValue ? _C.borderMid : _C.border),
+            color: locked ? _C.cyan.withValues(alpha: 0.35) : (_hasValue ? _C.borderMid : _C.border),
             width: 1.2,
           ),
         ),
@@ -897,9 +888,7 @@ class _SwipeValueChipState extends State<_SwipeValueChip> {
               style: GoogleFonts.inter(
                 fontSize: _hasValue ? 15 : 13,
                 fontWeight: _hasValue ? FontWeight.w800 : FontWeight.w500,
-                color: _hasValue
-                    ? (locked ? _C.cyan : _C.textPri)
-                    : _C.textMut.withValues(alpha: 0.6),
+                color: _hasValue ? (locked ? _C.cyan : _C.textPri) : _C.textMut.withValues(alpha: 0.6),
               ),
             ),
             if (!locked) ...[
@@ -1041,9 +1030,7 @@ class _ValueNumpadState extends State<_ValueNumpad> {
         child: Container(
           margin: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: label == 'C'
-                ? _C.error.withValues(alpha: 0.08)
-                : _C.cardElev,
+            color: label == 'C' ? _C.error.withValues(alpha: 0.08) : _C.cardElev,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: label == 'C' ? _C.error.withValues(alpha: 0.25) : _C.border,
@@ -1161,9 +1148,7 @@ class _ValueNumpadState extends State<_ValueNumpad> {
           // Quick-add chips
           Row(
             children: widget.quickAdds.map((amount) {
-              final label = amount % 1 == 0
-                  ? '+${amount.toInt()}'
-                  : '+$amount';
+              final label = amount % 1 == 0 ? '+${amount.toInt()}' : '+$amount';
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1199,16 +1184,26 @@ class _ValueNumpadState extends State<_ValueNumpad> {
             height: 52 * 4,
             child: Column(
               children: [
-                Expanded(child: Row(children: [
-                  _numKey('1'), _numKey('2'), _numKey('3'),
+                Expanded(
+                    child: Row(children: [
+                  _numKey('1'),
+                  _numKey('2'),
+                  _numKey('3'),
                 ])),
-                Expanded(child: Row(children: [
-                  _numKey('4'), _numKey('5'), _numKey('6'),
+                Expanded(
+                    child: Row(children: [
+                  _numKey('4'),
+                  _numKey('5'),
+                  _numKey('6'),
                 ])),
-                Expanded(child: Row(children: [
-                  _numKey('7'), _numKey('8'), _numKey('9'),
+                Expanded(
+                    child: Row(children: [
+                  _numKey('7'),
+                  _numKey('8'),
+                  _numKey('9'),
                 ])),
-                Expanded(child: Row(children: [
+                Expanded(
+                    child: Row(children: [
                   if (widget.isWeight) _numKey('.') else _numKey('C', labelColor: _C.error),
                   _numKey('0'),
                   _numKey('⌫'),
@@ -1222,25 +1217,27 @@ class _ValueNumpadState extends State<_ValueNumpad> {
           SizedBox(
             width: double.infinity,
             height: 54,
-            child: ElevatedButton(
-              onPressed: _confirm,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _C.cyan,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: Text(
-                'Confirm',
-                style: GoogleFonts.inter(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-            ),
+            child: PressScale(
+                scale: 0.97,
+                child: ElevatedButton(
+                  onPressed: _confirm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _C.cyan,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    'Confirm',
+                    style: GoogleFonts.inter(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                )),
           ),
         ],
       ),
@@ -1278,15 +1275,17 @@ class _AddExerciseSheet extends StatelessWidget {
               children: [
                 const SizedBox(height: 12),
                 Container(
-                  width: 40, height: 4,
-                  decoration: BoxDecoration(
-                    color: _C.borderMid, borderRadius: BorderRadius.circular(2)),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(color: _C.borderMid, borderRadius: BorderRadius.circular(2)),
                 ),
                 const SizedBox(height: 20),
                 Text(
                   isArabic ? 'اختر تمريناً' : 'Choose an Exercise',
                   style: GoogleFonts.inter(
-                    fontSize: 20, fontWeight: FontWeight.w800, color: _C.textPri,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _C.textPri,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1325,14 +1324,17 @@ class _AddExerciseSheet extends StatelessWidget {
                                       Text(
                                         ex.name,
                                         style: GoogleFonts.inter(
-                                          fontSize: 15, fontWeight: FontWeight.w700, color: _C.textPri,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          color: _C.textPri,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
                                         ex.muscleGroup,
                                         style: GoogleFonts.inter(
-                                          fontSize: 12, color: _C.textSec,
+                                          fontSize: 12,
+                                          color: _C.textSec,
                                         ),
                                       ),
                                     ],
@@ -1406,7 +1408,8 @@ class _AlternativesBottomSheetState extends State<_AlternativesBottomSheet> {
 
       if (template.id.isEmpty) {
         setState(() {
-          _error = widget.isArabic ? 'لم يتم العثور على التمرين في الكتالوج' : 'Original exercise not found in catalog.';
+          _error =
+              widget.isArabic ? 'لم يتم العثور على التمرين في الكتالوج' : 'Original exercise not found in catalog.';
           _isLoading = false;
         });
         return;
@@ -1474,7 +1477,7 @@ class _AlternativesBottomSheetState extends State<_AlternativesBottomSheet> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  widget.isArabic 
+                  widget.isArabic
                       ? 'استبدل "${widget.log.exerciseName}" بأحد هذه البدائل المقترحة:'
                       : 'Swap "${widget.log.exerciseName}" with one of these alternatives:',
                   style: GoogleFonts.inter(
@@ -1544,11 +1547,11 @@ class _AlternativesBottomSheetState extends State<_AlternativesBottomSheet> {
         return InkWell(
           onTap: () {
             context.read<WorkoutBloc>().add(
-              SwapWorkoutExercise(
-                workoutExerciseId: widget.workoutExerciseId,
-                newExerciseId: ex.id,
-              ),
-            );
+                  SwapWorkoutExercise(
+                    workoutExerciseId: widget.workoutExerciseId,
+                    newExerciseId: ex.id,
+                  ),
+                );
             Navigator.pop(context);
           },
           borderRadius: BorderRadius.circular(16),
