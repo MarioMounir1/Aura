@@ -16,10 +16,10 @@ import 'bloc/workout_state.dart';
 abstract class _C {
   // Backgrounds & Surfaces
   static const Color background = AppColors.surface;
-  static const Color card = Color(0xFFFFFFFF);
+  static const Color card = AppColors.card;
   static const Color cardElev = AppColors.surface;
   static const Color surface = AppColors.surface;
-  static const Color cardBackground = Color(0xFFFFFFFF);
+  static const Color cardBackground = AppColors.card;
 
   // Borders
   static const Color border = AppColors.border;
@@ -137,13 +137,6 @@ class _ActiveWorkoutViewState extends State<ActiveWorkoutView> {
         color: _C.card.withOpacity(0.95),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _C.cyan.withOpacity(0.4), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: _C.cyan.withOpacity(0.15),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
@@ -354,13 +347,6 @@ class _ActiveWorkoutViewState extends State<ActiveWorkoutView> {
                               decoration: BoxDecoration(
                                 color: _C.cyan,
                                 borderRadius: BorderRadius.circular(16),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: _C.cyan.withOpacity(0.25),
-                                    blurRadius: 12,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
                               ),
                               child: PressScale(
                                   scale: 0.97,
@@ -775,9 +761,6 @@ class _ExerciseCardState extends State<_ExerciseCard> {
                   color: locked ? _C.cyan : _C.borderMid,
                   width: 1.5,
                 ),
-                boxShadow: locked
-                    ? [BoxShadow(color: _C.cyan.withValues(alpha: 0.30), blurRadius: 10, offset: const Offset(0, 3))]
-                    : [],
               ),
               child: Icon(
                 locked ? Icons.check_rounded : Icons.check_rounded,

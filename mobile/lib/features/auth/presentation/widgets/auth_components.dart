@@ -782,16 +782,16 @@ class AuraAuthErrorDialog extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F5F9),
+                              color: AppColors.surface,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFCBD5E1)),
+                              border: Border.all(color: AppColors.border),
                             ),
                             child: Text(
                               code!,
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFF475569),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ),
@@ -817,16 +817,16 @@ class AuraAuthErrorDialog extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF1E293B)),
+                    border: Border.all(color: AppColors.border),
                   ),
                   child: SingleChildScrollView(
                     child: SelectableText(
                       fullText,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: const Color(0xFFE2E8F0),
+                        color: AppColors.textPrimary,
                         height: 1.45,
                       ),
                     ),
@@ -847,10 +847,10 @@ class AuraAuthErrorDialog extends StatelessWidget {
                               SnackBar(
                                 content: Text(
                                   'Error copied to clipboard',
-                                  style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
                                 ),
                                 duration: const Duration(seconds: 2),
-                                backgroundColor: AuraAuthTokens.brandDark,
+                                backgroundColor: AppColors.surface,
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),

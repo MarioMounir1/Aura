@@ -323,9 +323,9 @@ https://aura-fit.com''';
           constraints: const BoxConstraints(maxWidth: 400),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           decoration: BoxDecoration(
-            color: const Color(0xFFFBF9F7),
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFFE5DCD4), width: 1.5),
+            border: Border.all(color: AppColors.border, width: 1.5),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1E312B27),
@@ -368,13 +368,9 @@ https://aura-fit.com''';
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFFFFF), Color(0xFFF8F5F2)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFE6DCD2), width: 1.2),
+                      border: Border.all(color: AppColors.border, width: 1.2),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x0C312B27),
@@ -605,7 +601,7 @@ https://aura-fit.com''';
                           child: OutlinedButton.icon(
                             onPressed: _copyToClipboard,
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFD8D2CE), width: 1.1),
+                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
                               backgroundColor: context.auraTheme.card,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -628,7 +624,7 @@ https://aura-fit.com''';
                           child: OutlinedButton.icon(
                             onPressed: () => _saveScreenshot(boundaryKey),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFD8D2CE), width: 1.1),
+                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
                               backgroundColor: context.auraTheme.card,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -705,7 +701,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: Color(0xFFE5DCD4), width: 1.5)),
+        border: Border(top: BorderSide(color: AppColors.border, width: 1.5)),
       ),
       child: _isLoading
           ? Center(
@@ -726,7 +722,7 @@ https://aura-fit.com''';
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD7D0CB),
+                        color: AppColors.borderMid,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -822,7 +818,7 @@ https://aura-fit.com''';
                             _summary,
                             style: GoogleFonts.inter(
                               fontSize: 13,
-                              color: const Color(0xFF524840),
+                              color: AppColors.textSecondary,
                               height: 1.45,
                             ),
                           ),
@@ -889,7 +885,7 @@ https://aura-fit.com''';
                       decoration: BoxDecoration(
                         color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFECE4DD)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
@@ -934,7 +930,7 @@ https://aura-fit.com''';
                       decoration: BoxDecoration(
                         color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFECE4DD)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
@@ -1022,7 +1018,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFEAE0D6), width: 1.2),
+        border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x08312B27),
@@ -1043,7 +1039,7 @@ https://aura-fit.com''';
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4EEE8),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -1079,7 +1075,7 @@ https://aura-fit.com''';
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: pct >= 90 ? const Color(0xFFF4EEE8) : context.auraTheme.surface,
+                  color: pct >= 90 ? AppColors.surface : context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: pct >= 90 ? context.auraTheme.border : context.auraTheme.border,
@@ -1108,7 +1104,7 @@ https://aura-fit.com''';
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF483F38),
+                  color: AppColors.textSecondary,
                 ),
               ),
               Text(
@@ -1127,7 +1123,7 @@ https://aura-fit.com''';
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: const Color(0xFFF5F1ED),
+              backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(context.auraTheme.primary),
             ),
           ),
@@ -1189,7 +1185,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEEE8E2), width: 0.8),
+        border: Border.all(color: AppColors.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1240,7 +1236,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFECE4DD)),
+        border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06312B27),

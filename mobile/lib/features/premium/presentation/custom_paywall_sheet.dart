@@ -256,9 +256,6 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                         shape: BoxShape.circle,
                         color: context.auraTheme.surface,
                         border: Border.all(color: context.auraTheme.primary, width: 2),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x15C2552B), blurRadius: 18, spreadRadius: 2),
-                        ],
                       ),
                       child: Center(
                         child: Icon(Icons.workspace_premium_rounded, size: 42, color: context.auraTheme.primary),
@@ -488,15 +485,6 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
             color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
             width: isSelected ? 2.0 : 1.0,
           ),
-          boxShadow: isSelected
-              ? [
-                  const BoxShadow(
-                    color: Color(0x12C2552B),
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

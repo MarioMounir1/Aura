@@ -1899,13 +1899,6 @@ class _DashboardHeader extends StatelessWidget {
                               color: AppColors.primary,
                               width: 1.5,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.5),
-                                blurRadius: 10,
-                                spreadRadius: 1,
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10.5),
@@ -6347,7 +6340,7 @@ class _DailySummaryBanner extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 4,
-              backgroundColor: const Color(0xFFE6DED6),
+              backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -6492,7 +6485,7 @@ class _DailySummaryBanner extends StatelessWidget {
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF524840),
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                                 if (onDietPlanTap != null) ...[
@@ -7385,7 +7378,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.9,
-                                color: const Color(0xFF524840),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             Container(
@@ -7409,9 +7402,9 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                         Row(
                           children: [
                             _buildPreviewStat('Calories', '$_previewCalories', 'kcal', context.auraTheme.textPrimary),
-                            _buildPreviewStat('Protein', '${_previewProtein}g', 'target', const Color(0xFF2563EB)),
-                            _buildPreviewStat('Carbs', '${_previewCarbs}g', 'target', const Color(0xFFD97706)),
-                            _buildPreviewStat('Fats', '${_previewFats}g', 'target', const Color(0xFFCF6132)),
+                            _buildPreviewStat('Protein', '${_previewProtein}g', 'target', AppColors.protein),
+                            _buildPreviewStat('Carbs', '${_previewCarbs}g', 'target', AppColors.carbs),
+                            _buildPreviewStat('Fats', '${_previewFats}g', 'target', AppColors.fats),
                           ],
                         ),
                       ],
@@ -7447,7 +7440,9 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                           duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
-                            color: isSelected ? context.auraTheme.surface : const Color(0xFFFAF9F8),
+                            color: isSelected
+                                ? Color.alphaBlend(AppColors.primary.withValues(alpha: 0.12), AppColors.surface)
+                                : AppColors.card,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isSelected ? context.auraTheme.primary : context.auraTheme.border,

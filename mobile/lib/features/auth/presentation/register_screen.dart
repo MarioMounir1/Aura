@@ -68,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFBFAF9),
+        backgroundColor: AppColors.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,
@@ -240,10 +240,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF8F5F3),
+                                      color: AppColors.surface,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: const Color(0xFFEEE8E2),
+                                        color: AppColors.border,
                                         width: 1,
                                       ),
                                     ),

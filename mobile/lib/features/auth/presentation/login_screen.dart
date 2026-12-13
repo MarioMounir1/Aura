@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
               'Password reset successfully! Please sign in with your new password.',
               style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Colors.white),
             ),
-            backgroundColor: AuraAuthTokens.brandDark,
+            backgroundColor: AppColors.surface,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             margin: const EdgeInsets.all(16),
@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFBFAF9),
+        backgroundColor: AppColors.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,

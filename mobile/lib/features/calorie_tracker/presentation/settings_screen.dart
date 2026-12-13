@@ -466,13 +466,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: context.auraTheme.primary,
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.auraTheme.primary.withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
                 ),
                 child: Center(
                   child: Text(
@@ -681,13 +674,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x20C2552B),
-                    blurRadius: 12,
-                    offset: Offset(0, 4),
-                  ),
-                ],
               ),
               child: Row(
                 children: [
@@ -894,7 +880,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildFieldLabel(context, l10n.profileGender),
                   DropdownButtonFormField<String>(
                     value: _gender,
-                    dropdownColor: Colors.white,
+                    dropdownColor: AppColors.surface,
                     decoration: _buildInputDecoration(hint: '', icon: Icons.wc_rounded),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     items: [
@@ -951,7 +937,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileGoal),
         DropdownButtonFormField<String>(
           value: _goal,
-          dropdownColor: Colors.white,
+          dropdownColor: AppColors.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.track_changes_rounded),
           style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
@@ -968,7 +954,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileActivity),
         DropdownButtonFormField<String>(
           value: _activityLevel,
-          dropdownColor: Colors.white,
+          dropdownColor: AppColors.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.directions_run_rounded),
           style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
@@ -1109,15 +1095,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                 width: isSelected ? 1.6 : 1.0,
               ),
-              boxShadow: isSelected
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x12C2552B),
-                        blurRadius: 6,
-                        offset: Offset(0, 2),
-                      ),
-                    ]
-                  : null,
             ),
             child: Row(
               children: [

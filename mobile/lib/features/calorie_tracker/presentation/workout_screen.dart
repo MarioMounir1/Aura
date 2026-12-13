@@ -1327,7 +1327,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                 },
                 child: Text(
                   isArabic ? 'إبقاء في الخلفية' : 'Keep Active',
-                  style: GoogleFonts.inter(color: const Color(0xFF0284C7), fontWeight: FontWeight.w600, fontSize: 13),
+                  style: GoogleFonts.inter(color: AppColors.textPrimary, fontWeight: FontWeight.w600, fontSize: 13),
                 ),
               ),
             ],
@@ -1517,15 +1517,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                         : (isCompleted ? context.auraTheme.primary.withOpacity(0.3) : context.auraTheme.border),
                     width: 1.2,
                   ),
-                  boxShadow: isSelected
-                      ? [
-                          BoxShadow(
-                            color: context.auraTheme.primary.withOpacity(0.2),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          )
-                        ]
-                      : null,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -2179,21 +2170,6 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                                 color: context.auraTheme.primary,
                                 width: 1.8,
                               ),
-                              boxShadow: isDone
-                                  ? [
-                                      BoxShadow(
-                                        color: context.auraTheme.primary.withValues(alpha: 0.32),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ]
-                                  : [
-                                      const BoxShadow(
-                                        color: Color(0x08000000),
-                                        blurRadius: 3,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
                             ),
                             child: Icon(
                               Icons.check_rounded,
@@ -2373,7 +2349,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                   color: isCurrent ? context.auraTheme.surface : context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isCurrent ? context.auraTheme.primary : const Color(0xFFEFECE8),
+                    color: isCurrent ? context.auraTheme.primary : context.auraTheme.border,
                     width: isCurrent ? 1.5 : 1.0,
                   ),
                 ),
@@ -2466,7 +2442,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
 
   void _showPostWorkoutSummarySheet(String summaryNote) {
     // Light palette matching the workout hub
-    const Color sheetBg = Color(0xFFFFFFFF);
+    const Color sheetBg = AppColors.card;
     final Color sheetSurface = context.auraTheme.surface;
     final Color sheetBorder = context.auraTheme.border;
     final Color sheetPrimary = context.auraTheme.primary;
@@ -2817,7 +2793,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0E8E0),
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -3236,7 +3212,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                                       return Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: isRest ? const Color(0xFFEDEBE8) : const Color(0xFFE9DED4),
+                                          color: isRest ? AppColors.surface : AppColors.borderMid,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Text(
@@ -4347,12 +4323,13 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                                     controller: bulkRepsController,
                                     keyboardType: TextInputType.number,
                                     textAlign: TextAlign.center,
-                                    style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
+                                    style: GoogleFonts.inter(
+                                        fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                                     decoration: InputDecoration(
                                       hintText: 'e.g. 15 or 20',
                                       hintStyle: GoogleFonts.inter(fontSize: 13, color: const Color(0xFFA8A09A)),
                                       filled: true,
-                                      fillColor: Colors.white,
+                                      fillColor: AppColors.background,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                                       border: OutlineInputBorder(
                                           borderRadius: BorderRadius.circular(10),
@@ -4463,10 +4440,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                                       controller: weightControllers[sIdx],
                                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                                       textAlign: TextAlign.center,
-                                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800),
+                                      style: GoogleFonts.inter(
+                                          fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                                       decoration: InputDecoration(
                                         filled: true,
-                                        fillColor: Colors.white,
+                                        fillColor: AppColors.background,
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                         border: OutlineInputBorder(
                                             borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
@@ -4494,10 +4472,11 @@ class _WorkoutScreenState extends State<WorkoutScreen> with SingleTickerProvider
                                       controller: repsControllers[sIdx],
                                       keyboardType: TextInputType.number,
                                       textAlign: TextAlign.center,
-                                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w800),
+                                      style: GoogleFonts.inter(
+                                          fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
                                       decoration: InputDecoration(
                                         filled: true,
-                                        fillColor: Colors.white,
+                                        fillColor: AppColors.background,
                                         contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                         border: OutlineInputBorder(
                                             borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
@@ -7143,9 +7122,6 @@ Widget _buildDayCircleWidget({
       decoration: const BoxDecoration(
         color: _C.success,
         shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(color: Color(0x80E19D80), blurRadius: 10), // 0 0 10px rgba(76,175,80,0.5)
-        ],
       ),
       child: const Center(
         child: Icon(Icons.check_rounded, color: Colors.white, size: 13),
@@ -7156,17 +7132,12 @@ Widget _buildDayCircleWidget({
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF8EE),
+        color: AppColors.surface,
         shape: BoxShape.circle,
         border: Border.all(
           color: const Color(0xFFD97706),
           width: isToday ? 2.5 : 1.2,
         ),
-        boxShadow: isToday
-            ? const [
-                BoxShadow(color: Color(0x25D97706), blurRadius: 8),
-              ]
-            : null,
       ),
       child: const Center(
         child: Icon(Icons.do_not_disturb_on_rounded, color: Color(0xFFD97706), size: 13),
@@ -7177,18 +7148,15 @@ Widget _buildDayCircleWidget({
       width: 28,
       height: 28,
       decoration: BoxDecoration(
-        color: const Color(0xFFEEE5DC),
+        color: AppColors.surface,
         shape: BoxShape.circle,
         border: Border.all(color: const Color(0xFFC2552B), width: 2.5),
-        boxShadow: const [
-          BoxShadow(color: Color(0x20C2552B), blurRadius: 10),
-        ],
       ),
     );
   } else if (isRest) {
     return CustomPaint(
       size: const Size(28, 28),
-      painter: _DashedCirclePainter(color: const Color(0xFFE4DCD3), strokeWidth: 1.0),
+      painter: _DashedCirclePainter(color: AppColors.borderMid, strokeWidth: 1.0),
     );
   } else {
     return Container(
@@ -7197,7 +7165,7 @@ Widget _buildDayCircleWidget({
       decoration: BoxDecoration(
         color: Colors.transparent,
         shape: BoxShape.circle,
-        border: Border.all(color: const Color(0xFFE4DCD3), width: 1.0),
+        border: Border.all(color: AppColors.borderMid, width: 1.0),
       ),
     );
   }
@@ -7349,7 +7317,7 @@ class _WorkoutHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF3DC),
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: const Color(0xFFFFD166).withOpacity(0.6), width: 1.2),
             ),
@@ -7363,7 +7331,7 @@ class _WorkoutHeader extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFFB07200),
+                    color: AppColors.warning,
                   ),
                 ),
               ],
@@ -7378,13 +7346,6 @@ class _WorkoutHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.auraTheme.primary,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0x20C2552B),
-                    blurRadius: 10,
-                    offset: Offset(0, 4),
-                  ),
-                ],
               ),
               child: const Center(
                 child: Icon(
@@ -7506,7 +7467,7 @@ class _WorkoutActiveSummaryBanner extends StatelessWidget {
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: const Color(0xFF524840),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ],
@@ -7922,7 +7883,7 @@ void _showAIExerciseGuideModal(BuildContext context, String title, String target
                     style: GoogleFonts.inter(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
-                      color: const Color(0xFF423A34),
+                      color: AppColors.textSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -7985,12 +7946,12 @@ Widget _buildGuideStep(String step, String title, String body) {
           children: [
             Text(
               title,
-              style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700, color: const Color(0xFF1B1714)),
+              style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 3),
             Text(
               body,
-              style: GoogleFonts.inter(fontSize: 12.5, color: const Color(0xFF6E625A), height: 1.4),
+              style: GoogleFonts.inter(fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
             ),
           ],
         ),
@@ -8061,15 +8022,6 @@ class _ExerciseTimelineTile extends StatelessWidget {
                         color: (isCompleted || isCurrent) ? context.auraTheme.primary : context.auraTheme.border,
                         width: 2,
                       ),
-                      boxShadow: isCurrent
-                          ? [
-                              BoxShadow(
-                                color: context.auraTheme.primary.withOpacity(0.35),
-                                blurRadius: 6,
-                                offset: const Offset(0, 1),
-                              ),
-                            ]
-                          : null,
                     ),
                     child: Center(
                       child: isCompleted
@@ -8110,21 +8062,6 @@ class _ExerciseTimelineTile extends StatelessWidget {
                             : (isCompleted ? context.auraTheme.primary.withOpacity(0.35) : context.auraTheme.border),
                         width: isCurrent ? 1.6 : 1.0,
                       ),
-                      boxShadow: isCurrent
-                          ? [
-                              BoxShadow(
-                                color: context.auraTheme.primary.withOpacity(0.12),
-                                blurRadius: 12,
-                                offset: const Offset(0, 3),
-                              ),
-                            ]
-                          : const [
-                              BoxShadow(
-                                color: Color(0x0A000000),
-                                blurRadius: 10,
-                                offset: Offset(0, 4),
-                              ),
-                            ],
                     ),
                     child: Row(
                       children: [

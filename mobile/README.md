@@ -1,17 +1,16 @@
-# Aura — Mobile Application
+# Aura — Mobile App
 
-A new Flutter project.
+<img src="../docs/images/aura-logo.png" width="120" alt="Aura logo" />
 
-## Getting Started
+The Flutter client for Aura: food logging, macros, workouts and progress.
 
-This project is a starting point for a Flutter application.
+```bash
+flutter pub get
+flutter run
+flutter test
+flutter build appbundle --release
+```
 
-A few resources to get you started if this is your first Flutter project:
+Release builds are signed with `android/key.properties` and the upload keystore. Both are git-ignored, so keep a backup.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+See the [main README](../README.md) for features, architecture and setup.

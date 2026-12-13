@@ -40,12 +40,6 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
                 color: AppColors.primary.withOpacity(0.3),
                 width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withOpacity(0.1),
-                  blurRadius: 8,
-                ),
-              ],
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -237,13 +231,6 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.3),
-                                      blurRadius: 12,
-                                      spreadRadius: -2,
-                                    ),
-                                  ],
                                 ),
                                 child: PressScale(
                                     scale: 0.97,

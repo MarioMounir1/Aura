@@ -511,7 +511,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                 maxHeight: MediaQuery.of(context).size.height * 0.85,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFFFBFAF9),
+                color: _T.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -899,12 +899,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                   height: 4,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(2),
-                    gradient: (done || active)
-                        ? const LinearGradient(
-                            colors: [Color(0xFF00BCD4), Color(0xFF0097A7)],
-                          )
-                        : null,
-                    color: (done || active) ? null : _T.border,
+                    color: (done || active) ? _T.cyan : _T.border,
                   ),
                 ),
               );
@@ -987,7 +982,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           const SizedBox(width: 12),
           Expanded(
             flex: 4,
-            child: _GradientButton(
+            child: _PrimaryButton(
               label: isLast ? 'Start My Journey 🚀' : 'Continue',
               isLoading: _isSubmitting && isLast,
               onTap: _nextStep,
@@ -1385,7 +1380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                       autoAdjustMessage,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: const Color(0xFF1565C0),
+                        color: _T.textPri,
                         fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
@@ -1588,15 +1583,6 @@ class _UnitToggleTab extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? _T.cyan : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: _T.cyan.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Center(
           child: Text(
@@ -1634,7 +1620,7 @@ class _GenderCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? _T.cyan.withOpacity(0.08) : _T.card,
+          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? _T.cyan : _T.border,
             width: isSelected ? 2 : 1,
@@ -1674,13 +1660,11 @@ class _GoalCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: isSelected ? goal.accent.withOpacity(0.10) : _T.card,
+          color: isSelected ? Color.alphaBlend(goal.accent.withOpacity(0.10), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? goal.accent : _T.border,
             width: isSelected ? 2 : 1,
           ),
-          boxShadow:
-              isSelected ? [BoxShadow(color: goal.accent.withOpacity(0.15), blurRadius: 12, spreadRadius: 0)] : [],
         ),
         child: Row(
           children: [
@@ -1750,12 +1734,11 @@ class _ActivityCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? _T.cyan.withOpacity(0.08) : _T.card,
+          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? _T.cyan : _T.border,
             width: isSelected ? 2 : 1,
           ),
-          boxShadow: isSelected ? [BoxShadow(color: _T.cyan.withOpacity(0.12), blurRadius: 12)] : [],
         ),
         child: Row(
           children: [
@@ -1841,7 +1824,7 @@ class _PlanCalorieCard extends StatelessWidget {
       text = 'Maintenance';
       bg = AppColors.surface;
       border = AppColors.border;
-      fg = const Color(0xFF61554D);
+      fg = _T.textSec;
       icon = Icons.horizontal_rule_rounded;
     }
 
@@ -1878,14 +1861,7 @@ class _PlanCalorieCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            context.auraTheme.primary.withOpacity(0.12),
-            context.auraTheme.textPrimary.withOpacity(0.06),
-          ],
-        ),
+        color: Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card),
         border: Border.all(color: _T.cyan.withOpacity(0.3), width: 1.5),
       ),
       child: Column(
@@ -2039,7 +2015,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                   height: 46,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0xFFF5F2EF),
+                    color: _T.cardElev,
                   ),
                   child: const Center(child: Text('🥗', style: TextStyle(fontSize: 22))),
                 ),
@@ -2205,18 +2181,18 @@ class _TimelineCard extends StatelessWidget {
   }
 }
 
-// ── Gradient CTA Button ────────────────────────────────────────
-class _GradientButton extends StatefulWidget {
+// ── Primary CTA Button ─────────────────────────────────────────
+class _PrimaryButton extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
   final bool isLoading;
-  const _GradientButton({required this.label, required this.onTap, this.isLoading = false});
+  const _PrimaryButton({required this.label, required this.onTap, this.isLoading = false});
 
   @override
-  State<_GradientButton> createState() => _GradientButtonState();
+  State<_PrimaryButton> createState() => _PrimaryButtonState();
 }
 
-class _GradientButtonState extends State<_GradientButton> with SingleTickerProviderStateMixin {
+class _PrimaryButtonState extends State<_PrimaryButton> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _scale;
 
@@ -2250,18 +2226,7 @@ class _GradientButtonState extends State<_GradientButton> with SingleTickerProvi
           height: 52,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [context.auraTheme.primary, context.auraTheme.textPrimary],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: context.auraTheme.primary.withOpacity(0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: _T.cyan,
           ),
           child: Center(
             child: widget.isLoading

@@ -438,13 +438,13 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: const Color(0xFFF4EEE9),
+              color: AppColors.surface,
               shape: BoxShape.circle,
               border: Border.all(color: context.auraTheme.primary, width: 2),
             ),
             child: const Icon(
               Icons.check_rounded,
-              color: Color(0xFFD26B3F),
+              color: AppColors.primary,
               size: 38,
             ),
           ),
@@ -478,19 +478,19 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       decoration: BoxDecoration(
         color: context.auraTheme.error.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFF8B4B4)),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFF9B1C1C), size: 18),
+          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: GoogleFonts.inter(
                 fontSize: 12.5,
-                color: const Color(0xFF9B1C1C),
+                color: AppColors.error,
                 fontWeight: FontWeight.w500,
               ),
             ),

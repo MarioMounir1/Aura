@@ -1,7 +1,7 @@
-# 🌿 Aura — AI Nutrition & Fitness Ecosystem
+# Aura — AI Nutrition & Fitness Ecosystem
 
 <p align="center">
-  <img src="mobile/assets/images/aura_logo.png" width="220" alt="Aura Logo" />
+  <img src="docs/images/aura-logo.png" width="180" alt="Aura logo: a coral letter A formed by a flame and a leaf" />
 </p>
 
 <p align="center">
@@ -16,17 +16,41 @@
   <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js&logoColor=white" alt="Node.js" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript" /></a>
   <a href="https://www.prisma.io/"><img src="https://img.shields.io/badge/Prisma-7.x-2D3748?logo=prisma&logoColor=white" alt="Prisma" /></a>
-  <a href="https://deepmind.google/technologies/gemini/"><img src="https://img.shields.io/badge/AI-Gemini_2.0_Flash-4285F4?logo=google&logoColor=white" alt="Gemini" /></a>
+  <a href="https://deepmind.google/technologies/gemini/"><img src="https://img.shields.io/badge/AI-Google_Gemini-4285F4?logo=google&logoColor=white" alt="Gemini" /></a>
   <a href="https://ollama.com/"><img src="https://img.shields.io/badge/Local_AI-Ollama-FF6F61" alt="Ollama" /></a>
   <a href="https://www.revenuecat.com/"><img src="https://img.shields.io/badge/IAP-RevenueCat-E53935" alt="RevenueCat" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License: MIT" /></a>
 </p>
 
+<p align="center">
+  <img src="docs/images/feature-graphic.png" width="820" alt="Aura: AI food scans, macros and workouts in one app" />
+</p>
+
+---
+
+## 📱 Screenshots
+
+| Today | Meals | Live workout | Progress |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/images/today.png" width="200" alt="Today screen with calories left and macros" /> | <img src="docs/images/meals.png" width="200" alt="List of today's meals" /> | <img src="docs/images/workout.png" width="200" alt="Live workout set logger" /> | <img src="docs/images/progress.png" width="200" alt="Weekly calorie chart" /> |
+
+---
+
+## 🆕 What's New in 1.1.0
+
+- **New look**: a calm, dark design with a coral accent across the mobile app, plus a new logo, app icon and dark launch screen.
+- **Simpler screens**: redesigned Today, Train, Progress and Profile tabs with smoother motion.
+- **Free daily limits**: free users get 3 AI food scans and 3 AI Coach messages a day, resetting at local midnight.
+- **Updated paywall**: prices come from the store, the yearly plan is highlighted, and it opens when a limit is reached, never on launch.
+- **Share cards**: share a scan result or your weekly progress as an image.
+- **Readability fixes**: leftover light boxes and hard-to-read text were replaced with theme colours.
+- **Android build**: Gradle 9.3.1, Android Gradle Plugin 9.1.1 and compile SDK 37.
+
 ---
 
 ## 📖 Overview
 
-**Aura** is a state-of-the-art, full-stack nutrition, fitness, and athletic lifestyle ecosystem designed to make daily calorie, macro, and workout tracking effortless, precise, and personalized. Combining the analytical intelligence of **Google Gemini 2.0 Flash** with the privacy and offline reliability of **on-device Ollama Vision**, Aura recognizes complex meals (with rich regional & Egyptian cuisine understanding), scans product barcodes, transcribes voice meal logs, tracks hydration, and builds adaptive workout splits tailored to any schedule.
+**Aura** is a state-of-the-art, full-stack nutrition, fitness, and athletic lifestyle ecosystem designed to make daily calorie, macro, and workout tracking effortless, precise, and personalized. Combining the analytical intelligence of **Google Gemini** with the privacy and offline reliability of **on-device Ollama Vision**, Aura recognizes complex meals (with rich regional & Egyptian cuisine understanding), scans product barcodes, transcribes voice meal logs, tracks hydration, and builds adaptive workout splits tailored to any schedule.
 
 Complementing the digital coaching app is **Aura Athletics**, the official bio-mechanical sportswear and activewear brand featuring embedded NFC smart tags that sync physical garments directly with workout routines in the Aura mobile application.
 
@@ -63,7 +87,7 @@ Complementing the digital coaching app is **Aura Athletics**, the official bio-m
 ## ✨ Key Features & Capabilities
 
 ### 🥗 1. Dual-Engine Nutrition Intelligence
-- **Cloud Gemini 2.0 Flash**: Snap or type any meal. Delivers rapid itemized ingredient breakdowns, gram estimation, and macro decomposition. Includes strict non-food detection (guards against selfies, non-food objects, and pets).
+- **Cloud Gemini**: Snap or type any meal. Delivers rapid itemized ingredient breakdowns, gram estimation, and macro decomposition. Includes strict non-food detection (guards against selfies, non-food objects, and pets).
 - **Egyptian & Regional Food Database**: Specially tuned for regional recipes (Koshary, Hawawshi, Molokhia, Shawarma, Ful, Taameya) alongside standard international items.
 - **Local On-Device Ollama Inference**: Private offline photo scanning via Ollama (`llava`, `llama3.2-vision`) with automated fallbacks.
 - **Smart Barcode Scanner**: High-speed real-time camera scanning (`mobile_scanner`) with torch toggle and camera flip, querying **Open Food Facts** with persistent caching and offline AI estimate fallbacks.
@@ -90,18 +114,21 @@ Complementing the digital coaching app is **Aura Athletics**, the official bio-m
 - **Robust 401 Interceptors**: Selective authentication handling that prevents erroneous session wipes.
 
 ### 💎 5. Premium Monetization & AdMob
-- **RevenueCat Paywall**: Native in-app subscriptions with custom dark glassmorphic UI (`CustomPaywallSheet`). Verifies entitlements server-side.
+- **RevenueCat Paywall**: Native in-app subscriptions with a custom dark paywall (`CustomPaywallSheet`). Verifies entitlements server-side.
+- **Free-Tier Limits**: 3 AI food scans and 3 AI Coach messages a day, plus a daily AI call cap for every account. All limits are configurable through environment variables.
 - **Google AdMob Banners**: Non-intrusive banner ads for free-tier users, automatically dismissed for Premium subscribers.
 
 ### 🌍 6. Internationalization & Design System
-- **Arabic & English Support**: Dynamic RTL layout adaptation with cultural context and custom localized typography (**Cairo** & **Plus Jakarta Sans**).
-- **Aura Dark Material 3 Palette**: Exact tokens matched across Mobile and Web:
-  - Background: `#090C15`
-  - Cards: `#121824`
-  - Surfaces / Elevated: `#1B2232`
-  - Borders: `#222B3F`
-  - Primary Action Accent: `#10B981` (Vibrant Emerald)
-  - Primary Brand Green: `#235A42` (Aura Dark Forest)
+- **Arabic & English Support**: Dynamic RTL layout adaptation with cultural context. Type is set in **Inter** and **Sora**.
+- **Calm Aura Palette (mobile)**: defined in `mobile/lib/core/theme/app_colors.dart`:
+  - Background: `#100E0D`
+  - Cards: `#1A1715`
+  - Surfaces / Elevated: `#221E1B`
+  - Borders: `#2A2522`
+  - Primary text: `#F4EFEA`
+  - Primary Accent: `#FF8A5B` (Aura Coral)
+  - Macros: protein `#7FB7FF`, carbs `#FFC857`, fats `#E58FB5`
+- **Web Palette**: the Aura Athletics site keeps its own dark emerald theme (`web/src/index.css`).
 
 ### ⚡ 7. Aura Athletics — Connected Sportswear Web Platform (`web/`)
 - **Engineered Apparel Lineup**:
@@ -259,7 +286,8 @@ npm run preview
 | `POST` | `/users/google` | Verify Google ID token & sign in |
 | `POST` | `/users/apple` | Verify Apple identity token & sign in |
 | `GET` | `/users/profile` | Retrieve user profile & TDEE macro targets |
-| `POST` | `/meals/analyze` | Multimodal meal analysis (Gemini 2.0 Flash) |
+| `POST` | `/meals/analyze` | Multimodal meal analysis (Google Gemini) |
+| `GET` | `/meals/usage` | Get today's AI usage and remaining free scans |
 | `POST` | `/meals/scan-barcode` | Open Food Facts lookup with cached response |
 | `POST` | `/meals/log-barcode` | Log scanned product directly into diary |
 | `GET` | `/foods/search` | Search Egyptian & international food database |
@@ -287,6 +315,11 @@ JWT_EXPIRES_IN="30d"
 
 GEMINI_API_KEY="AIzaSy..."
 OLLAMA_BASE_URL="http://127.0.0.1:11434"
+
+# Optional daily AI limits (defaults shown)
+FREE_DAILY_SCANS=3
+FREE_DAILY_COACH_MESSAGES=3
+DAILY_AI_CALL_CAP=100
 
 REVENUECAT_WEBHOOK_SECRET="your_webhook_secret"
 GOOGLE_CLIENT_ID="your_google_client_id"
