@@ -51,70 +51,70 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
   });
 
   static const AuraThemeExtension dark = AuraThemeExtension(
-    background: Color(0xFF090C15),
-    card: Color(0xFF121824),
-    surface: Color(0xFF1B2232),
-    surfaceVariant: Color(0xFF1B2232),
-    border: Color(0xFF222B3F),
-    borderMid: Color(0xFF374151),
-    textPrimary: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFF8E929C),
-    textMuted: Color(0xFF5D616B),
-    primary: Color(0xFF00BCD4),
-    accentCyan: Color(0xFF00BCD4),
-    success: Color(0xFF4CAF50),
-    warning: Color(0xFFFFC107),
-    error: Color(0xFFF44336),
-    protein: Color(0xFF10B981),
-    carbs: Color(0xFF8B5CF6),
-    fats: Color(0xFFF97316),
+    background: Color(0xFF100E0D),
+    card: Color(0xFF1A1715),
+    surface: Color(0xFF221E1B),
+    surfaceVariant: Color(0xFF2A2522),
+    border: Color(0xFF2A2522),
+    borderMid: Color(0xFF3A3430),
+    textPrimary: Color(0xFFF4EFEA),
+    textSecondary: Color(0xFFA89E95),
+    textMuted: Color(0xFF7D746C),
+    primary: Color(0xFFFF8A5B),
+    accentCyan: Color(0xFF7FB7FF),
+    success: Color(0xFF8BD17C),
+    warning: Color(0xFFFFC857),
+    error: Color(0xFFFF6B6B),
+    protein: Color(0xFF7FB7FF),
+    carbs: Color(0xFFFFC857),
+    fats: Color(0xFFE58FB5),
     snapMealGradient: LinearGradient(
-      colors: [Color(0xFF059669), Color(0xFF10B981)],
+      colors: [Color(0xFFFF8A5B), Color(0xFFFFA47D)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     uploadScreenshotGradient: LinearGradient(
-      colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+      colors: [Color(0xFF5E93E0), Color(0xFF7FB7FF)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     scanBarcodeGradient: LinearGradient(
-      colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+      colors: [Color(0xFFE5A93A), Color(0xFFFFC857)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
   );
 
   static const AuraThemeExtension light = AuraThemeExtension(
-    background: Color(0xFFF6F8F5),
+    background: Color(0xFFF7F3EE),
     card: Color(0xFFFFFFFF),
-    surface: Color(0xFFF1F6F2),
-    surfaceVariant: Color(0xFFEAF5EE),
-    border: Color(0xFFE2EBE4),
-    borderMid: Color(0xFFD3E4D7),
-    textPrimary: Color(0xFF1C2B1E),
-    textSecondary: Color(0xFF5A6E5D),
-    textMuted: Color(0xFF7A8B7B),
-    primary: Color(0xFF235A42),
-    accentCyan: Color(0xFF235A42),
-    success: Color(0xFF235A42),
-    warning: Color(0xFFF59E0B),
-    error: Color(0xFFEF4444),
-    protein: Color(0xFF059669),
-    carbs: Color(0xFF7C3AED),
-    fats: Color(0xFFEA580C),
+    surface: Color(0xFFEFE9E2),
+    surfaceVariant: Color(0xFFE8E1D9),
+    border: Color(0xFFE5DDD4),
+    borderMid: Color(0xFFD3C9BE),
+    textPrimary: Color(0xFF1B1714),
+    textSecondary: Color(0xFF5F574F),
+    textMuted: Color(0xFF7A7068),
+    primary: Color(0xFFA9461F),
+    accentCyan: Color(0xFF2F6FC2),
+    success: Color(0xFF3E8A3A),
+    warning: Color(0xFFB7861A),
+    error: Color(0xFFC93C3C),
+    protein: Color(0xFF2F6FC2),
+    carbs: Color(0xFFB7861A),
+    fats: Color(0xFFC2557F),
     snapMealGradient: LinearGradient(
-      colors: [Color(0xFF059669), Color(0xFF10B981)],
+      colors: [Color(0xFFC2552B), Color(0xFFE0703F)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     uploadScreenshotGradient: LinearGradient(
-      colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+      colors: [Color(0xFF2F6FC2), Color(0xFF4A86D6)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
     scanBarcodeGradient: LinearGradient(
-      colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+      colors: [Color(0xFFB7861A), Color(0xFFD9A132)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ),
@@ -202,50 +202,50 @@ extension AuraThemeBuildContext on BuildContext {
 
 abstract class AppColors {
   // ── Backgrounds & Surfaces (Dark Mode Specs) ─────────────────
-  static const Color background     = Color(0xFF090C15);
-  static const Color card           = Color(0xFF121824);
-  static const Color surface        = Color(0xFF1B2232);
-  static const Color border         = Color(0xFF222B3F);
-  static const Color borderMid      = Color(0xFF374151);
+  static const Color background     = Color(0xFF100E0D);
+  static const Color card           = Color(0xFF1A1715);
+  static const Color surface        = Color(0xFF221E1B);
+  static const Color border         = Color(0xFF2A2522);
+  static const Color borderMid      = Color(0xFF3A3430);
 
   // ── Typography ──────────────────────────────────────────────
-  static const Color textPrimary   = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFF8E929C);
-  static const Color textMuted     = Color(0xFF5D616B);
+  static const Color textPrimary   = Color(0xFFF4EFEA);
+  static const Color textSecondary = Color(0xFFA89E95);
+  static const Color textMuted     = Color(0xFF7D746C);
 
   // ── Primary Brand & Signature Accents ────────────────────────
-  static const Color primaryAccent = Color(0xFF235A42); // Dark Forest Green
-  static const Color accent        = Color(0xFF235A42);
-  static const Color cyan          = Color(0xFF235A42);
-  static const Color primary       = Color(0xFF235A42);
-  static const Color lime          = Color(0xFFCDDC39);
+  static const Color primaryAccent = Color(0xFFFF8A5B); // Aura coral
+  static const Color accent        = Color(0xFFFF8A5B);
+  static const Color cyan          = Color(0xFF7FB7FF);
+  static const Color primary       = Color(0xFFFF8A5B);
+  static const Color lime          = Color(0xFFB6E36B);
 
   // ── Semantic Roles ──────────────────────────────────────────
-  static const Color success       = Color(0xFF4CAF50);
-  static const Color emerald       = Color(0xFF4CAF50);
-  static const Color warning       = Color(0xFFFFC107);
-  static const Color amber         = Color(0xFFFFC107);
-  static const Color error         = Color(0xFFF44336);
-  static const Color danger        = Color(0xFFF44336);
+  static const Color success       = Color(0xFF8BD17C);
+  static const Color emerald       = Color(0xFF8BD17C);
+  static const Color warning       = Color(0xFFFFC857);
+  static const Color amber         = Color(0xFFFFC857);
+  static const Color error         = Color(0xFFFF6B6B);
+  static const Color danger        = Color(0xFFFF6B6B);
 
   // ── Macro Nutrients ──────────────────────────────────────────
-  static const Color protein       = Color(0xFF10B981);
-  static const Color carbs         = Color(0xFF8B5CF6);
-  static const Color fats          = Color(0xFFF97316);
+  static const Color protein       = Color(0xFF7FB7FF);
+  static const Color carbs         = Color(0xFFFFC857);
+  static const Color fats          = Color(0xFFE58FB5);
 
   // ── Action Tile Gradients ────────────────────────────────────
   static const LinearGradient snapMealGradient = LinearGradient(
-    colors: [Color(0xFF059669), Color(0xFF10B981)],
+    colors: [Color(0xFFFF8A5B), Color(0xFFFFA47D)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const LinearGradient uploadScreenshotGradient = LinearGradient(
-    colors: [Color(0xFF2563EB), Color(0xFF3B82F6)],
+    colors: [Color(0xFF5E93E0), Color(0xFF7FB7FF)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
   static const LinearGradient scanBarcodeGradient = LinearGradient(
-    colors: [Color(0xFFD97706), Color(0xFFF59E0B)],
+    colors: [Color(0xFFE5A93A), Color(0xFFFFC857)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -276,9 +276,9 @@ abstract class AppColors {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
-  static const Color primaryDark    = Color(0xFF008BA3);
+  static const Color primaryDark    = Color(0xFFE0703F);
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [cyan, Color(0xFF008BA3)],
+    colors: [primary, primaryDark],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );

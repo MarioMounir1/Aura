@@ -18,15 +18,16 @@ class ThemeCubit extends Cubit<ThemeMode> {
 
   static Future<ThemeMode> getSavedThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_prefKey) ?? 'light';
+    final saved = prefs.getString(_prefKey) ?? 'dark';
     switch (saved) {
       case 'dark':
         return ThemeMode.dark;
       case 'system':
         return ThemeMode.system;
       case 'light':
-      default:
         return ThemeMode.light;
+      default:
+        return ThemeMode.dark;
     }
   }
 }

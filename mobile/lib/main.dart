@@ -175,7 +175,7 @@ Future<void> main() async {
 
   // Fallback defaults for Language, Theme, and Unit System
   String savedLang = 'en';
-  ThemeMode savedThemeMode = ThemeMode.light;
+  ThemeMode savedThemeMode = ThemeMode.dark;
   UnitSystem savedUnitSystem = UnitSystem.metric;
 
   try {

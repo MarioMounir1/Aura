@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/widgets/forgot_password_sheet.dart
 // Aura — 6-Digit Email OTP Forgot & Reset Password Modal Sheet
 
+import '../../../../core/theme/app_colors.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -205,8 +206,8 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
         top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: AnimatedSize(
@@ -245,7 +246,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       children: [
         Text(
           'Reset Password',
-          style: GoogleFonts.fraunces(
+          style: GoogleFonts.sora(
             fontSize: 22,
             fontWeight: FontWeight.w700,
             color: AuraAuthTokens.brandDeep,
@@ -312,7 +313,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             const SizedBox(width: 8),
             Text(
               'Enter Code & New Password',
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.sora(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
                 color: AuraAuthTokens.brandDeep,
@@ -437,20 +438,20 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: const Color(0xFFE8F5E9),
+              color: AppColors.surface,
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFF81C784), width: 2),
+              border: Border.all(color: context.auraTheme.primary, width: 2),
             ),
             child: const Icon(
               Icons.check_rounded,
-              color: Color(0xFF2E7D32),
+              color: AppColors.primary,
               size: 38,
             ),
           ),
           const SizedBox(height: 18),
           Text(
             'Password Reset Complete!',
-            style: GoogleFonts.fraunces(
+            style: GoogleFonts.sora(
               fontSize: 20,
               fontWeight: FontWeight.w700,
               color: AuraAuthTokens.brandDeep,
@@ -475,21 +476,21 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDE8E8),
+        color: context.auraTheme.error.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFF8B4B4)),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFF9B1C1C), size: 18),
+          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: GoogleFonts.inter(
                 fontSize: 12.5,
-                color: const Color(0xFF9B1C1C),
+                color: AppColors.error,
                 fontWeight: FontWeight.w500,
               ),
             ),

@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/history_screen.dart
 // Aura — Meal History Screen
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -50,7 +51,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               children: [
                 _buildEmptyState(),
                 const Positioned(
-                  top: 0, left: 0, right: 0,
+                  top: 0,
+                  left: 0,
+                  right: 0,
                   child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
                 ),
               ],
@@ -148,10 +151,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Analyze a Meal'),
-          ),
+          PressScale(
+              scale: 0.97,
+              child: ElevatedButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Analyze a Meal'),
+              )),
         ],
       ),
     );
@@ -179,12 +184,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                context.read<CalorieTrackerBloc>().add(const FetchMealHistory());
-              },
-              child: const Text('Retry'),
-            ),
+            PressScale(
+                scale: 0.97,
+                child: ElevatedButton(
+                  onPressed: () {
+                    context.read<CalorieTrackerBloc>().add(const FetchMealHistory());
+                  },
+                  child: const Text('Retry'),
+                )),
           ],
         ),
       ),
@@ -200,8 +207,7 @@ class _MealHistoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr =
-        DateFormat('MMM d, y • h:mm a').format(meal.createdAt.toLocal());
+    final dateStr = DateFormat('MMM d, y • h:mm a').format(meal.createdAt.toLocal());
 
     return Dismissible(
       key: Key(meal.id ?? meal.mealName),
@@ -233,14 +239,16 @@ class _MealHistoryCard extends StatelessWidget {
                 onPressed: () => Navigator.pop(ctx, false),
                 child: const Text('Cancel'),
               ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.error,
-                  foregroundColor: Colors.white,
-                ),
-                child: const Text('Delete'),
-              ),
+              PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.error,
+                      foregroundColor: Colors.white,
+                    ),
+                    child: const Text('Delete'),
+                  )),
             ],
           ),
         );
@@ -329,9 +337,7 @@ class _MealHistoryCard extends StatelessWidget {
                 _MacroPill('F', '${meal.fats.round()}g', AppColors.fats),
                 const Spacer(),
                 Icon(
-                  meal.source == 'image'
-                      ? Icons.image_rounded
-                      : Icons.text_fields_rounded,
+                  meal.source == 'image' ? Icons.image_rounded : Icons.text_fields_rounded,
                   size: 14,
                   color: AppColors.textMuted,
                 ),

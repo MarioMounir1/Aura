@@ -1,9 +1,11 @@
+import 'package:flutter/cupertino.dart';
 // lib/core/theme/app_theme.dart
 // Aura — Google Material 3 Standard App ThemeData Configuration
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'app_tokens.dart';
 
 class AppTheme {
   AppTheme._();
@@ -11,6 +13,12 @@ class AppTheme {
   static ThemeData get darkTheme {
     final base = ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      }),
+      splashFactory: NoSplash.splashFactory,
       brightness: Brightness.dark,
     );
     return base.copyWith(
@@ -24,7 +32,7 @@ class AppTheme {
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: AppColors.primaryAccent,
-        selectionColor: Color(0x3310B981),
+        selectionColor: Color(0x33FF8A5B),
         selectionHandleColor: AppColors.primaryAccent,
       ),
       extensions: const [
@@ -44,11 +52,9 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: AppColors.card,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       ),
-      textTheme: GoogleFonts.robotoTextTheme(
-        base.textTheme,
-      ).apply(
+      textTheme: _auraTextTheme(base.textTheme).apply(
         bodyColor: AppColors.textPrimary,
         displayColor: AppColors.textPrimary,
       ),
@@ -58,32 +64,38 @@ class AppTheme {
   static ThemeData get lightTheme {
     final base = ThemeData(
       useMaterial3: true,
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      }),
+      splashFactory: NoSplash.splashFactory,
       brightness: Brightness.light,
     );
     return base.copyWith(
       visualDensity: VisualDensity.adaptivePlatformDensity,
-      scaffoldBackgroundColor: const Color(0xFFF6F8F5),
+      scaffoldBackgroundColor: const Color(0xFFF7F3EE),
       colorScheme: const ColorScheme.light(
         surface: Color(0xFFFFFFFF),
-        primary: AppColors.primary,
-        secondary: AppColors.primary,
-        error: Color(0xFFEF4444),
+        primary: Color(0xFFA9461F),
+        secondary: Color(0xFFA9461F),
+        error: Color(0xFFC93C3C),
       ),
       textSelectionTheme: const TextSelectionThemeData(
-        cursorColor: AppColors.primary,
-        selectionColor: Color(0x33235A42),
-        selectionHandleColor: AppColors.primary,
+        cursorColor: Color(0xFFA9461F),
+        selectionColor: Color(0x33A9461F),
+        selectionHandleColor: Color(0xFFA9461F),
       ),
       extensions: const [
         AuraThemeExtension.light,
       ],
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFFF6F8F5),
+        backgroundColor: Color(0xFFF7F3EE),
         elevation: 0,
         scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: Color(0xFF1C2B1E)),
+        iconTheme: IconThemeData(color: Color(0xFF1B1714)),
         titleTextStyle: TextStyle(
-          color: Color(0xFF1C2B1E),
+          color: Color(0xFF1B1714),
           fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
@@ -91,16 +103,27 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: Colors.white,
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.lg)),
       ),
-      textTheme: GoogleFonts.robotoTextTheme(
-        base.textTheme,
-      ).apply(
-        bodyColor: const Color(0xFF1C2B1E),
-        displayColor: const Color(0xFF1C2B1E),
+      textTheme: _auraTextTheme(base.textTheme).apply(
+        bodyColor: const Color(0xFF1B1714),
+        displayColor: const Color(0xFF1B1714),
       ),
     );
   }
+
+  /// Inter for body text, Sora for display, headline and title styles.
+  static TextTheme _auraTextTheme(TextTheme base) {
+    // System font (SF Pro on iOS) for body and controls; Sora only for display text.
+    final inter = base;
+    TextStyle? sora(TextStyle? t) => t == null ? null : GoogleFonts.sora(textStyle: t);
+    return inter.copyWith(
+      displayLarge: sora(inter.displayLarge),
+      displayMedium: sora(inter.displayMedium),
+      displaySmall: sora(inter.displaySmall),
+      headlineLarge: sora(inter.headlineLarge),
+      headlineMedium: sora(inter.headlineMedium),
+      headlineSmall: sora(inter.headlineSmall),
+    );
+  }
 }
-
-

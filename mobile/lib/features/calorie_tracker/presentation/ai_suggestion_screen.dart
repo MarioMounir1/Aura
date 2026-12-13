@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/ai_suggestion_screen.dart
 // The Teneen — AI Product Suggestion & Rewards
 
+import '../../../core/widgets/press_scale.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -39,12 +40,6 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
                 color: AppColors.primary.withOpacity(0.3),
                 width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withOpacity(0.1),
-                  blurRadius: 8,
-                ),
-              ],
             ),
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -236,75 +231,72 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
                               child: Container(
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(16),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: AppColors.primary.withOpacity(0.3),
-                                      blurRadius: 12,
-                                      spreadRadius: -2,
-                                    ),
-                                  ],
                                 ),
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: Colors.black,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    padding: const EdgeInsets.symmetric(vertical: 14),
-                                    elevation: 0,
-                                  ),
-                                  onPressed: () => _showRewardSuccessDialog(context),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.delivery_dining_rounded, size: 18),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        "Order Now (Via Talabat)",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
+                                child: PressScale(
+                                    scale: 0.97,
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primary,
+                                        foregroundColor: Colors.black,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(16),
                                         ),
+                                        padding: const EdgeInsets.symmetric(vertical: 14),
+                                        elevation: 0,
                                       ),
-                                    ],
-                                  ),
-                                ),
+                                      onPressed: () => _showRewardSuccessDialog(context),
+                                      child: const Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(Icons.delivery_dining_rounded, size: 18),
+                                          SizedBox(width: 6),
+                                          Text(
+                                            "Order Now (Via Talabat)",
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
                               ),
                             ),
                             const SizedBox(width: 8),
                             // Find Nearest Store
                             Expanded(
                               flex: 4,
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: AppColors.textSecondary.withOpacity(0.4),
-                                    width: 1,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(16),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                ),
-                                onPressed: () {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text("Finding nearest stores stocking Mach Protein..."),
-                                      duration: Duration(seconds: 2),
+                              child: PressScale(
+                                  scale: 0.97,
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      side: BorderSide(
+                                        color: AppColors.textSecondary.withOpacity(0.4),
+                                        width: 1,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
                                     ),
-                                  );
-                                },
-                                child: const Text(
-                                  "Find Nearest Store",
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
+                                    onPressed: () {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text("Finding nearest stores stocking Mach Protein..."),
+                                          duration: Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                                    child: const Text(
+                                      "Find Nearest Store",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppColors.textSecondary,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  )),
                             ),
                           ],
                         ),
@@ -451,9 +443,12 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('PROMO CODE', style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
+                      Text('PROMO CODE',
+                          style: TextStyle(color: AppColors.textMuted, fontSize: 10, fontWeight: FontWeight.bold)),
                       SizedBox(height: 2),
-                      Text('TENEEN50', style: TextStyle(color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                      Text('TENEEN50',
+                          style: TextStyle(
+                              color: AppColors.primary, fontSize: 16, fontWeight: FontWeight.bold, letterSpacing: 1)),
                     ],
                   ),
                   TextButton.icon(
@@ -475,15 +470,17 @@ class _AiSuggestionScreenState extends State<AiSuggestionScreen> {
           Center(
             child: SizedBox(
               width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Awesome!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Awesome!', style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+                  )),
             ),
           ),
         ],

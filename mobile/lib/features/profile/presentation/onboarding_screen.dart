@@ -9,6 +9,7 @@
 //   4  Activity Level (5 frequency tiers)
 //   5  Plan Preview (TDEE + Macro + Workout suggestion)
 
+import '../../../core/widgets/press_scale.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -27,25 +28,25 @@ import '../../../main.dart';
 // ── Design Tokens ─────────────────────────────────────────────
 class _T {
   _T._();
-  static const Color bg       = Color(0xFFF6F8F5);
-  static const Color card     = Color(0xFFFFFFFF);
-  static const Color cardElev = Color(0xFFEAF5EE);
-  static const Color border   = Color(0xFFE2EBE4);
-  static const Color cyan     = Color(0xFF235A42);
-  static const Color cyanDark = Color(0xFF1E3A2B);
-  static const Color green    = Color(0xFF235A42);
-  static const Color amber    = Color(0xFFF59E0B);
-  static const Color red      = Color(0xFFEF4444);
-  static const Color blue     = Color(0xFF235A42);
-  static const Color purple   = Color(0xFF7C3AED);
-  static const Color textPri  = Color(0xFF1C2B1E);
-  static const Color textSec  = Color(0xFF5A6E5D);
-  static const Color textMut  = Color(0xFF7A8B7B);
+  static const Color bg = AppColors.background;
+  static const Color card = AppColors.card;
+  static const Color cardElev = AppColors.surface;
+  static const Color border = AppColors.border;
+  static const Color cyan = AppColors.primary;
+  static const Color cyanDark = AppColors.textPrimary;
+  static const Color green = AppColors.primary;
+  static const Color amber = AppColors.warning;
+  static const Color red = AppColors.error;
+  static const Color blue = AppColors.primary;
+  static const Color purple = Color(0xFFB79CFF);
+  static const Color textPri = AppColors.textPrimary;
+  static const Color textSec = AppColors.textSecondary;
+  static const Color textMut = AppColors.textMuted;
 }
 
 // ── Goal Model ────────────────────────────────────────────────
 class _GoalOption {
-  final String id;           // backend value: lose | maintain | gain
+  final String id; // backend value: lose | maintain | gain
   final String label;
   final String subtitle;
   final String emoji;
@@ -75,7 +76,7 @@ const _goals = [
     label: 'Lose Weight Slowly',
     subtitle: '300 kcal deficit · sustainable pace',
     emoji: '🌿',
-    accent: Color(0xFF4CAF50),
+    accent: Color(0xFFE19D80),
     calorieAdjust: -300,
   ),
   _GoalOption(
@@ -83,7 +84,7 @@ const _goals = [
     label: 'Maintain Weight',
     subtitle: 'Stay at your current weight',
     emoji: '⚖️',
-    accent: Color(0xFF235A42),
+    accent: AppColors.primary,
     calorieAdjust: 0,
   ),
   _GoalOption(
@@ -106,7 +107,7 @@ const _goals = [
 
 // ── Activity Model ─────────────────────────────────────────────
 class _ActivityOption {
-  final String id;          // backend: sedentary | lightly_active | moderate | very_active
+  final String id; // backend: sedentary | lightly_active | moderate | very_active
   final String label;
   final String frequency;
   final String emoji;
@@ -180,12 +181,12 @@ Map<String, int> _calcTdee({
   final bmr = (10 * weight + 6.25 * height - 5 * age + genderFactor);
   final tdee = (bmr * multiplier).round();
   final recommended = math.max(1200, tdee + calorieAdjust);
-  
+
   final proteinFromWeight = (weight * 2.0).round();
   final proteinFromCal = ((recommended * 0.25) / 4).round();
   final protein = math.max(80, math.min(250, math.max(proteinFromWeight, proteinFromCal)));
-  final fats    = ((recommended * 0.25) / 9).round();
-  final carbs   = ((recommended - (protein * 4 + fats * 9)) / 4).round();
+  final fats = ((recommended * 0.25) / 9).round();
+  final carbs = ((recommended - (protein * 4 + fats * 9)) / 4).round();
   return {
     'bmr': bmr.round(),
     'tdee': tdee,
@@ -207,9 +208,7 @@ class OnboardingScreen extends StatefulWidget {
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends State<OnboardingScreen>
-    with TickerProviderStateMixin {
-
+class _OnboardingScreenState extends State<OnboardingScreen> with TickerProviderStateMixin {
   final _pageController = PageController();
   int _currentStep = 0;
   bool _isSubmitting = false;
@@ -223,10 +222,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   // ── Step 3: Body Stats & Units ───────────────────────────
   UnitSystem _unitSystem = UnitSystem.metric;
-  final _heightController       = TextEditingController(text: '');
-  final _heightFtController     = TextEditingController(text: '');
-  final _heightInController     = TextEditingController(text: '');
-  final _weightController       = TextEditingController(text: '');
+  final _heightController = TextEditingController(text: '');
+  final _heightFtController = TextEditingController(text: '');
+  final _heightInController = TextEditingController(text: '');
+  final _weightController = TextEditingController(text: '');
   final _targetWeightController = TextEditingController(text: '');
 
   // ── Step 4: Activity ──────────────────────────────────────
@@ -428,13 +427,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_isSubmitting) return;
     setState(() => _isSubmitting = true);
 
-    final goal       = _goals[_selectedGoalIndex];
-    final activity   = _activities[_selectedActivityIndex];
-    final age        = int.tryParse(_ageController.text.trim()) ?? 25;
-    final height     = _getHeightInCm();
-    final weight     = _getWeightInKg();
+    final goal = _goals[_selectedGoalIndex];
+    final activity = _activities[_selectedActivityIndex];
+    final age = int.tryParse(_ageController.text.trim()) ?? 25;
+    final height = _getHeightInCm();
+    final weight = _getWeightInKg();
     final targetWeight = _getTargetWeightInKg() ?? weight;
-    final isArabic   = Localizations.localeOf(context).languageCode == 'ar';
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     String effectiveGoalId = goal.id;
     int effectiveCalorieAdjust = goal.calorieAdjust;
@@ -456,9 +455,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     );
 
     final calculatedCalories = tdee['calories'] ?? 2000;
-    final calculatedProtein  = tdee['protein'] ?? 150;
-    final calculatedCarbs    = tdee['carbs'] ?? 200;
-    final calculatedFats     = tdee['fats'] ?? 65;
+    final calculatedProtein = tdee['protein'] ?? 150;
+    final calculatedCarbs = tdee['carbs'] ?? 200;
+    final calculatedFats = tdee['fats'] ?? 65;
 
     // Setup workout routine on backend if user kept the workout plan
     if (_includeWorkoutPlan && _selectedRoutine != null) {
@@ -473,26 +472,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     // Update profile on the backend first, then trigger onboarding complete on success
     context.read<ProfileBloc>().add(UpdateProfileEvent(
-      age: age,
-      weightKg: weight,
-      heightCm: height,
-      targetWeightKg: targetWeight,
-      gender: _gender,
-      activityLevel: activity.id,
-      goal: effectiveGoalId,
-      dailyCalorieGoal: calculatedCalories,
-      dailyProteinGoal: calculatedProtein,
-      dailyCarbsGoal: calculatedCarbs,
-      dailyFatsGoal: calculatedFats,
-      language: isArabic ? 'ar' : 'en',
-    ));
+          age: age,
+          weightKg: weight,
+          heightCm: height,
+          targetWeightKg: targetWeight,
+          gender: _gender,
+          activityLevel: activity.id,
+          goal: effectiveGoalId,
+          dailyCalorieGoal: calculatedCalories,
+          dailyProteinGoal: calculatedProtein,
+          dailyCarbsGoal: calculatedCarbs,
+          dailyFatsGoal: calculatedFats,
+          language: isArabic ? 'ar' : 'en',
+        ));
   }
 
   // ── Workout Plan Preview & Customization Sheet ─────────────
   void _showWorkoutPlanSheet(BuildContext context) {
     int sheetDays = _workoutDays;
     var availableRoutines = RoutineCatalogue.forDays(sheetDays);
-    RoutineSuggestion sheetRoutine = _selectedRoutine ?? (availableRoutines.isNotEmpty ? availableRoutines.first : RoutineCatalogue.forDays(4).first);
+    RoutineSuggestion sheetRoutine = _selectedRoutine ??
+        (availableRoutines.isNotEmpty ? availableRoutines.first : RoutineCatalogue.forDays(4).first);
 
     showModalBottomSheet(
       context: context,
@@ -511,7 +511,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 maxHeight: MediaQuery.of(context).size.height * 0.85,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFFFAFBF9),
+                color: _T.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -552,13 +552,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           ],
                         ),
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, color: _T.textSec),
+                          icon: Icon(Icons.close_rounded, color: _T.textSec),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: _T.border),
+                  Divider(height: 1, color: _T.border),
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -594,7 +594,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                       duration: const Duration(milliseconds: 200),
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: isSelected ? _T.cyan : Colors.white,
+                                        color: isSelected ? _T.cyan : context.auraTheme.card,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
                                           color: isSelected ? _T.cyan : _T.border,
@@ -637,7 +637,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                 child: Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: isSel ? _T.cyan.withOpacity(0.06) : Colors.white,
+                                    color: isSel ? _T.cyan.withOpacity(0.06) : context.auraTheme.card,
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
                                       color: isSel ? _T.cyan : _T.border,
@@ -692,7 +692,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           Container(
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.auraTheme.card,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: _T.border),
                             ),
@@ -709,7 +709,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                         height: 24,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: isRest ? const Color(0xFFF1F5F2) : _T.cyan.withOpacity(0.1),
+                                          color: isRest ? context.auraTheme.surface : _T.cyan.withOpacity(0.1),
                                         ),
                                         child: Center(
                                           child: Text(
@@ -735,10 +735,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                         decoration: BoxDecoration(
-                                          color: isRest ? const Color(0xFFF6F8F5) : const Color(0xFFEAF5EE),
+                                          color: isRest ? context.auraTheme.surface : context.auraTheme.surface,
                                           borderRadius: BorderRadius.circular(8),
                                           border: Border.all(
-                                            color: isRest ? _T.border : const Color(0xFFC2E4CF),
+                                            color: isRest ? _T.border : context.auraTheme.primary,
                                           ),
                                         ),
                                         child: Text(
@@ -746,7 +746,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                                           style: GoogleFonts.inter(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
-                                            color: isRest ? _T.textMut : const Color(0xFF1E6B47),
+                                            color: isRest ? _T.textMut : const Color(0xFFC25A2D),
                                           ),
                                         ),
                                       ),
@@ -762,8 +762,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   ),
                   Container(
                     padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 12),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: context.auraTheme.card,
                       border: Border(top: BorderSide(color: _T.border, width: 1)),
                     ),
                     child: Column(
@@ -772,26 +772,28 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         SizedBox(
                           width: double.infinity,
                           height: 48,
-                          child: ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                _workoutDays = sheetDays;
-                                _selectedRoutine = sheetRoutine;
-                                _includeWorkoutPlan = true;
-                              });
-                              Navigator.pop(ctx);
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _T.cyan,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              elevation: 0,
-                            ),
-                            child: Text(
-                              'Keep This Routine (${sheetRoutine.name})',
-                              style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700),
-                            ),
-                          ),
+                          child: PressScale(
+                              scale: 0.97,
+                              child: ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _workoutDays = sheetDays;
+                                    _selectedRoutine = sheetRoutine;
+                                    _includeWorkoutPlan = true;
+                                  });
+                                  Navigator.pop(ctx);
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _T.cyan,
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                  elevation: 0,
+                                ),
+                                child: Text(
+                                  'Keep This Routine (${sheetRoutine.name})',
+                                  style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w700),
+                                ),
+                              )),
                         ),
                         const SizedBox(height: 6),
                         TextButton.icon(
@@ -874,8 +876,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // ── Header: Progress + Step label ─────────────────────────
   Widget _buildHeader() {
     const stepLabels = [
-      'Your Goal', 'About You',
-      'Body Stats', 'Activity', 'Your Plan',
+      'Your Goal',
+      'About You',
+      'Body Stats',
+      'Activity',
+      'Your Plan',
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
@@ -894,12 +899,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   height: 4,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(2),
-                    gradient: (done || active)
-                        ? const LinearGradient(
-                            colors: [Color(0xFF00BCD4), Color(0xFF0097A7)],
-                          )
-                        : null,
-                    color: (done || active) ? null : _T.border,
+                    color: (done || active) ? _T.cyan : _T.border,
                   ),
                 ),
               );
@@ -945,7 +945,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // ── Bottom navigation bar ──────────────────────────────────
   Widget _buildBottomBar() {
     final isFirst = _currentStep == 0;
-    final isLast  = _currentStep == 4;
+    final isLast = _currentStep == 4;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -958,29 +958,31 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           if (!isFirst)
             Expanded(
               flex: 2,
-              child: OutlinedButton(
-                onPressed: _prevStep,
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: _T.border, width: 1.5),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: Text(
-                  'Back',
-                  style: GoogleFonts.inter(
-                    color: _T.textSec,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: OutlinedButton(
+                    onPressed: _prevStep,
+                    style: OutlinedButton.styleFrom(
+                      side: BorderSide(color: _T.border, width: 1.5),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: Text(
+                      'Back',
+                      style: GoogleFonts.inter(
+                        color: _T.textSec,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                  )),
             )
           else
             const Spacer(flex: 2),
           const SizedBox(width: 12),
           Expanded(
             flex: 4,
-            child: _GradientButton(
+            child: _PrimaryButton(
               label: isLast ? 'Start My Journey 🚀' : 'Continue',
               isLoading: _isSubmitting && isLast,
               onTap: _nextStep,
@@ -1109,7 +1111,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF5EE),
+              color: context.auraTheme.surface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: _T.border),
             ),
@@ -1299,12 +1301,12 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   // ══════════════════════════════════════════════════════════
 
   Widget _buildStep5_PlanPreview() {
-    final weight   = _getWeightInKg();
-    final height   = _getHeightInCm();
-    final age      = int.tryParse(_ageController.text.trim()) ?? 25;
-    var goal       = _goals[_selectedGoalIndex];
+    final weight = _getWeightInKg();
+    final height = _getHeightInCm();
+    final age = int.tryParse(_ageController.text.trim()) ?? 25;
+    var goal = _goals[_selectedGoalIndex];
     final activity = _activities[_selectedActivityIndex];
-    final targetW  = _getTargetWeightInKg();
+    final targetW = _getTargetWeightInKg();
 
     bool isAutoAdjusted = false;
     String autoAdjustMessage = '';
@@ -1316,11 +1318,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       if (targetW > weight + 1 && goal.id == 'maintain') {
         goal = _goals[3]; // Gain Muscle Slowly (+200 kcal)
         isAutoAdjusted = true;
-        autoAdjustMessage = 'Since your target weight ($targetWeightFormatted) is higher than current weight ($currentWeightFormatted), we automatically set your plan to Gain Muscle (+200 kcal surplus).';
+        autoAdjustMessage =
+            'Since your target weight ($targetWeightFormatted) is higher than current weight ($currentWeightFormatted), we automatically set your plan to Gain Muscle (+200 kcal surplus).';
       } else if (targetW < weight - 1 && goal.id == 'maintain') {
         goal = _goals[1]; // Lose Weight Slowly (-300 kcal)
         isAutoAdjusted = true;
-        autoAdjustMessage = 'Since your target weight ($targetWeightFormatted) is lower than current weight ($currentWeightFormatted), we automatically set your plan to Lose Weight (-300 kcal deficit).';
+        autoAdjustMessage =
+            'Since your target weight ($targetWeightFormatted) is lower than current weight ($currentWeightFormatted), we automatically set your plan to Lose Weight (-300 kcal deficit).';
       }
     }
 
@@ -1376,7 +1380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       autoAdjustMessage,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: const Color(0xFF1565C0),
+                        color: _T.textPri,
                         fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
@@ -1401,11 +1405,15 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           // Macros row
           Row(
             children: [
-              Expanded(child: _MacroTile(label: 'Protein', value: tdee['protein']!, unit: 'g', color: const Color(0xFF2196F3))),
+              Expanded(
+                  child:
+                      _MacroTile(label: 'Protein', value: tdee['protein']!, unit: 'g', color: const Color(0xFF2196F3))),
               const SizedBox(width: 10),
-              Expanded(child: _MacroTile(label: 'Carbs',   value: tdee['carbs']!,   unit: 'g', color: const Color(0xFFFFC107))),
+              Expanded(
+                  child: _MacroTile(label: 'Carbs', value: tdee['carbs']!, unit: 'g', color: const Color(0xFFFFC107))),
               const SizedBox(width: 10),
-              Expanded(child: _MacroTile(label: 'Fats',    value: tdee['fats']!,    unit: 'g', color: const Color(0xFFFF5722))),
+              Expanded(
+                  child: _MacroTile(label: 'Fats', value: tdee['fats']!, unit: 'g', color: const Color(0xFFFF5722))),
             ],
           ),
           const SizedBox(height: 14),
@@ -1413,9 +1421,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           // Workout suggestion card
           _WorkoutSuggestionCard(
             isIncluded: _includeWorkoutPlan,
-            split: _selectedRoutine != null
-                ? '${_selectedRoutine!.name} · ${_workoutDays}×/week'
-                : workoutSplit,
+            split: _selectedRoutine != null ? '${_selectedRoutine!.name} · ${_workoutDays}×/week' : workoutSplit,
             activityLabel: activity.label,
             onTap: () => _showWorkoutPlanSheet(context),
           ),
@@ -1437,7 +1443,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, color: _T.cyan, size: 18),
+                Icon(Icons.info_outline_rounded, color: _T.cyan, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -1542,15 +1548,15 @@ class _NumberField extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _T.border),
+          borderSide: BorderSide(color: _T.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _T.border),
+          borderSide: BorderSide(color: _T.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _T.cyan, width: 1.5),
+          borderSide: BorderSide(color: _T.cyan, width: 1.5),
         ),
       ),
     );
@@ -1577,15 +1583,6 @@ class _UnitToggleTab extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected ? _T.cyan : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: _T.cyan.withOpacity(0.25),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
         ),
         child: Center(
           child: Text(
@@ -1601,7 +1598,6 @@ class _UnitToggleTab extends StatelessWidget {
     );
   }
 }
-
 
 class _GenderCard extends StatelessWidget {
   final String label;
@@ -1624,7 +1620,7 @@ class _GenderCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? _T.cyan.withOpacity(0.08) : _T.card,
+          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? _T.cyan : _T.border,
             width: isSelected ? 2 : 1,
@@ -1664,14 +1660,11 @@ class _GoalCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: isSelected ? goal.accent.withOpacity(0.10) : _T.card,
+          color: isSelected ? Color.alphaBlend(goal.accent.withOpacity(0.10), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? goal.accent : _T.border,
             width: isSelected ? 2 : 1,
           ),
-          boxShadow: isSelected
-              ? [BoxShadow(color: goal.accent.withOpacity(0.15), blurRadius: 12, spreadRadius: 0)]
-              : [],
         ),
         child: Row(
           children: [
@@ -1717,9 +1710,7 @@ class _GoalCard extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: isSelected
-                  ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
-                  : null,
+              child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 14) : null,
             ),
           ],
         ),
@@ -1743,14 +1734,11 @@ class _ActivityCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? _T.cyan.withOpacity(0.08) : _T.card,
+          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
           border: Border.all(
             color: isSelected ? _T.cyan : _T.border,
             width: isSelected ? 2 : 1,
           ),
-          boxShadow: isSelected
-              ? [BoxShadow(color: _T.cyan.withOpacity(0.12), blurRadius: 12)]
-              : [],
         ),
         child: Row(
           children: [
@@ -1788,9 +1776,7 @@ class _ActivityCard extends StatelessWidget {
                   width: 2,
                 ),
               ),
-              child: isSelected
-                  ? const Icon(Icons.check_rounded, color: Colors.white, size: 14)
-                  : null,
+              child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 14) : null,
             ),
           ],
         ),
@@ -1824,21 +1810,21 @@ class _PlanCalorieCard extends StatelessWidget {
 
     if (calorieAdjust > 0) {
       text = '+$calorieAdjust kcal Surplus';
-      bg = const Color(0xFFEAF5EE);
-      border = const Color(0xFFBCE3CA);
-      fg = const Color(0xFF1B6B44);
+      bg = AppColors.surface;
+      border = AppColors.primary;
+      fg = AppColors.primary;
       icon = Icons.trending_up_rounded;
     } else if (calorieAdjust < 0) {
       text = '-${calorieAdjust.abs()} kcal Deficit';
-      bg = const Color(0xFFFFF4EC);
-      border = const Color(0xFFFFD8BF);
-      fg = const Color(0xFFC84E00);
+      bg = AppColors.surface;
+      border = AppColors.primary;
+      fg = AppColors.primary;
       icon = Icons.trending_down_rounded;
     } else {
       text = 'Maintenance';
-      bg = const Color(0xFFF1F5F2);
-      border = const Color(0xFFDCE4DF);
-      fg = const Color(0xFF4B6354);
+      bg = AppColors.surface;
+      border = AppColors.border;
+      fg = _T.textSec;
       icon = Icons.horizontal_rule_rounded;
     }
 
@@ -1875,14 +1861,7 @@ class _PlanCalorieCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF235A42).withOpacity(0.12),
-            const Color(0xFF1E3A2B).withOpacity(0.06),
-          ],
-        ),
+        color: Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card),
         border: Border.all(color: _T.cyan.withOpacity(0.3), width: 1.5),
       ),
       child: Column(
@@ -2036,7 +2015,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                   height: 46,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0xFFEFF5F1),
+                    color: _T.cardElev,
                   ),
                   child: const Center(child: Text('🥗', style: TextStyle(fontSize: 22))),
                 ),
@@ -2129,7 +2108,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEAF5EE),
+                            color: context.auraTheme.surface,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -2137,7 +2116,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                             style: GoogleFonts.inter(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1B6B44),
+                              color: AppColors.primary,
                             ),
                           ),
                         ),
@@ -2160,7 +2139,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.arrow_forward_ios_rounded, color: _T.textMut, size: 14),
+              Icon(Icons.arrow_forward_ios_rounded, color: _T.textMut, size: 14),
             ],
           ),
         ),
@@ -2179,19 +2158,19 @@ class _TimelineCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: const Color(0xFF4CAF50).withOpacity(0.08),
-        border: Border.all(color: const Color(0xFF4CAF50).withOpacity(0.3)),
+        color: const Color(0xFFE19D80).withOpacity(0.08),
+        border: Border.all(color: const Color(0xFFE19D80).withOpacity(0.3)),
       ),
       child: Row(
         children: [
-          const Icon(Icons.timeline_rounded, color: Color(0xFF4CAF50), size: 20),
+          const Icon(Icons.timeline_rounded, color: Color(0xFFE19D80), size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
               style: GoogleFonts.inter(
                 fontSize: 13,
-                color: const Color(0xFF4CAF50),
+                color: const Color(0xFFE19D80),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -2202,19 +2181,18 @@ class _TimelineCard extends StatelessWidget {
   }
 }
 
-// ── Gradient CTA Button ────────────────────────────────────────
-class _GradientButton extends StatefulWidget {
+// ── Primary CTA Button ─────────────────────────────────────────
+class _PrimaryButton extends StatefulWidget {
   final String label;
   final VoidCallback onTap;
   final bool isLoading;
-  const _GradientButton({required this.label, required this.onTap, this.isLoading = false});
+  const _PrimaryButton({required this.label, required this.onTap, this.isLoading = false});
 
   @override
-  State<_GradientButton> createState() => _GradientButtonState();
+  State<_PrimaryButton> createState() => _PrimaryButtonState();
 }
 
-class _GradientButtonState extends State<_GradientButton>
-    with SingleTickerProviderStateMixin {
+class _PrimaryButtonState extends State<_PrimaryButton> with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
   late final Animation<double> _scale;
 
@@ -2248,18 +2226,7 @@ class _GradientButtonState extends State<_GradientButton>
           height: 52,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF235A42), Color(0xFF1E3A2B)],
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: const Color(0xFF235A42).withOpacity(0.35),
-                blurRadius: 16,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: _T.cyan,
           ),
           child: Center(
             child: widget.isLoading

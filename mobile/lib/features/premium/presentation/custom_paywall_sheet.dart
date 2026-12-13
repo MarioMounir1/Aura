@@ -1,5 +1,7 @@
+import 'dart:io';
 // lib/features/premium/presentation/custom_paywall_sheet.dart
 
+import '../../../core/widgets/press_scale.dart';
 import '../../../core/services/analytics_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
@@ -89,11 +91,10 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
 
       final dio = ApiClient().dio;
       final response = await dio.post('/users/subscribe');
-      
+
       final data = response.data;
-      final bool isBackendSuccess = response.statusCode == 200 || 
-                                    response.statusCode == 201 ||
-                                    (data != null && data['success'] == true);
+      final bool isBackendSuccess =
+          response.statusCode == 200 || response.statusCode == 201 || (data != null && data['success'] == true);
 
       if (isBackendSuccess) {
         PurchaseService.instance.setMockPremiumStatus(true);
@@ -132,9 +133,14 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
 
   /// Free-trial length in days for this package, if Google Play / App Store
   /// currently offers one to THIS user (stores only return eligible offers).
+  static const int _plannedTrialDays = 4;
+  static String get _storeName => Platform.isIOS ? 'the App Store' : 'Google Play';
+
   static int? _trialDays(Package? p) {
     final product = p?.storeProduct;
-    if (product == null) return null;
+    // Store unreachable (e.g. no RevenueCat key in debug): show the planned
+    // 4-day trial so the paywall matches the Premium screen.
+    if (product == null) return _plannedTrialDays;
     final period = product.defaultOption?.freePhase?.billingPeriod;
     if (period != null) return _periodToDays(period.unit, period.value);
     final intro = product.introductoryPrice;
@@ -193,17 +199,17 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
 
     final finePrint = trialDays != null
         ? '$trialDays days free, then ${_isAnnualSelected ? '$annualPrice/year' : '$monthlyPrice/month'}. '
-            'Cancel anytime in Google Play before the trial ends and you won\'t be charged.'
+            'Cancel anytime in $_storeName before the trial ends and you won\'t be charged.'
         : (_isAnnualSelected
-            ? '$annualPrice billed yearly. Renews automatically. Cancel anytime in Google Play.'
-            : '$monthlyPrice billed monthly. Renews automatically. Cancel anytime in Google Play.');
+            ? '$annualPrice billed yearly. Renews automatically. Cancel anytime in $_storeName.'
+            : '$monthlyPrice billed monthly. Renews automatically. Cancel anytime in $_storeName.');
 
     return Container(
       constraints: BoxConstraints(
         maxHeight: mediaQuery.size.height * 0.90,
       ),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF6F8F5),
+      decoration: BoxDecoration(
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         boxShadow: [
           BoxShadow(
@@ -223,7 +229,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               width: 44,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD3E4D7),
+                color: context.auraTheme.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -233,7 +239,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               child: Padding(
                 padding: const EdgeInsets.only(right: 12.0),
                 child: IconButton(
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF5A6E5D), size: 24),
+                  icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary, size: 24),
                   onPressed: () => Navigator.pop(context, false),
                 ),
               ),
@@ -248,21 +254,18 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       height: 76,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: const Color(0xFFEAF5EE),
-                        border: Border.all(color: const Color(0xFF235A42), width: 2),
-                        boxShadow: const [
-                          BoxShadow(color: Color(0x15235A42), blurRadius: 18, spreadRadius: 2),
-                        ],
+                        color: context.auraTheme.surface,
+                        border: Border.all(color: context.auraTheme.primary, width: 2),
                       ),
-                      child: const Center(
-                        child: Icon(Icons.workspace_premium_rounded, size: 42, color: Color(0xFF235A42)),
+                      child: Center(
+                        child: Icon(Icons.workspace_premium_rounded, size: 42, color: context.auraTheme.primary),
                       ),
                     ),
                     const SizedBox(height: 18),
                     Text(
                       _headline(),
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFF1C2B1E),
+                      style: GoogleFonts.sora(
+                        color: context.auraTheme.textPrimary,
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
@@ -272,34 +275,34 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     const SizedBox(height: 6),
                     Text(
                       'Go Premium for unlimited AI food scans, an unlimited AI coach and personalized workout plans.',
-                      style: GoogleFonts.inter(color: const Color(0xFF5A6E5D), fontSize: 13.5, height: 1.4),
+                      style: GoogleFonts.inter(color: context.auraTheme.textSecondary, fontSize: 13.5, height: 1.4),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
                     _buildFeatureItem(
                       icon: Icons.auto_awesome_rounded,
-                      iconColor: const Color(0xFF235A42),
+                      iconColor: context.auraTheme.primary,
                       title: 'Unlimited AI food scans',
                       subtitle: 'Snap any meal and get calories and macros in seconds, as often as you like.',
                     ),
                     const SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.chat_bubble_outline_rounded,
-                      iconColor: const Color(0xFF235A42),
+                      iconColor: context.auraTheme.primary,
                       title: 'Unlimited AI coach',
                       subtitle: 'Ask anything, swap exercises and adjust your plan any time of day.',
                     ),
                     const SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.fitness_center_rounded,
-                      iconColor: const Color(0xFF235A42),
+                      iconColor: context.auraTheme.primary,
                       title: 'Personalized workout plans',
                       subtitle: 'Plans built around your goal, schedule and equipment, that adapt as you progress.',
                     ),
                     const SizedBox(height: 12),
                     _buildFeatureItem(
                       icon: Icons.block_rounded,
-                      iconColor: const Color(0xFF235A42),
+                      iconColor: context.auraTheme.primary,
                       title: 'No ads',
                       subtitle: 'A clean, distraction-free experience.',
                     ),
@@ -314,9 +317,8 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                           : (annualPerMonth != null ? 'Just $annualPerMonth/month, billed yearly' : 'Billed yearly'),
                       priceText: annualPrice,
                       periodText: '/year',
-                      comparisonText: annualPerMonth != null && annualTrial != null
-                          ? 'Only $annualPerMonth/month'
-                          : null,
+                      comparisonText:
+                          annualPerMonth != null && annualTrial != null ? 'Only $annualPerMonth/month' : null,
                       onTap: () => setState(() => _isAnnualSelected = true),
                     ),
                     const SizedBox(height: 12),
@@ -338,44 +340,46 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       width: double.infinity,
                       height: 52,
                       child: _loadingOfferings
-                          ? const Center(child: CircularProgressIndicator(color: Color(0xFF235A42)))
-                          : ElevatedButton(
-                              onPressed: _isUpgrading ? null : () => _handleSubscribe(selected),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF235A42),
-                                foregroundColor: Colors.white,
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                              ),
-                              child: _isUpgrading
-                                  ? const SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                    )
-                                  : FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        ctaText,
-                                        style: GoogleFonts.inter(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w800,
-                                          color: Colors.white,
+                          ? Center(child: CircularProgressIndicator(color: context.auraTheme.primary))
+                          : PressScale(
+                              scale: 0.97,
+                              child: ElevatedButton(
+                                onPressed: _isUpgrading ? null : () => _handleSubscribe(selected),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: context.auraTheme.primary,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                ),
+                                child: _isUpgrading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          ctaText,
+                                          style: GoogleFonts.inter(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w800,
+                                            color: Colors.white,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                            ),
+                              )),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       finePrint,
-                      style: GoogleFonts.inter(color: const Color(0xFF7A8B7B), fontSize: 12, height: 1.35),
+                      style: GoogleFonts.inter(color: context.auraTheme.textSecondary, fontSize: 12, height: 1.35),
                       textAlign: TextAlign.center,
                     ),
                     if (_offeringsError != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        'Couldn\'t load prices from Google Play. Check your connection and try again.',
+                        'Couldn\'t load prices from $_storeName. Check your connection and try again.',
                         style: GoogleFonts.inter(color: AppColors.error, fontSize: 12),
                         textAlign: TextAlign.center,
                       ),
@@ -413,19 +417,19 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2EBE4)),
+        border: Border.all(color: context.auraTheme.border),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0xFFEAF5EE),
+              color: context.auraTheme.surface,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: const Color(0xFF235A42), size: 22),
+            child: Icon(icon, color: context.auraTheme.primary, size: 22),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -434,8 +438,8 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
-                    color: const Color(0xFF1C2B1E),
+                  style: GoogleFonts.sora(
+                    color: context.auraTheme.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -444,7 +448,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                 Text(
                   subtitle,
                   style: GoogleFonts.inter(
-                    color: const Color(0xFF5A6E5D),
+                    color: context.auraTheme.textSecondary,
                     fontSize: 12.5,
                     height: 1.3,
                   ),
@@ -475,21 +479,12 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEAF5EE) : Colors.white,
+          color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2EBE4),
+            color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
             width: isSelected ? 2.0 : 1.0,
           ),
-          boxShadow: isSelected
-              ? [
-                  const BoxShadow(
-                    color: Color(0x12235A42),
-                    blurRadius: 10,
-                    spreadRadius: 1,
-                  ),
-                ]
-              : null,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -498,7 +493,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF235A42),
+                  color: context.auraTheme.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -517,7 +512,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               children: [
                 Icon(
                   isSelected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-                  color: isSelected ? const Color(0xFF235A42) : const Color(0xFF7A8B7B),
+                  color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
                   size: 22,
                 ),
                 const SizedBox(width: 12),
@@ -527,8 +522,8 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.outfit(
-                          color: const Color(0xFF1C2B1E),
+                        style: GoogleFonts.sora(
+                          color: context.auraTheme.textPrimary,
                           fontWeight: FontWeight.w800,
                           fontSize: 16,
                         ),
@@ -537,7 +532,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       Text(
                         subtitle,
                         style: GoogleFonts.inter(
-                          color: const Color(0xFF5A6E5D),
+                          color: context.auraTheme.textSecondary,
                           fontSize: 12.5,
                         ),
                       ),
@@ -550,8 +545,8 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                   children: [
                     Text(
                       priceText,
-                      style: GoogleFonts.outfit(
-                        color: const Color(0xFF235A42),
+                      style: GoogleFonts.sora(
+                        color: context.auraTheme.primary,
                         fontWeight: FontWeight.w900,
                         fontSize: 22,
                       ),
@@ -559,7 +554,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     Text(
                       periodText,
                       style: GoogleFonts.inter(
-                        color: const Color(0xFF5A6E5D),
+                        color: context.auraTheme.textSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -573,7 +568,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               Text(
                 comparisonText,
                 style: GoogleFonts.inter(
-                  color: const Color(0xFF235A42),
+                  color: context.auraTheme.primary,
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                 ),

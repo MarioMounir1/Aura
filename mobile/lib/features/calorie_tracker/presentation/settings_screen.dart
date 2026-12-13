@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/settings_screen.dart
 // Modernized Profile & Settings Screen for Aura (Mint & Forest Green UI Redesign)
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -241,7 +242,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
+      backgroundColor: context.auraTheme.background,
       body: SafeArea(
         child: BlocConsumer<ProfileBloc, ProfileState>(
           listener: (context, state) {
@@ -249,7 +250,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(l10n.profileSaved),
-                  backgroundColor: const Color(0xFF235A42),
+                  backgroundColor: context.auraTheme.primary,
                   duration: const Duration(seconds: 2),
                 ),
               );
@@ -265,15 +266,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           builder: (context, state) {
             if (state is ProfileInitial) {
               context.read<ProfileBloc>().add(LoadProfile());
-              return const Align(
+              return Align(
                 alignment: Alignment.topCenter,
-                child: LinearProgressIndicator(minHeight: 3, color: Color(0xFF235A42)),
+                child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
               );
             }
             if (state is ProfileLoading && !_isInitialized) {
-              return const Align(
+              return Align(
                 alignment: Alignment.topCenter,
-                child: LinearProgressIndicator(minHeight: 3, color: Color(0xFF235A42)),
+                child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
               );
             }
             if (state is ProfileLoaded) {
@@ -315,7 +316,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           constraints: const BoxConstraints(maxWidth: 460),
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 100),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -324,12 +325,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 16),
 
                 // ── 2. User Profile Card ──────────────────────────────────
-                _buildUserAvatarHeader(context, name, email, isPremium),
-                const SizedBox(height: 14),
-
-                // ── 3. Metrics Quick Summary Grid ──────────────────────────
-                _buildKeyMetricsSummaryRow(context, l10n),
-                const SizedBox(height: 18),
+                _buildIdentityRow(context, name, email, isPremium),
+                const SizedBox(height: 16),
 
                 // ── 4. Membership Banner ──────────────────────────────────
                 _buildMembershipBanner(context, isPremium, isArabic),
@@ -380,7 +377,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: GoogleFonts.inter(
                 textStyle: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF7A8B7B),
+                  color: context.auraTheme.textSecondary,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -388,10 +385,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             const SizedBox(height: 2),
             Text(
               'Profile',
-              style: GoogleFonts.fraunces(
+              style: GoogleFonts.sora(
                 textStyle: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1C2B1E),
+                  color: context.auraTheme.textPrimary,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -399,6 +396,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildIdentityRow(BuildContext context, String name, String email, bool isPremium) {
+    final t = context.auraTheme;
+    final initials = name.trim().isNotEmpty ? name.trim().substring(0, 1).toUpperCase() : 'A';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: t.card, borderRadius: BorderRadius.circular(20)),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: t.primary,
+            child:
+                Text(initials, style: GoogleFonts.sora(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Flexible(
+                    child: Text(name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w600, color: t.textPrimary)),
+                  ),
+                  if (isPremium) ...[
+                    const SizedBox(width: 6),
+                    Icon(Icons.workspace_premium_rounded, size: 18, color: t.primary),
+                  ],
+                ]),
+                const SizedBox(height: 2),
+                Text(email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontSize: 15, color: t.textSecondary)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -411,16 +452,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
       ),
       child: Column(
         children: [
@@ -432,19 +465,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 height: 72,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF235A42),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF235A42).withValues(alpha: 0.25),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  color: context.auraTheme.primary,
                 ),
                 child: Center(
                   child: Text(
                     initials,
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.sora(
                       textStyle: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                         color: Colors.white,
@@ -459,8 +485,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   right: 0,
                   child: Container(
                     padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF1C2B1E),
+                    decoration: BoxDecoration(
+                      color: context.auraTheme.textPrimary,
                       shape: BoxShape.circle,
                     ),
                     child: const Icon(
@@ -475,10 +501,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 12),
           Text(
             name,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               textStyle: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C2B1E),
+                color: context.auraTheme.textPrimary,
               ),
             ),
           ),
@@ -488,7 +514,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               email,
               style: GoogleFonts.inter(
                 textStyle: theme.textTheme.bodyMedium?.copyWith(
-                  color: const Color(0xFF7A8B7B),
+                  color: context.auraTheme.textSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -537,34 +563,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 8,
-            offset: Offset(0, 3),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(7),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF5EE),
+            decoration: BoxDecoration(
+              color: context.auraTheme.surface,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: const Color(0xFF235A42), size: 18),
+            child: Icon(icon, color: context.auraTheme.primary, size: 18),
           ),
           const SizedBox(height: 8),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               textStyle: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C2B1E),
+                color: context.auraTheme.textPrimary,
               ),
             ),
             textAlign: TextAlign.center,
@@ -577,7 +595,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: GoogleFonts.inter(
               textStyle: theme.textTheme.labelSmall?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF7A8B7B),
+                color: context.auraTheme.textSecondary,
               ),
             ),
             textAlign: TextAlign.center,
@@ -597,16 +615,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         decoration: BoxDecoration(
-          color: const Color(0xFFDCEEE3),
+          color: context.auraTheme.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFB5DBC3), width: 1.2),
+          border: Border.all(color: context.auraTheme.primary, width: 1.2),
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
-              decoration: const BoxDecoration(
-                color: Color(0xFF235A42),
+              decoration: BoxDecoration(
+                color: context.auraTheme.primary,
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 22),
@@ -618,10 +636,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text(
                     isArabic ? 'عضو مميز في أورا' : 'Aura Premium Member',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.sora(
                       textStyle: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C2B1E),
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                   ),
@@ -630,7 +648,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     isArabic ? 'أنت تستمتع بجميع الميزات المميزة.' : 'You are enjoying full unlimited premium access.',
                     style: GoogleFonts.inter(
                       textStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: const Color(0xFF5A6E5D),
+                        color: context.auraTheme.textSecondary,
                       ),
                     ),
                   ),
@@ -641,68 +659,65 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       );
     } else {
-      return InkWell(
-        onTap: () => PurchaseService.instance.presentPaywall(context, trigger: 'settings'),
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF235A42), Color(0xFF1E3A2B)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
+      return PressScale(
+          scale: 0.98,
+          child: InkWell(
+            onTap: () => PurchaseService.instance.presentPaywall(context, trigger: 'settings'),
             borderRadius: BorderRadius.circular(20),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x20235A42),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [context.auraTheme.primary, Color.lerp(context.auraTheme.primary, Colors.black, 0.45)!],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: const Icon(Icons.stars_rounded, color: Color(0xFFFBBF24), size: 24),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Text(
-                    isArabic ? 'ترقية إلى أورا بريميوم' : 'Upgrade to Aura Premium',
-                    style: GoogleFonts.outfit(
-                      textStyle: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: context.auraTheme.card.withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.stars_rounded, color: Color(0xFFFBBF24), size: 24),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isArabic ? 'ترقية إلى أورا بريميوم' : 'Upgrade to Aura Premium',
+                          style: GoogleFonts.sora(
+                            textStyle: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          isArabic
+                              ? 'تحليل ذكاء اصطناعي بلا حدود وبدون إعلانات.'
+                              : 'Get unlimited AI scans & 100% ad-free experience.',
+                          style: GoogleFonts.inter(
+                            textStyle: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.85),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    isArabic ? 'تحليل ذكاء اصطناعي بلا حدود وبدون إعلانات.' : 'Get unlimited AI scans & 100% ad-free experience.',
-                    style: GoogleFonts.inter(
-                      textStyle: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ),
+                  const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
                 ],
               ),
             ),
-            const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white, size: 16),
-          ],
-        ),
-      ),
-    );
+          ));
     }
   }
 
@@ -714,7 +729,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       style: GoogleFonts.inter(
         textStyle: theme.textTheme.labelMedium?.copyWith(
           fontWeight: FontWeight.w800,
-          color: const Color(0xFF5A6E5D),
+          color: context.auraTheme.textSecondary,
           letterSpacing: 0.8,
         ),
       ),
@@ -728,7 +743,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final age = _ageController.text.trim();
     final weight = _weightController.text.trim();
     final height = _heightController.text.trim();
-    final goalStr = _goal == 'lose' ? l10n.onboardingGoalLose : _goal == 'gain' ? l10n.onboardingGoalGain : l10n.onboardingGoalMaintain;
+    final goalStr = _goal == 'lose'
+        ? l10n.onboardingGoalLose
+        : _goal == 'gain'
+            ? l10n.onboardingGoalGain
+            : l10n.onboardingGoalMaintain;
     final summaryParts = [
       if (name.isNotEmpty) name,
       if (age.isNotEmpty) '${age}y',
@@ -740,89 +759,81 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
           // Header row (always visible)
-          InkWell(
-            onTap: () => setState(() => _isPersonalInfoExpanded = !_isPersonalInfoExpanded),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFEAF5EE),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.person_rounded, color: Color(0xFF235A42), size: 18),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.profilePersonalInfo,
-                          style: GoogleFonts.outfit(
-                            textStyle: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF1C2B1E),
-                            ),
-                          ),
+          PressScale(
+              scale: 0.98,
+              child: InkWell(
+                onTap: () => setState(() => _isPersonalInfoExpanded = !_isPersonalInfoExpanded),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: context.auraTheme.surface,
+                          shape: BoxShape.circle,
                         ),
-                        if (!_isPersonalInfoExpanded && summary.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          Text(
-                            summary,
-                            style: GoogleFonts.inter(
-                              textStyle: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color(0xFF7A8B7B),
+                        child: Icon(Icons.person_rounded, color: context.auraTheme.primary, size: 18),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.profilePersonalInfo,
+                              style: GoogleFonts.sora(
+                                textStyle: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: context.auraTheme.textPrimary,
+                                ),
                               ),
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ],
-                    ),
+                            if (!_isPersonalInfoExpanded && summary.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                summary,
+                                style: GoogleFonts.inter(
+                                  textStyle: theme.textTheme.bodySmall?.copyWith(
+                                    color: context.auraTheme.textSecondary,
+                                  ),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      AnimatedRotation(
+                        turns: _isPersonalInfoExpanded ? 0.5 : 0,
+                        duration: const Duration(milliseconds: 200),
+                        child: Icon(Icons.expand_more_rounded, color: context.auraTheme.textSecondary, size: 22),
+                      ),
+                    ],
                   ),
-                  AnimatedRotation(
-                    turns: _isPersonalInfoExpanded ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 200),
-                    child: const Icon(Icons.expand_more_rounded, color: Color(0xFF7A8B7B), size: 22),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                ),
+              )),
           // Expandable fields
           AnimatedCrossFade(
             firstChild: const SizedBox(width: double.infinity, height: 0),
             secondChild: Column(
               children: [
-                const Divider(height: 1, color: Color(0xFFE2EBE4)),
+                Divider(height: 1, color: context.auraTheme.border),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: _buildFitnessMetricsGroup(context, l10n),
                 ),
               ],
             ),
-            crossFadeState: _isPersonalInfoExpanded
-                ? CrossFadeState.showSecond
-                : CrossFadeState.showFirst,
+            crossFadeState: _isPersonalInfoExpanded ? CrossFadeState.showSecond : CrossFadeState.showFirst,
             duration: const Duration(milliseconds: 250),
             sizeCurve: Curves.easeOutCubic,
           ),
@@ -840,7 +851,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         TextFormField(
           controller: _nameController,
           decoration: _buildInputDecoration(hint: 'Full Name', icon: Icons.person_rounded),
-          style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+          style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
         ),
         const SizedBox(height: 16),
@@ -855,7 +866,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _ageController,
                     keyboardType: TextInputType.number,
                     decoration: _buildInputDecoration(hint: 'Years', icon: Icons.cake_rounded),
-                    style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+                    style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
                   ),
                 ],
@@ -869,9 +880,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildFieldLabel(context, l10n.profileGender),
                   DropdownButtonFormField<String>(
                     value: _gender,
-                    dropdownColor: Colors.white,
+                    dropdownColor: AppColors.surface,
                     decoration: _buildInputDecoration(hint: '', icon: Icons.wc_rounded),
-                    style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+                    style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     items: [
                       DropdownMenuItem(value: 'male', child: Text(l10n.profileGenderMale)),
                       DropdownMenuItem(value: 'female', child: Text(l10n.profileGenderFemale)),
@@ -898,7 +909,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _weightController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _buildInputDecoration(hint: 'kg', icon: Icons.scale_rounded),
-                    style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+                    style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
                   ),
                 ],
@@ -914,7 +925,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     controller: _heightController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _buildInputDecoration(hint: 'cm', icon: Icons.height_rounded),
-                    style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+                    style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
                   ),
                 ],
@@ -926,9 +937,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileGoal),
         DropdownButtonFormField<String>(
           value: _goal,
-          dropdownColor: Colors.white,
+          dropdownColor: AppColors.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.track_changes_rounded),
-          style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+          style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
             DropdownMenuItem(value: 'lose', child: Text(l10n.onboardingGoalLose)),
             DropdownMenuItem(value: 'maintain', child: Text(l10n.onboardingGoalMaintain)),
@@ -943,9 +954,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileActivity),
         DropdownButtonFormField<String>(
           value: _activityLevel,
-          dropdownColor: Colors.white,
+          dropdownColor: AppColors.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.directions_run_rounded),
-          style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+          style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
             DropdownMenuItem(value: 'sedentary', child: Text(l10n.onboardingActivitySedentary)),
             DropdownMenuItem(value: 'lightly_active', child: Text(l10n.onboardingActivityLight)),
@@ -963,7 +974,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           controller: _calorieGoalController,
           keyboardType: TextInputType.number,
           decoration: _buildInputDecoration(hint: 'kcal', icon: Icons.local_fire_department_rounded),
-          style: GoogleFonts.inter(color: const Color(0xFF1C2B1E)),
+          style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
         ),
       ],
@@ -980,16 +991,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -998,11 +1001,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Container(
                 padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF5EE),
+                decoration: BoxDecoration(
+                  color: context.auraTheme.surface,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.straighten_rounded, color: Color(0xFF235A42), size: 18),
+                child: Icon(Icons.straighten_rounded, color: context.auraTheme.primary, size: 18),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1011,21 +1014,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     Text(
                       isArabic ? 'وحدات القياس' : 'Measurement Units',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         textStyle: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1C2B1E),
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      isArabic
-                          ? 'اختر وحدات عرض الوزن والطول'
-                          : 'Choose how weight & height are displayed',
+                      isArabic ? 'اختر وحدات عرض الوزن والطول' : 'Choose how weight & height are displayed',
                       style: GoogleFonts.inter(
                         textStyle: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF7A8B7B),
+                          color: context.auraTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -1079,80 +1080,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required VoidCallback onTap,
   }) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEAF5EE) : const Color(0xFFF8FAF7),
+    return PressScale(
+        scale: 0.98,
+        child: InkWell(
+          onTap: onTap,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2EBE4),
-            width: isSelected ? 1.6 : 1.0,
-          ),
-          boxShadow: isSelected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x12235A42),
-                    blurRadius: 6,
-                    offset: Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: GoogleFonts.outfit(
-                      textStyle: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                        color: isSelected ? const Color(0xFF235A42) : const Color(0xFF1C2B1E),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: GoogleFonts.inter(
-                      textStyle: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                        color: isSelected ? const Color(0xFF386B52) : const Color(0xFF7A8B7B),
-                      ),
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected ? context.auraTheme.surface : context.auraTheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
+                width: isSelected ? 1.6 : 1.0,
               ),
             ),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isSelected ? const Color(0xFF235A42) : Colors.transparent,
-                border: Border.all(
-                  color: isSelected ? const Color(0xFF235A42) : const Color(0xFFB0C2B3),
-                  width: 1.5,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.sora(
+                          textStyle: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                            color: isSelected ? context.auraTheme.primary : context.auraTheme.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.inter(
+                          textStyle: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                            color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
+                          ),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              child: isSelected
-                  ? const Icon(Icons.check_rounded, color: Colors.white, size: 13)
-                  : null,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: isSelected ? context.auraTheme.primary : Colors.transparent,
+                    border: Border.all(
+                      color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
+                      width: 1.5,
+                    ),
+                  ),
+                  child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null,
+                ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
+          ),
+        ));
   }
 
   // ── Push Notifications Group ──────────────────────────────────────
@@ -1163,127 +1155,71 @@ class _SettingsScreenState extends State<SettingsScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF5EE),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.notifications_active_rounded, color: Color(0xFF235A42), size: 18),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isArabic ? 'إشعارات الدفع' : 'Push Notifications',
-                      style: GoogleFonts.outfit(
-                        textStyle: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF1C2B1E),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      isArabic
-                          ? 'تخصيص التنبيهات اليومية ونصائح الذكاء الاصطناعي'
-                          : 'Customize daily alerts & AI coaching cues',
-                      style: GoogleFonts.inter(
-                        textStyle: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFF7A8B7B),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (_isLoadingNotificationPrefs)
-                const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF235A42)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.fitness_center_rounded,
-            title: isArabic ? 'تذكير التمارين والراحة' : 'Workout & Rest Reminders',
+            title: isArabic ? 'تذكير التمارين والراحة' : 'Workouts',
             subtitle: isArabic
                 ? 'تنبيهات التدريب اليومية ومؤقت الراحة بين المجموعات'
                 : 'Daily workout prompts & in-workout rest timers',
             value: _notifyWorkoutReminders,
             onChanged: (val) => _updateNotificationPreference('notifyWorkoutReminders', val),
           ),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
+          Divider(height: 1, color: context.auraTheme.surface),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.restaurant_rounded,
-            title: isArabic ? 'الوجبات والمغذيات الكبرى' : 'Meals & Nutrition Prompts',
+            title: isArabic ? 'الوجبات والمغذيات الكبرى' : 'Meals',
             subtitle: isArabic
                 ? 'تذكير الغداء وفحص عجز السعرات والبروتين مساءً'
                 : 'Lunch logging & evening macro deficit closing checks',
             value: _notifyMealReminders,
             onChanged: (val) => _updateNotificationPreference('notifyMealReminders', val),
           ),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
+          Divider(height: 1, color: context.auraTheme.surface),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.water_drop_rounded,
-            title: isArabic ? 'تذكير الترطيب اليومي' : 'Daily Hydration Touch',
+            title: isArabic ? 'تذكير الترطيب اليومي' : 'Hydration',
             subtitle: isArabic
                 ? 'تلميحة صحية خفيفة بعد الظهر للحفاظ على نشاطك'
                 : 'A friendly 2:30 PM reminder to stay hydrated and refreshed',
             value: _notifyHydrationReminders,
             onChanged: (val) => _updateNotificationPreference('notifyHydrationReminders', val),
           ),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
+          Divider(height: 1, color: context.auraTheme.surface),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.local_fire_department_rounded,
-            title: isArabic ? 'حماية الحماس والاستمرار' : 'Streak Protection',
+            title: isArabic ? 'حماية الحماس والاستمرار' : 'Streak',
             subtitle: isArabic
                 ? 'تنبيه مسائي قبل انتهاء اليوم لحفظ سلسلة إنجازك'
                 : 'Evening alert at 8:30 PM so you never lose your logging streak',
             value: _notifyStreakProtection,
             onChanged: (val) => _updateNotificationPreference('notifyStreakProtection', val),
           ),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
+          Divider(height: 1, color: context.auraTheme.surface),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.psychology_rounded,
-            title: isArabic ? 'توجيهات مدرب الذكاء الاصطناعي' : 'AI Coach & Fatigue Alerts',
+            title: isArabic ? 'توجيهات مدرب الذكاء الاصطناعي' : 'Coach Tips',
             subtitle: isArabic
                 ? 'كشف ثبات الوزن والإفراط في التدريب ونصائح الاستشفاء'
                 : 'Plateau breaker cues & overtraining fatigue warnings',
             value: _notifyAiCoachInsights,
             onChanged: (val) => _updateNotificationPreference('notifyAiCoachInsights', val),
           ),
-          const Divider(height: 1, color: Color(0xFFEBF1ED)),
+          Divider(height: 1, color: context.auraTheme.surface),
           _buildNotificationSwitchRow(
             context: context,
             icon: Icons.insights_rounded,
-            title: isArabic ? 'ملخص التقدم الأسبوعي' : 'Weekly Progress Recap',
+            title: isArabic ? 'ملخص التقدم الأسبوعي' : 'Weekly Recap',
             subtitle: isArabic
                 ? 'تقرير شامل مساء الأحد بالتمارين والسعرات والالتزام'
                 : 'Sunday 7:00 PM summary of weekly workouts & macros',
@@ -1311,11 +1247,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(7),
-            decoration: const BoxDecoration(
-              color: Color(0xFFF1F6F2),
+            decoration: BoxDecoration(
+              color: context.auraTheme.surface,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: const Color(0xFF386B52), size: 16),
+            child: Icon(icon, color: context.auraTheme.primary, size: 16),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1325,21 +1261,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     textStyle: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF1C2B1E),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  subtitle,
-                  style: GoogleFonts.inter(
-                    textStyle: theme.textTheme.bodySmall?.copyWith(
-                      color: const Color(0xFF7A8B7B),
-                      fontSize: 11.5,
-                      height: 1.25,
+                      color: context.auraTheme.textPrimary,
                     ),
                   ),
                 ),
@@ -1347,15 +1272,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Transform.scale(
-            scale: 0.82,
+          SizedBox(
             child: Switch.adaptive(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: const Color(0xFF235A42),
-              activeTrackColor: const Color(0xFFB5DBC3),
-              inactiveThumbColor: const Color(0xFF9E9E9E),
-              inactiveTrackColor: const Color(0xFFE2EBE4),
+              activeThumbColor: Colors.white,
+              activeTrackColor: context.auraTheme.primary,
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: context.auraTheme.surfaceVariant,
             ),
           ),
         ],
@@ -1368,9 +1292,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF5F5),
+        color: context.auraTheme.error.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFFFE0E0), width: 1.2),
+        border: Border.all(color: context.auraTheme.error.withValues(alpha: 0.25), width: 1.2),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1379,15 +1303,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           leading: Container(
             padding: const EdgeInsets.all(8),
-            decoration: const BoxDecoration(
-              color: Color(0xFFFDE8E8),
+            decoration: BoxDecoration(
+              color: context.auraTheme.error.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.logout_rounded, color: Color(0xFFE53935), size: 18),
           ),
           title: Text(
             l10n.profileLogout,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               textStyle: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: const Color(0xFFE53935),
@@ -1398,7 +1322,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             l10n.profileLogoutConfirm,
             style: GoogleFonts.inter(
               textStyle: theme.textTheme.bodySmall?.copyWith(
-                color: const Color(0xFF9E9E9E),
+                color: context.auraTheme.textSecondary,
               ),
             ),
           ),
@@ -1414,7 +1338,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF235A42),
+        color: context.auraTheme.primary,
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -1439,22 +1363,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          ElevatedButton(
-            onPressed: () => _saveProfile(context, l10n),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDCEEE3),
-              foregroundColor: const Color(0xFF1E3A2B),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              l10n.saveButton,
-              style: GoogleFonts.inter(fontWeight: FontWeight.bold),
-            ),
-          ),
+          PressScale(
+              scale: 0.97,
+              child: ElevatedButton(
+                onPressed: () => _saveProfile(context, l10n),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: context.auraTheme.surface,
+                  foregroundColor: context.auraTheme.textPrimary,
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(
+                  l10n.saveButton,
+                  style: GoogleFonts.inter(fontWeight: FontWeight.bold),
+                ),
+              )),
         ],
       ),
     );
@@ -1464,21 +1390,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   InputDecoration _buildInputDecoration({required String hint, required IconData icon}) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: const Color(0xFF7A8B7B), size: 18),
+      prefixIcon: Icon(icon, color: context.auraTheme.textSecondary, size: 18),
       filled: true,
-      fillColor: const Color(0xFFF1F6F2),
+      fillColor: context.auraTheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD3E4D7)),
+        borderSide: BorderSide(color: context.auraTheme.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFD3E4D7)),
+        borderSide: BorderSide(color: context.auraTheme.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF235A42), width: 1.5),
+        borderSide: BorderSide(color: context.auraTheme.primary, width: 1.5),
       ),
     );
   }
@@ -1492,7 +1418,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         style: GoogleFonts.inter(
           textStyle: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF5A6E5D),
+            color: context.auraTheme.textSecondary,
           ),
         ),
       ),
@@ -1505,14 +1431,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: Colors.white,
+          backgroundColor: context.auraTheme.card,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
             l10n.profileLogout,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               textStyle: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C2B1E),
+                color: context.auraTheme.textPrimary,
               ),
             ),
           ),
@@ -1520,7 +1446,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             l10n.profileLogoutConfirm,
             style: GoogleFonts.inter(
               textStyle: theme.textTheme.bodyMedium?.copyWith(
-                color: const Color(0xFF5A6E5D),
+                color: context.auraTheme.textSecondary,
               ),
             ),
           ),
@@ -1531,33 +1457,35 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 l10n.cancelButton,
                 style: GoogleFonts.inter(
                   textStyle: theme.textTheme.labelLarge?.copyWith(
-                    color: const Color(0xFF7A8B7B),
+                    color: context.auraTheme.textSecondary,
                   ),
                 ),
               ),
             ),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                NotificationService().unregisterToken();
-                context.read<AuthBloc>().add(LogoutRequested());
-                Navigator.of(context).popUntil((route) => route.isFirst);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFE53935),
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-              child: Text(
-                l10n.profileLogout,
-                style: GoogleFonts.inter(
-                  textStyle: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+            PressScale(
+                scale: 0.97,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    NotificationService().unregisterToken();
+                    context.read<AuthBloc>().add(LogoutRequested());
+                    Navigator.of(context).popUntil((route) => route.isFirst);
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE53935),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
-                ),
-              ),
-            ),
+                  child: Text(
+                    l10n.profileLogout,
+                    style: GoogleFonts.inter(
+                      textStyle: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                )),
           ],
         );
       },

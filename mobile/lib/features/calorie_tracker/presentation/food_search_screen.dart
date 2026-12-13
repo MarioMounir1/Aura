@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/food_search_screen.dart
 // The Teneen — Food Database Search and Log Screen
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/theme/app_colors.dart';
@@ -37,7 +38,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.auraTheme.background,
       appBar: AppBar(
         title: Text(l10n.foodSearchTitle),
         centerTitle: false,
@@ -48,7 +49,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.foodLoggedSuccess),
-                backgroundColor: AppColors.primary,
+                backgroundColor: context.auraTheme.primary,
               ),
             );
             // Refresh dashboard data so main ring updates immediately
@@ -57,7 +58,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(state.message),
-                backgroundColor: AppColors.error,
+                backgroundColor: context.auraTheme.error,
               ),
             );
           }
@@ -72,10 +73,21 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: l10n.foodSearchHint,
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textSecondary),
+                  hintStyle: TextStyle(color: context.auraTheme.textSecondary),
+                  // iOS-style search field: filled, rounded, no underline.
+                  filled: true,
+                  fillColor: context.auraTheme.surfaceVariant,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  enabledBorder:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  focusedBorder:
+                      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                  prefixIcon: Icon(Icons.search_rounded, color: context.auraTheme.textSecondary),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, color: AppColors.textSecondary),
+                          icon: Icon(Icons.clear_rounded, color: context.auraTheme.textSecondary),
                           onPressed: () {
                             _searchController.clear();
                             _onSearchChanged('');
@@ -83,7 +95,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                         )
                       : null,
                 ),
-                style: const TextStyle(color: AppColors.textPrimary),
+                style: TextStyle(color: context.auraTheme.textPrimary, fontSize: 17),
+                textInputAction: TextInputAction.search,
               ),
             ),
 
@@ -93,16 +106,16 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 builder: (context, state) {
                   if (state is FoodSearchInitial) {
                     context.read<FoodSearchBloc>().add(LoadFoodCategories());
-                    return const Align(
+                    return Align(
                       alignment: Alignment.topCenter,
-                      child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+                      child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
                     );
                   }
 
                   if (state is FoodSearchLoading && _searchController.text.isEmpty) {
-                    return const Align(
+                    return Align(
                       alignment: Alignment.topCenter,
-                      child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+                      child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
                     );
                   }
 
@@ -139,16 +152,16 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                           ),
                                         );
                                   },
-                                  selectedColor: AppColors.primary.withOpacity(0.15),
-                                  checkmarkColor: AppColors.primary,
+                                  selectedColor: context.auraTheme.primary.withOpacity(0.15),
+                                  checkmarkColor: context.auraTheme.primary,
                                   labelStyle: TextStyle(
                                     fontSize: 12,
                                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                                    color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
                                   ),
-                                  backgroundColor: AppColors.surface,
+                                  backgroundColor: context.auraTheme.surface,
                                   side: BorderSide(
-                                    color: isSelected ? AppColors.primary : AppColors.border,
+                                    color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                                     width: isSelected ? 1.5 : 1.0,
                                   ),
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -177,7 +190,8 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                     final double size = (item['servingSize'] as num?)?.toDouble() ?? 100.0;
                                     final String unit = item['servingUnit'] as String? ?? 'g';
                                     final bool isVerified = item['isVerified'] == true;
-                                    final String dataSource = item['dataSource'] as String? ?? (isVerified ? 'verified' : (item['source'] as String? ?? 'external'));
+                                    final String dataSource = item['dataSource'] as String? ??
+                                        (isVerified ? 'verified' : (item['source'] as String? ?? 'external'));
                                     final num protein = item['protein'] as num? ?? 0;
                                     final num carbs = item['carbs'] as num? ?? 0;
                                     final num fats = item['fats'] as num? ?? 0;
@@ -186,51 +200,55 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                                       margin: const EdgeInsets.only(bottom: 12),
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: AppColors.border),
-                                        color: AppColors.surface,
+                                        border: Border.all(color: context.auraTheme.border),
+                                        color: context.auraTheme.surface,
                                       ),
                                       child: Material(
                                         color: Colors.transparent,
                                         child: ListTile(
-                                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                        title: Text(
-                                          name.isNotEmpty ? name : 'Unknown Item',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                          title: Text(
+                                            name.isNotEmpty ? name : 'Unknown Item',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
+                                          ),
+                                          subtitle: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                l10n.foodServingSize(size, unit),
+                                                style: TextStyle(fontSize: 12, color: context.auraTheme.textSecondary),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Row(
+                                                children: [
+                                                  _buildMacroLabel('P: ${protein}g', context.auraTheme.protein),
+                                                  const SizedBox(width: 8),
+                                                  _buildMacroLabel('C: ${carbs}g', context.auraTheme.carbs),
+                                                  const SizedBox(width: 8),
+                                                  _buildMacroLabel('F: ${fats}g', context.auraTheme.fats),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
+                                          trailing: Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.end,
+                                            children: [
+                                              Text(
+                                                l10n.foodCaloriesPer(cal),
+                                                style: TextStyle(
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 16,
+                                                    color: context.auraTheme.textPrimary),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Icon(Icons.add_circle_outline_rounded, color: context.auraTheme.primary),
+                                            ],
+                                          ),
+                                          onTap: () => _showLogDialog(context, item, name, l10n),
                                         ),
-                                        subtitle: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              l10n.foodServingSize(size, unit),
-                                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Row(
-                                              children: [
-                                                _buildMacroLabel('P: ${protein}g', AppColors.protein),
-                                                const SizedBox(width: 8),
-                                                _buildMacroLabel('C: ${carbs}g', AppColors.carbs),
-                                                const SizedBox(width: 8),
-                                                _buildMacroLabel('F: ${fats}g', AppColors.fats),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                        trailing: Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          crossAxisAlignment: CrossAxisAlignment.end,
-                                          children: [
-                                            Text(
-                                              l10n.foodCaloriesPer(cal),
-                                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textPrimary),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary),
-                                          ],
-                                        ),
-                                        onTap: () => _showLogDialog(context, item, name, l10n),
-                                      ),
                                       ),
                                     );
                                   },
@@ -256,11 +274,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.search_rounded, size: 64, color: AppColors.border),
+            Icon(Icons.search_rounded, size: 64, color: context.auraTheme.border),
             const SizedBox(height: 16),
             Text(
               l10n.foodSearchHint,
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.auraTheme.textSecondary),
             ),
           ],
         ),
@@ -270,12 +288,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.search_off_rounded, size: 64, color: AppColors.border),
+          Icon(Icons.search_off_rounded, size: 64, color: context.auraTheme.border),
           const SizedBox(height: 16),
           Text(
             l10n.foodSearchNoResults(query),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
+            style: TextStyle(color: context.auraTheme.textSecondary),
           ),
         ],
       ),
@@ -302,7 +320,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.auraTheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -317,12 +335,12 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                 children: [
                   Text(
                     name,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
                   ),
                   const SizedBox(height: 20),
                   Text(
                     l10n.foodSelectServings,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.auraTheme.textPrimary),
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -331,7 +349,7 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                       Row(
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.remove_circle_outline_rounded, color: AppColors.primary, size: 28),
+                            icon: Icon(Icons.remove_circle_outline_rounded, color: context.auraTheme.primary, size: 28),
                             onPressed: () {
                               if (servings > 0.1) {
                                 setModalState(() => servings = (servings - 0.1).clamp(0.1, 50.0));
@@ -340,10 +358,11 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                           ),
                           Text(
                             servings.toStringAsFixed(1),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                            style: TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 28),
+                            icon: Icon(Icons.add_circle_outline_rounded, color: context.auraTheme.primary, size: 28),
                             onPressed: () {
                               setModalState(() => servings = (servings + 0.1).clamp(0.1, 50.0));
                             },
@@ -351,8 +370,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                         ],
                       ),
                       Text(
-                        l10n.foodCaloriesPer(double.parse((((item['calories'] as num?)?.toDouble() ?? 0.0) * servings).toStringAsFixed(1))),
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.accent),
+                        l10n.foodCaloriesPer(double.parse(
+                            (((item['calories'] as num?)?.toDouble() ?? 0.0) * servings).toStringAsFixed(1))),
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.auraTheme.primary),
                       ),
                     ],
                   ),
@@ -364,31 +384,38 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
                       // Localized labels
                       String label = type;
-                      if (type == 'breakfast') label = l10n.mealTypeBreakfast;
-                      else if (type == 'lunch') label = l10n.mealTypeLunch;
-                      else if (type == 'dinner') label = l10n.mealTypeDinner;
+                      if (type == 'breakfast')
+                        label = l10n.mealTypeBreakfast;
+                      else if (type == 'lunch')
+                        label = l10n.mealTypeLunch;
+                      else if (type == 'dinner')
+                        label = l10n.mealTypeDinner;
                       else if (type == 'snack') label = l10n.mealTypeSnack;
 
                       return Expanded(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: OutlinedButton(
-                            onPressed: () => setModalState(() => mealType = type),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: isActive ? AppColors.primary.withOpacity(0.08) : Colors.transparent,
-                              side: BorderSide(color: isActive ? AppColors.primary : AppColors.border),
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                            ),
-                            child: Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
-                                color: isActive ? AppColors.primary : AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
+                          child: PressScale(
+                              scale: 0.97,
+                              child: OutlinedButton(
+                                onPressed: () => setModalState(() => mealType = type),
+                                style: OutlinedButton.styleFrom(
+                                  backgroundColor:
+                                      isActive ? context.auraTheme.primary.withOpacity(0.08) : Colors.transparent,
+                                  side: BorderSide(
+                                      color: isActive ? context.auraTheme.primary : context.auraTheme.border),
+                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                ),
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
+                                    color: isActive ? context.auraTheme.primary : context.auraTheme.textSecondary,
+                                  ),
+                                ),
+                              )),
                         ),
                       );
                     }).toList(),
@@ -396,20 +423,22 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
                   const SizedBox(height: 32),
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        context.read<FoodSearchBloc>().add(
-                              LogFoodItemEvent(
-                                foodItemId: item['id'] as String? ?? '',
-                                servings: servings,
-                                mealType: mealType,
-                                foodItemData: item,
-                              ),
-                            );
-                        Navigator.pop(sheetContext);
-                      },
-                      child: Text(l10n.foodLogButton),
-                    ),
+                    child: PressScale(
+                        scale: 0.97,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            context.read<FoodSearchBloc>().add(
+                                  LogFoodItemEvent(
+                                    foodItemId: item['id'] as String? ?? '',
+                                    servings: servings,
+                                    mealType: mealType,
+                                    foodItemData: item,
+                                  ),
+                                );
+                            Navigator.pop(sheetContext);
+                          },
+                          child: Text(l10n.foodLogButton),
+                        )),
                   ),
                 ],
               ),

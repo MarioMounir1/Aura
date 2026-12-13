@@ -12,6 +12,7 @@
 // On successful log, pops with a BarcodeServing (so the caller
 // can add it to the feed immediately without a page refresh).
 
+import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -41,8 +42,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
   double _servingGrams = 100.0;
   bool _isLogging = false;
 
-  BarcodeServing get _currentServing =>
-      widget.product.forServing(_servingGrams);
+  BarcodeServing get _currentServing => widget.product.forServing(_servingGrams);
 
   @override
   void dispose() {
@@ -90,7 +90,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             behavior: SnackBarBehavior.floating,
-            backgroundColor: const Color(0xFF1E3A2B),
+            backgroundColor: context.auraTheme.textPrimary,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             content: Row(
               children: [
@@ -178,7 +178,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                         widget.product.productName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: theme.textPrimary,
@@ -188,9 +188,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                       Row(
                         children: [
                           Icon(
-                            widget.product.dataSource == 'ai-estimated'
-                                ? Icons.auto_awesome
-                                : Icons.verified_outlined,
+                            widget.product.dataSource == 'ai-estimated' ? Icons.auto_awesome : Icons.verified_outlined,
                             size: 13,
                             color: theme.primary,
                           ),
@@ -225,7 +223,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                     children: [
                       Text(
                         'Serving Size',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           color: theme.textSecondary,
@@ -245,7 +243,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                           if (n > 10000) return 'Max 10,000 g';
                           return null;
                         },
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: theme.textPrimary,
@@ -310,7 +308,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                     children: [
                       Text(
                         'Calculated for ${_servingGrams.toStringAsFixed(_servingGrams % 1 == 0 ? 0 : 1)}g',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           color: theme.textSecondary,
@@ -401,7 +399,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                                 const SizedBox(width: 6),
                                 Text(
                                   'Health Score',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.sora(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
                                     color: theme.textPrimary,
@@ -411,7 +409,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                             ),
                             Text(
                               '$healthScore / 100',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.sora(
                                 fontSize: 13,
                                 fontWeight: FontWeight.bold,
                                 color: healthScore >= 70
@@ -429,9 +427,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                             minHeight: 5,
                             backgroundColor: theme.border,
                             valueColor: AlwaysStoppedAnimation<Color>(
-                              healthScore >= 70
-                                  ? theme.success
-                                  : (healthScore >= 50 ? theme.warning : theme.error),
+                              healthScore >= 70 ? theme.success : (healthScore >= 50 ? theme.warning : theme.error),
                             ),
                           ),
                         ),
@@ -448,42 +444,46 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
             Row(
               children: [
                 Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: _isLogging ? null : _log,
-                    icon: _isLogging
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.check_circle_rounded, size: 18),
-                    label: Text(
-                      _isLogging ? 'Logging...' : 'Log Meal',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, fontSize: 15),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: theme.primary.withValues(alpha: 0.5),
-                      disabledForegroundColor: Colors.white70,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
+                  child: PressScale(
+                      scale: 0.97,
+                      child: ElevatedButton.icon(
+                        onPressed: _isLogging ? null : _log,
+                        icon: _isLogging
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.check_circle_rounded, size: 18),
+                        label: Text(
+                          _isLogging ? 'Logging...' : 'Log Meal',
+                          style: GoogleFonts.sora(fontWeight: FontWeight.bold, fontSize: 15),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.primary,
+                          foregroundColor: Colors.white,
+                          disabledBackgroundColor: theme.primary.withValues(alpha: 0.5),
+                          disabledForegroundColor: Colors.white70,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      )),
                 ),
                 const SizedBox(width: 10),
-                OutlinedButton(
-                  onPressed: _isLogging ? null : () => Navigator.of(context).pop(null),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: theme.surface,
-                    foregroundColor: theme.textSecondary,
-                    side: BorderSide(color: theme.borderMid),
-                    padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 18),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: Text('Cancel', style: GoogleFonts.outfit(fontWeight: FontWeight.w600, fontSize: 14)),
-                ),
+                PressScale(
+                    scale: 0.97,
+                    child: OutlinedButton(
+                      onPressed: _isLogging ? null : () => Navigator.of(context).pop(null),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: theme.surface,
+                        foregroundColor: theme.textSecondary,
+                        side: BorderSide(color: theme.borderMid),
+                        padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 18),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      child: Text('Cancel', style: GoogleFonts.sora(fontWeight: FontWeight.w600, fontSize: 14)),
+                    )),
               ],
             ),
           ],
@@ -562,7 +562,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                 const SizedBox(height: 1),
                 Text(
                   value,
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 13.5,
                     fontWeight: FontWeight.bold,
                     color: theme.textPrimary,

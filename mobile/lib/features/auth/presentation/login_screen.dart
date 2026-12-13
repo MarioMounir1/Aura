@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/login_screen.dart
 // Aura — Redesigned Sign In Screen (Google Material 3 Standard & Responsive Layout)
 
+import '../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -72,9 +73,9 @@ class _LoginScreenState extends State<LoginScreen> {
           SnackBar(
             content: Text(
               'Password reset successfully! Please sign in with your new password.',
-              style: GoogleFonts.roboto(fontWeight: FontWeight.w600, color: Colors.white),
+              style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Colors.white),
             ),
-            backgroundColor: AuraAuthTokens.brandDark,
+            backgroundColor: AppColors.surface,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             margin: const EdgeInsets.all(16),
@@ -112,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAFBF9),
+        backgroundColor: AppColors.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,
@@ -158,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   children: [
                                     Text(
                                       'New here? ',
-                                      style: GoogleFonts.roboto(
+                                      style: GoogleFonts.inter(
                                         textStyle: textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w500,
                                           color: AuraAuthTokens.textSecondary,
@@ -178,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           children: [
                                             Text(
                                               'Create account',
-                                              style: GoogleFonts.roboto(
+                                              style: GoogleFonts.inter(
                                                 textStyle: textTheme.labelMedium?.copyWith(
                                                   fontWeight: FontWeight.w700,
                                                   color: AuraAuthTokens.brandDark,
@@ -210,7 +211,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             // ── Main Editorial Serif Headline ────────────────
                             Text(
                               'Good to have you\nback.',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.8,
@@ -229,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             // ── Subtitle ─────────────────────────────────────
                             Text(
                               'Pick up where you left off. A calmer way to care for your nutrition and wellness.',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w400,
                                   color: AuraAuthTokens.textSecondary,
@@ -299,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: Text(
                                         'Forgot\npassword?',
                                         textAlign: TextAlign.right,
-                                        style: GoogleFonts.roboto(
+                                        style: GoogleFonts.inter(
                                           textStyle: textTheme.labelSmall?.copyWith(
                                             fontWeight: FontWeight.w700,
                                             color: AuraAuthTokens.terracotta,
@@ -379,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     'Your data stays private and yours',
-                                    style: GoogleFonts.roboto(
+                                    style: GoogleFonts.inter(
                                       textStyle: textTheme.bodySmall?.copyWith(
                                         color: AuraAuthTokens.textMuted,
                                         fontWeight: FontWeight.w500,

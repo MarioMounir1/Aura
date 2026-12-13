@@ -117,6 +117,7 @@ class PurchaseService {
   /// Fetch all available subscription packages/offerings
   Future<Offerings> fetchOfferings() async {
     try {
+      if (!_isConfigured) throw StateError('Purchases are not available right now.');
       await Purchases.invalidateCustomerInfoCache();
       return await Purchases.getOfferings();
     } catch (e) {
@@ -144,6 +145,7 @@ class PurchaseService {
   /// Purchase a package and return the updated premium entitlement status
   Future<bool> purchaseSubPackage(Package package) async {
     try {
+      if (!_isConfigured) throw StateError('Purchases are not available right now.');
       final purchaseResult = await Purchases.purchasePackage(package);
       final entitlement = purchaseResult.customerInfo.entitlements.all['premium'];
       final isNowPremium = entitlement?.isActive ?? false;
@@ -176,6 +178,7 @@ class PurchaseService {
   /// Restore purchases (useful for Apple App Store/Google Play Store reviews)
   Future<bool> restorePurchases() async {
     try {
+      if (!_isConfigured) throw StateError('Purchases are not available right now.');
       final customerInfo = await Purchases.restorePurchases();
       final isNowPremium = customerInfo.entitlements.all['premium']?.isActive ?? false;
       _handleEntitlementStatus(isNowPremium, notifyBackendIfInactive: !isNowPremium);

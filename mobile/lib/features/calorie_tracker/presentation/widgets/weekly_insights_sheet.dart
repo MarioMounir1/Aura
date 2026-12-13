@@ -1,6 +1,8 @@
 // lib/features/calorie_tracker/presentation/widgets/weekly_insights_sheet.dart
 // Aura — Weekly AI Health & Fitness Insights Sheet (Aura Light Theme)
 
+import '../../../../core/widgets/press_scale.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -77,9 +79,11 @@ class _WeeklyInsightsSheetState extends State<WeeklyInsightsSheet> {
     String summary = root['summary'] as String? ?? '';
     if (summary.isEmpty || summary.contains('0 days') || summary.contains('1 workouts')) {
       if (workouts > 0 && avgCals == 0) {
-        summary = 'You crushed $workouts workout session${workouts > 1 ? "s" : ""} this week! Remember to log your meals to track nutrition alongside your training.';
+        summary =
+            'You crushed $workouts workout session${workouts > 1 ? "s" : ""} this week! Remember to log your meals to track nutrition alongside your training.';
       } else if (workouts > 0) {
-        summary = 'You logged $days active day${days > 1 ? "s" : ""} this week with $workouts workout session${workouts > 1 ? "s" : ""} completed.';
+        summary =
+            'You logged $days active day${days > 1 ? "s" : ""} this week with $workouts workout session${workouts > 1 ? "s" : ""} completed.';
       } else if (days > 0) {
         summary = 'You logged $days active day${days > 1 ? "s" : ""} this week with a $avgCals kcal daily average.';
       } else {
@@ -149,9 +153,9 @@ class _WeeklyInsightsSheetState extends State<WeeklyInsightsSheet> {
   Future<void> _fetchWeeklyInsights() async {
     try {
       final response = await ApiClient().dio.get(
-        '/coach/weekly-insights',
-        options: Options(receiveTimeout: const Duration(seconds: 15)),
-      );
+            '/coach/weekly-insights',
+            options: Options(receiveTimeout: const Duration(seconds: 15)),
+          );
 
       if (response.statusCode == 200 && response.data['success'] == true) {
         final data = response.data['data'] as Map<String, dynamic>;
@@ -213,9 +217,9 @@ https://aura-fit.com''';
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('WhatsApp not detected. Summary copied to clipboard!'),
-            backgroundColor: Color(0xFF235A42),
+            backgroundColor: context.auraTheme.primary,
           ),
         );
       }
@@ -254,7 +258,7 @@ https://aura-fit.com''';
     await Clipboard.setData(ClipboardData(text: text));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Row(
             children: [
               Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
@@ -262,7 +266,7 @@ https://aura-fit.com''';
               Text('Progress summary & link copied to clipboard!'),
             ],
           ),
-          backgroundColor: Color(0xFF235A42),
+          backgroundColor: context.auraTheme.primary,
           duration: Duration(seconds: 2),
         ),
       );
@@ -292,7 +296,7 @@ https://aura-fit.com''';
                 Expanded(child: Text('Card screenshot saved (${file.path.split('/').last})!')),
               ],
             ),
-            backgroundColor: const Color(0xFF235A42),
+            backgroundColor: context.auraTheme.primary,
             duration: const Duration(seconds: 3),
           ),
         );
@@ -319,12 +323,12 @@ https://aura-fit.com''';
           constraints: const BoxConstraints(maxWidth: 400),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           decoration: BoxDecoration(
-            color: const Color(0xFFF7FBF8),
+            color: AppColors.card,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: const Color(0xFFD4E5D8), width: 1.5),
+            border: Border.all(color: AppColors.border, width: 1.5),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x1E1E3A2B),
+                color: Color(0x1E312B27),
                 blurRadius: 30,
                 offset: Offset(0, 10),
               ),
@@ -341,14 +345,14 @@ https://aura-fit.com''';
                   children: [
                     Text(
                       'Share Weekly Card',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1E3A2B),
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.close_rounded, color: Color(0xFF5A7060), size: 20),
+                      icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary, size: 20),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints(),
                       onPressed: () => Navigator.of(ctx).pop(),
@@ -364,16 +368,12 @@ https://aura-fit.com''';
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFFFFF), Color(0xFFF2F8F4)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: AppColors.card,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0xFFD2E6D8), width: 1.2),
+                      border: Border.all(color: AppColors.border, width: 1.2),
                       boxShadow: const [
                         BoxShadow(
-                          color: Color(0x0C1E3A2B),
+                          color: Color(0x0C312B27),
                           blurRadius: 16,
                           offset: Offset(0, 4),
                         ),
@@ -393,7 +393,7 @@ https://aura-fit.com''';
                                 borderRadius: BorderRadius.circular(8),
                                 boxShadow: const [
                                   BoxShadow(
-                                    color: Color(0x121E3A2B),
+                                    color: Color(0x12312B27),
                                     blurRadius: 6,
                                     offset: Offset(0, 2),
                                   ),
@@ -408,11 +408,11 @@ https://aura-fit.com''';
                             const SizedBox(width: 9),
                             Text(
                               'AURA',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.sora(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 2.5,
-                                color: const Color(0xFF1E3A2B),
+                                color: context.auraTheme.textPrimary,
                               ),
                             ),
                           ],
@@ -425,17 +425,17 @@ https://aura-fit.com''';
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.5,
-                            color: const Color(0xFF4A6B56),
+                            color: context.auraTheme.textSecondary,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _headline,
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1E3A2B),
+                            color: context.auraTheme.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -495,7 +495,7 @@ https://aura-fit.com''';
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
-                      color: const Color(0xFF5A7060),
+                      color: context.auraTheme.textSecondary,
                     ),
                   ),
                 ),
@@ -532,7 +532,7 @@ https://aura-fit.com''';
                               const SizedBox(width: 8),
                               Text(
                                 'WhatsApp',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
@@ -577,7 +577,7 @@ https://aura-fit.com''';
                               const SizedBox(width: 8),
                               Text(
                                 'Instagram',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   color: Colors.white,
@@ -596,45 +596,49 @@ https://aura-fit.com''';
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _copyToClipboard,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFC8DEC9), width: 1.1),
-                          backgroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        icon: const Icon(Icons.copy_rounded, color: Color(0xFF235A42), size: 15),
-                        label: Text(
-                          'Copy Summary',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF235A42),
-                          ),
-                        ),
-                      ),
+                      child: PressScale(
+                          scale: 0.97,
+                          child: OutlinedButton.icon(
+                            onPressed: _copyToClipboard,
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
+                              backgroundColor: context.auraTheme.card,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: Icon(Icons.copy_rounded, color: context.auraTheme.primary, size: 15),
+                            label: Text(
+                              'Copy Summary',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: context.auraTheme.primary,
+                              ),
+                            ),
+                          )),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _saveScreenshot(boundaryKey),
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0xFFC8DEC9), width: 1.1),
-                          backgroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        icon: const Icon(Icons.download_rounded, color: Color(0xFF235A42), size: 15),
-                        label: Text(
-                          'Save Image',
-                          style: GoogleFonts.inter(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF235A42),
-                          ),
-                        ),
-                      ),
+                      child: PressScale(
+                          scale: 0.97,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _saveScreenshot(boundaryKey),
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
+                              backgroundColor: context.auraTheme.card,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: Icon(Icons.download_rounded, color: context.auraTheme.primary, size: 15),
+                            label: Text(
+                              'Save Image',
+                              style: GoogleFonts.inter(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: context.auraTheme.primary,
+                              ),
+                            ),
+                          )),
                     ),
                   ],
                 ),
@@ -654,23 +658,23 @@ https://aura-fit.com''';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDCEEE3)),
+        border: Border.all(color: context.auraTheme.surface),
         boxShadow: const [
-          BoxShadow(color: Color(0x061E3A2B), blurRadius: 6, offset: Offset(0, 2)),
+          BoxShadow(color: Color(0x06312B27), blurRadius: 6, offset: Offset(0, 2)),
         ],
       ),
       child: Column(
         children: [
-          Icon(icon, color: const Color(0xFF235A42), size: 18),
+          Icon(icon, color: context.auraTheme.primary, size: 18),
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               fontSize: 14,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1E3A2B),
+              color: context.auraTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
@@ -679,7 +683,7 @@ https://aura-fit.com''';
             style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w500,
-              color: const Color(0xFF5A7060),
+              color: context.auraTheme.textSecondary,
             ),
           ),
         ],
@@ -694,17 +698,17 @@ https://aura-fit.com''';
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF6F8F5),
+      decoration: BoxDecoration(
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: Color(0xFFD4E5D8), width: 1.5)),
+        border: Border(top: BorderSide(color: AppColors.border, width: 1.5)),
       ),
       child: _isLoading
-          ? const Center(
+          ? Center(
               child: SizedBox(
                 width: 32,
                 height: 32,
-                child: CircularProgressIndicator(color: Color(0xFF235A42)),
+                child: CircularProgressIndicator(color: context.auraTheme.primary),
               ),
             )
           : SingleChildScrollView(
@@ -718,7 +722,7 @@ https://aura-fit.com''';
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFC8DACD),
+                        color: AppColors.borderMid,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -734,24 +738,24 @@ https://aura-fit.com''';
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF235A42).withValues(alpha: 0.12),
+                              color: context.auraTheme.primary.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.auto_graph_rounded, color: Color(0xFF235A42), size: 20),
+                            child: Icon(Icons.auto_graph_rounded, color: context.auraTheme.primary, size: 20),
                           ),
                           const SizedBox(width: 10),
                           Text(
                             'Weekly Insights',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 19,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1E3A2B),
+                              color: context.auraTheme.textPrimary,
                             ),
                           ),
                         ],
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close_rounded, color: Color(0xFF5A7060), size: 22),
+                        icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary, size: 22),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                     ],
@@ -771,9 +775,9 @@ https://aura-fit.com''';
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCEEE3),
+                      color: context.auraTheme.surface,
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFCBE3D1)),
+                      border: Border.all(color: context.auraTheme.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -784,25 +788,25 @@ https://aura-fit.com''';
                             Expanded(
                               child: Text(
                                 _headline,
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF1E3A2B),
+                                  color: context.auraTheme.textPrimary,
                                 ),
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: context.auraTheme.card,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
                                 '$_consistencyScore% Score',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF235A42),
+                                  color: context.auraTheme.primary,
                                 ),
                               ),
                             ),
@@ -814,7 +818,7 @@ https://aura-fit.com''';
                             _summary,
                             style: GoogleFonts.inter(
                               fontSize: 13,
-                              color: const Color(0xFF3B5745),
+                              color: AppColors.textSecondary,
                               height: 1.45,
                             ),
                           ),
@@ -879,9 +883,9 @@ https://aura-fit.com''';
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFDDECE1)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
@@ -906,7 +910,7 @@ https://aura-fit.com''';
                                   style: GoogleFonts.inter(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF1E3A2B),
+                                    color: context.auraTheme.textPrimary,
                                   ),
                                 ),
                               ],
@@ -924,13 +928,13 @@ https://aura-fit.com''';
                       width: double.infinity,
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFDDECE1)),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.track_changes_rounded, color: Color(0xFF235A42), size: 20),
+                          Icon(Icons.track_changes_rounded, color: context.auraTheme.primary, size: 20),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Column(
@@ -942,7 +946,7 @@ https://aura-fit.com''';
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.6,
-                                    color: const Color(0xFF235A42),
+                                    color: context.auraTheme.primary,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -951,7 +955,7 @@ https://aura-fit.com''';
                                   style: GoogleFonts.inter(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF1E3A2B),
+                                    color: context.auraTheme.textPrimary,
                                   ),
                                 ),
                               ],
@@ -967,23 +971,25 @@ https://aura-fit.com''';
                   SizedBox(
                     width: double.infinity,
                     height: 50,
-                    child: ElevatedButton.icon(
-                      onPressed: _showShareProgressDialog,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF235A42),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
-                      ),
-                      icon: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
-                      label: Text(
-                        'Share Progress Card',
-                        style: GoogleFonts.outfit(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
+                    child: PressScale(
+                        scale: 0.97,
+                        child: ElevatedButton.icon(
+                          onPressed: _showShareProgressDialog,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: context.auraTheme.primary,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 0,
+                          ),
+                          icon: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
+                          label: Text(
+                            'Share Progress Card',
+                            style: GoogleFonts.sora(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                        )),
                   ),
                   const SizedBox(height: 16),
                 ],
@@ -1010,12 +1016,12 @@ https://aura-fit.com''';
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD6EAE0), width: 1.2),
+        border: Border.all(color: AppColors.border, width: 1.2),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x081E3A2B),
+            color: Color(0x08312B27),
             blurRadius: 10,
             offset: Offset(0, 3),
           ),
@@ -1033,12 +1039,12 @@ https://aura-fit.com''';
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F4EC),
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.history_rounded,
-                      color: Color(0xFF235A42),
+                      color: context.auraTheme.primary,
                       size: 18,
                     ),
                   ),
@@ -1048,10 +1054,10 @@ https://aura-fit.com''';
                     children: [
                       Text(
                         'Yesterday at a Glance',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1E3A2B),
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                       Text(
@@ -1059,7 +1065,7 @@ https://aura-fit.com''';
                         style: GoogleFonts.inter(
                           fontSize: 11,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF5A7060),
+                          color: context.auraTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -1069,19 +1075,19 @@ https://aura-fit.com''';
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: pct >= 90 ? const Color(0xFFE8F4EC) : const Color(0xFFF4F7F5),
+                  color: pct >= 90 ? AppColors.surface : context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: pct >= 90 ? const Color(0xFFCBE3D1) : const Color(0xFFE2EBE5),
+                    color: pct >= 90 ? context.auraTheme.border : context.auraTheme.border,
                     width: 0.8,
                   ),
                 ),
                 child: Text(
                   pct >= 90 && pct <= 110 ? 'Goal Hit 🏆' : '$pct% of Goal',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: pct >= 90 ? const Color(0xFF235A42) : const Color(0xFF5A7060),
+                    color: pct >= 90 ? context.auraTheme.primary : context.auraTheme.textSecondary,
                   ),
                 ),
               ),
@@ -1098,15 +1104,15 @@ https://aura-fit.com''';
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF334D3D),
+                  color: AppColors.textSecondary,
                 ),
               ),
               Text(
                 '$cals / $calGoal kcal',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.sora(
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1E3A2B),
+                  color: context.auraTheme.textPrimary,
                 ),
               ),
             ],
@@ -1117,8 +1123,8 @@ https://aura-fit.com''';
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: const Color(0xFFEDF5F0),
-              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF235A42)),
+              backgroundColor: AppColors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(context.auraTheme.primary),
             ),
           ),
           const SizedBox(height: 14),
@@ -1131,7 +1137,7 @@ https://aura-fit.com''';
                   label: 'Protein',
                   value: '${prot}g',
                   target: protGoal > 0 ? '/${protGoal}g' : '',
-                  color: const Color(0xFF235A42),
+                  color: context.auraTheme.primary,
                 ),
               ),
               const SizedBox(width: 8),
@@ -1158,7 +1164,7 @@ https://aura-fit.com''';
                   label: 'Meals',
                   value: '$meals',
                   target: ' logged',
-                  color: const Color(0xFF1E3A2B),
+                  color: context.auraTheme.textPrimary,
                 ),
               ),
             ],
@@ -1177,9 +1183,9 @@ https://aura-fit.com''';
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7FAF8),
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2EEE6), width: 0.8),
+        border: Border.all(color: AppColors.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1189,14 +1195,14 @@ https://aura-fit.com''';
             style: GoogleFonts.inter(
               fontSize: 10,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF5A7060),
+              color: context.auraTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 3),
           RichText(
             text: TextSpan(
               text: value,
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.sora(
                 fontSize: 13,
                 fontWeight: FontWeight.w800,
                 color: color,
@@ -1208,7 +1214,7 @@ https://aura-fit.com''';
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w500,
-                      color: const Color(0xFF8A9E90),
+                      color: context.auraTheme.textSecondary,
                     ),
                   ),
               ],
@@ -1228,12 +1234,12 @@ https://aura-fit.com''';
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDDECE1)),
+        border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x061E3A2B),
+            color: Color(0x06312B27),
             blurRadius: 8,
             offset: Offset(0, 2),
           ),
@@ -1242,24 +1248,24 @@ https://aura-fit.com''';
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: const Color(0xFF235A42), size: 18),
+          Icon(icon, color: context.auraTheme.primary, size: 18),
           const SizedBox(height: 8),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1E3A2B),
+              color: context.auraTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             title,
-            style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w700, color: const Color(0xFF1E3A2B)),
+            style: GoogleFonts.inter(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.auraTheme.textPrimary),
           ),
           Text(
             subtitle,
-            style: GoogleFonts.inter(fontSize: 10.5, color: const Color(0xFF5A7060)),
+            style: GoogleFonts.inter(fontSize: 10.5, color: context.auraTheme.textSecondary),
           ),
         ],
       ),

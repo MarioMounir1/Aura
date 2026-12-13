@@ -10,10 +10,15 @@
 // Data Model: LlamaMealResponse (fully typed)
 // Manual Logging: ManualMealService (Dio JSON POST to /meals/manual)
 
+import '../../../core/widgets/press_scale.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_tokens.dart';
+import 'widgets/home_today.dart';
+import 'widgets/log_food_sheet.dart';
+import 'home_shell_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -83,8 +88,18 @@ class MealCategoryHelper {
   static bool isCoffee(String name) {
     final lower = name.toLowerCase();
     const keywords = [
-      'coffee', 'iced coffee', 'latte', 'cappuccino', 'espresso', 'cold brew',
-      'macchiato', 'mocha', 'americano', 'frappe', 'frappuccino', 'second cup'
+      'coffee',
+      'iced coffee',
+      'latte',
+      'cappuccino',
+      'espresso',
+      'cold brew',
+      'macchiato',
+      'mocha',
+      'americano',
+      'frappe',
+      'frappuccino',
+      'second cup'
     ];
     return keywords.any((k) => lower.contains(k));
   }
@@ -93,8 +108,15 @@ class MealCategoryHelper {
     if (isCoffee(name)) return true;
     final lower = name.toLowerCase();
     const fullWordKeywords = [
-      'smoothie', 'juice', 'beverage', 'drink', 'shake', 'boba', 'lemonade',
-      'kombucha', 'pepsi'
+      'smoothie',
+      'juice',
+      'beverage',
+      'drink',
+      'shake',
+      'boba',
+      'lemonade',
+      'kombucha',
+      'pepsi'
     ];
     if (fullWordKeywords.any((k) => lower.contains(k))) return true;
 
@@ -134,7 +156,8 @@ class MealCategoryHelper {
     if (lower.contains('salad')) return '🥗';
     if (lower.contains('egg') || lower.contains('toast') || lower.contains('pancake')) return '🍳';
     if (lower.contains('chicken') || lower.contains('meat') || lower.contains('steak')) return '🥩';
-    if (lower.contains('cake') || lower.contains('dessert') || lower.contains('cookie') || lower.contains('chocolate')) return '🍪';
+    if (lower.contains('cake') || lower.contains('dessert') || lower.contains('cookie') || lower.contains('chocolate'))
+      return '🍪';
     if (lower.contains('fruit') || lower.contains('apple') || lower.contains('banana')) return '🍎';
     if (category != null) {
       final catLower = category.toLowerCase();
@@ -240,10 +263,7 @@ class MealEntry {
       carbs: (json['carbs'] as num?)?.toDouble() ?? 0.0,
       fat: (json['fat'] as num?)?.toDouble() ?? 0.0,
       calories: (json['calories'] as num?)?.toDouble() ?? 0.0,
-      warnings: rawWarnings
-          .whereType<Map<String, dynamic>>()
-          .map(MealWarning.fromJson)
-          .toList(),
+      warnings: rawWarnings.whereType<Map<String, dynamic>>().map(MealWarning.fromJson).toList(),
       isHighlyNutritious: json['isHighlyNutritious'] as bool? ?? false,
       createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ?? DateTime.now(),
       source: json['source'] as String? ?? 'manual',
@@ -328,9 +348,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
   AiUsageQuota? _quota;
 
   // ── Services ─────────────────────────────────────────────
-  final _llamaService   = LocalLlamaService();
-  final _imagePicker    = ImagePicker();
-  final _manualService  = ManualMealService();
+  final _llamaService = LocalLlamaService();
+  final _imagePicker = ImagePicker();
+  final _manualService = ManualMealService();
   final _barcodeService = BarcodeService();
 
   String _todayDateKey() {
@@ -345,8 +365,15 @@ class _MealsDashboardState extends State<MealsDashboard> {
   }
 
   @override
+  void dispose() {
+    HomeShellScreen.quickLogRequests.removeListener(_onQuickLogRequested);
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
+    HomeShellScreen.quickLogRequests.addListener(_onQuickLogRequested);
     _initData();
     _loadLocalCache();
     _fetchQuota();
@@ -451,8 +478,12 @@ class _MealsDashboardState extends State<MealsDashboard> {
       final dio = ApiClient().dio;
 
       final results = await Future.wait<Response<dynamic>?>([
-        dio.get<dynamic>('/meals/history?date=$dateStr').catchError((_) => Response<dynamic>(requestOptions: RequestOptions(path: ''))),
-        dio.get<dynamic>('/food-logs/today?date=$dateStr').catchError((_) => Response<dynamic>(requestOptions: RequestOptions(path: ''))),
+        dio
+            .get<dynamic>('/meals/history?date=$dateStr')
+            .catchError((_) => Response<dynamic>(requestOptions: RequestOptions(path: ''))),
+        dio
+            .get<dynamic>('/food-logs/today?date=$dateStr')
+            .catchError((_) => Response<dynamic>(requestOptions: RequestOptions(path: ''))),
       ]);
 
       final historyResp = results[0];
@@ -480,7 +511,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
             final List<MealWarning> warnings = [];
             if (c > 80) warnings.add(const MealWarning(warningText: 'High carb load detected', isSevere: false));
             if (f > 20) warnings.add(const MealWarning(warningText: 'High saturated fat warning', isSevere: false));
-            if (cal > 700) warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
+            if (cal > 700)
+              warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
 
             final foodName = item['mealName'] as String? ?? 'Meal Log';
             final id = item['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
@@ -541,7 +573,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
             final List<MealWarning> warnings = [];
             if (c > 80) warnings.add(const MealWarning(warningText: 'High carb load detected', isSevere: false));
             if (f > 20) warnings.add(const MealWarning(warningText: 'High saturated fat warning', isSevere: false));
-            if (cal > 700) warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
+            if (cal > 700)
+              warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
 
             final foodName = food['name'] as String? ?? 'Logged Food';
             final id = item['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
@@ -574,8 +607,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
         _hasSyncedLogs = true;
         setState(() {
           if (logs.isEmpty) {
-            logs = fetchedEntries
-              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+            logs = fetchedEntries..sort((a, b) => b.createdAt.compareTo(a.createdAt));
           } else {
             _mergeIntoLogs(fetchedEntries);
           }
@@ -616,9 +648,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
       if (matchingKey.isNotEmpty) {
         final inc = map[matchingKey]!;
-        final resolvedImg = (inc.imagePath != null && inc.imagePath!.isNotEmpty)
-            ? inc.imagePath
-            : loc.imagePath;
+        final resolvedImg = (inc.imagePath != null && inc.imagePath!.isNotEmpty) ? inc.imagePath : loc.imagePath;
         final resolvedCat = inc.mealCategory ?? loc.mealCategory;
         map[matchingKey] = inc.copyWith(
           imagePath: resolvedImg,
@@ -629,9 +659,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
     }
 
-    final mergedList = map.values
-        .where((m) => _isSameLocalDay(m.createdAt, DateTime.now()))
-        .toList()
+    final mergedList = map.values.where((m) => _isSameLocalDay(m.createdAt, DateTime.now())).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     logs = mergedList;
   }
@@ -684,9 +712,11 @@ class _MealsDashboardState extends State<MealsDashboard> {
       final incoming = sortedEntities.map((entity) {
         final isNutritious = entity.protein > 25 && entity.calories < 400;
         final List<MealWarning> warnings = [];
-        if (entity.carbs > 80)     warnings.add(const MealWarning(warningText: 'High carb load detected', isSevere: false));
-        if (entity.fats > 20)      warnings.add(const MealWarning(warningText: 'High saturated fat warning', isSevere: false));
-        if (entity.calories > 700) warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
+        if (entity.carbs > 80) warnings.add(const MealWarning(warningText: 'High carb load detected', isSevere: false));
+        if (entity.fats > 20)
+          warnings.add(const MealWarning(warningText: 'High saturated fat warning', isSevere: false));
+        if (entity.calories > 700)
+          warnings.add(const MealWarning(warningText: 'Sodium & saturated fat spike detected', isSevere: true));
         return MealEntry(
           id: entity.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
           foodName: entity.mealName,
@@ -721,9 +751,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
   void _recalcTotals() {
     try {
-      final goals = widget.foodSummary?['goals'] as Map<String, dynamic>? ??
-          _cachedSummaryGoals ??
-          {};
+      final goals = widget.foodSummary?['goals'] as Map<String, dynamic>? ?? _cachedSummaryGoals ?? {};
 
       double? userCalGoal;
       double? userProteinGoal;
@@ -807,7 +835,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
             userCalGoal = computedTdee;
             userProteinGoal ??= (w * 2.0).roundToDouble().clamp(80.0, 250.0);
             userFatsGoal ??= ((computedTdee * 0.25) / 9.0).roundToDouble();
-            userCarbsGoal ??= ((computedTdee - (userProteinGoal! * 4.0 + userFatsGoal! * 9.0)) / 4.0).roundToDouble().clamp(50.0, 600.0);
+            userCarbsGoal ??= ((computedTdee - (userProteinGoal! * 4.0 + userFatsGoal! * 9.0)) / 4.0)
+                .roundToDouble()
+                .clamp(50.0, 600.0);
           }
         }
       }
@@ -846,20 +876,20 @@ class _MealsDashboardState extends State<MealsDashboard> {
       final todayLogs = logs.where((m) => _isSameLocalDay(m.createdAt, DateTime.now())).toList();
       if (todayLogs.isNotEmpty) {
         caloriesConsumed = todayLogs.fold(0.0, (s, m) => s + m.calories);
-        proteinConsumed  = todayLogs.fold(0.0, (s, m) => s + m.protein);
-        carbsConsumed    = todayLogs.fold(0.0, (s, m) => s + m.carbs);
-        fatsConsumed     = todayLogs.fold(0.0, (s, m) => s + m.fat);
+        proteinConsumed = todayLogs.fold(0.0, (s, m) => s + m.protein);
+        carbsConsumed = todayLogs.fold(0.0, (s, m) => s + m.carbs);
+        fatsConsumed = todayLogs.fold(0.0, (s, m) => s + m.fat);
       } else if (!_hasSyncedLogs) {
         final totals = widget.foodSummary?['totals'] as Map<String, dynamic>? ?? _cachedSummaryTotals;
         caloriesConsumed = (totals?['calories'] as num?)?.toDouble() ?? 0.0;
-        proteinConsumed  = (totals?['protein'] as num?)?.toDouble() ?? 0.0;
-        carbsConsumed    = (totals?['carbs'] as num?)?.toDouble() ?? 0.0;
-        fatsConsumed     = (totals?['fats'] as num?)?.toDouble() ?? 0.0;
+        proteinConsumed = (totals?['protein'] as num?)?.toDouble() ?? 0.0;
+        carbsConsumed = (totals?['carbs'] as num?)?.toDouble() ?? 0.0;
+        fatsConsumed = (totals?['fats'] as num?)?.toDouble() ?? 0.0;
       } else {
         caloriesConsumed = 0.0;
-        proteinConsumed  = 0.0;
-        carbsConsumed    = 0.0;
-        fatsConsumed     = 0.0;
+        proteinConsumed = 0.0;
+        carbsConsumed = 0.0;
+        fatsConsumed = 0.0;
       }
     } catch (e) {
       debugPrint('Error in _recalcTotals: $e');
@@ -897,9 +927,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
       setState(() {
         _selectedImage = File(picked.path);
-        _layoutState   = LayoutState.processing;
-        _llamaResult   = null;
-        _errorMessage  = null;
+        _layoutState = LayoutState.processing;
+        _llamaResult = null;
+        _errorMessage = null;
       });
 
       final result = await _llamaService.scanMealImage(_selectedImage!, scanType);
@@ -925,7 +955,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
         final clean = AppErrorHandler.getUserMessage(e.message, 'Scan limit reached.');
         setState(() {
           _errorMessage = clean;
-          _layoutState  = LayoutState.idle;
+          _layoutState = LayoutState.idle;
         });
         AnalyticsService.instance.scanLimitHit(source: scanType);
         PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
@@ -933,7 +963,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
       setState(() {
         _errorMessage = e.message;
-        _layoutState  = LayoutState.idle;
+        _layoutState = LayoutState.idle;
       });
       _showErrorSnackbar(e.message);
     } on LlamaNetworkException catch (e) {
@@ -942,7 +972,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
         final clean = AppErrorHandler.getUserMessage(e.message, 'Scan limit reached.');
         setState(() {
           _errorMessage = clean;
-          _layoutState  = LayoutState.idle;
+          _layoutState = LayoutState.idle;
         });
         AnalyticsService.instance.scanLimitHit(source: scanType);
         PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
@@ -950,14 +980,14 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
       setState(() {
         _errorMessage = e.message;
-        _layoutState  = LayoutState.idle;
+        _layoutState = LayoutState.idle;
       });
       _showErrorSnackbar(e.message);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _errorMessage = 'Scan failed. Please try again.';
-        _layoutState  = LayoutState.idle;
+        _layoutState = LayoutState.idle;
       });
       _showErrorSnackbar('Scan failed. Please try again.');
     } finally {
@@ -982,11 +1012,11 @@ class _MealsDashboardState extends State<MealsDashboard> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2620),
+        backgroundColor: const Color(0xFF26211E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Daily Limit Reached',
-          style: GoogleFonts.outfit(color: Colors.white, fontWeight: FontWeight.bold),
+          style: GoogleFonts.sora(color: Colors.white, fontWeight: FontWeight.bold),
         ),
         content: Text(
           'You have reached your daily limit for $typeLabel. Your quota will reset tomorrow at midnight UTC.',
@@ -1024,8 +1054,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
     }
 
-    final resolvedCategory = category ??
-        MealCategoryHelper.detectCategory(resultToUse.mealAnalysis.detectedFood, DateTime.now());
+    final resolvedCategory =
+        category ?? MealCategoryHelper.detectCategory(resultToUse.mealAnalysis.detectedFood, DateTime.now());
 
     final entry = MealEntry.fromLlamaResponse(
       resultToUse,
@@ -1047,8 +1077,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
     setState(() {
       logs.insert(0, entry);
       _recalcTotals();
-      _layoutState  = LayoutState.idle;
-      _llamaResult  = null;
+      _layoutState = LayoutState.idle;
+      _llamaResult = null;
       _selectedImage = null;
     });
     await _saveTodayLogsToPrefs();
@@ -1112,8 +1142,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
   Future<void> _discardResult() async {
     final discardedScan = _llamaResult;
     setState(() {
-      _layoutState   = LayoutState.idle;
-      _llamaResult   = null;
+      _layoutState = LayoutState.idle;
+      _llamaResult = null;
       _selectedImage = null;
     });
 
@@ -1216,39 +1246,42 @@ class _MealsDashboardState extends State<MealsDashboard> {
     bool undone = false;
 
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1F1F1F),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 3),
-        content: Row(
-          children: [
-            const Icon(Icons.delete_outline, color: DashboardThemeColors.accentRed, size: 18),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Removed "${meal.foodName}"',
-                style: GoogleFonts.inter(fontSize: 12, color: DashboardThemeColors.textPrimary),
-              ),
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF1F1F1F),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            duration: const Duration(seconds: 3),
+            content: Row(
+              children: [
+                const Icon(Icons.delete_outline, color: DashboardThemeColors.accentRed, size: 18),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Removed "${meal.foodName}"',
+                    style: GoogleFonts.inter(fontSize: 12, color: DashboardThemeColors.textPrimary),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        action: SnackBarAction(
-          label: 'Undo',
-          textColor: DashboardThemeColors.accentEmerald,
-          onPressed: () {
-            undone = true;
-            setState(() {
-              final insertAt = idx.clamp(0, logs.length);
-              logs.insert(insertAt, meal);
-              _recalcTotals();
-            });
-            _saveTodayLogsToPrefs();
-          },
-        ),
-      ),
-    ).closed.then((_) async {
+            action: SnackBarAction(
+              label: 'Undo',
+              textColor: DashboardThemeColors.accentEmerald,
+              onPressed: () {
+                undone = true;
+                setState(() {
+                  final insertAt = idx.clamp(0, logs.length);
+                  logs.insert(insertAt, meal);
+                  _recalcTotals();
+                });
+                _saveTodayLogsToPrefs();
+              },
+            ),
+          ),
+        )
+        .closed
+        .then((_) async {
       if (undone) return;
       // Fire actual DELETE only after undo window closes without undo
       try {
@@ -1277,17 +1310,16 @@ class _MealsDashboardState extends State<MealsDashboard> {
     });
   }
 
-
   void _showErrorSnackbar(String msg) {
     if (!mounted) return;
     final cleanMsg = AppErrorHandler.getUserMessage(msg);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1E2620),
+        backgroundColor: const Color(0xFF26211E),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFF35453A), width: 1),
+          side: const BorderSide(color: Color(0xFF443C36), width: 1),
         ),
         content: Row(
           children: [
@@ -1412,7 +1444,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 behavior: SnackBarBehavior.floating,
-                backgroundColor: const Color(0xFF235A42),
+                backgroundColor: context.auraTheme.primary,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 content: Row(
                   children: [
@@ -1435,181 +1467,62 @@ class _MealsDashboardState extends State<MealsDashboard> {
   }
 
   void _showQuickLogChoiceSheet() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (ctx) => Container(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    final t = context.auraTheme;
+    showLogFoodSheet(
+      context,
+      title: 'Log ${_nextMealName()}',
+      featured: [
+        LogFoodOption(
+          icon: Icons.photo_camera_rounded,
+          tint: t.primary,
+          title: 'Take Photo',
+          subtitle: 'AI estimates calories and macros',
+          onSelected: () => _pickAndAnalyze(ImageSource.camera),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag handle
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFD3E4D7),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Log a Meal',
-              style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1E3A2B)),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Choose how to log your nutrition',
-              style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF7A8B7B)),
-            ),
-            const SizedBox(height: 16),
-
-            // ── Featured: AI Camera ───────────────────────────────
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () { Navigator.pop(ctx); _pickAndAnalyze(ImageSource.camera); },
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEAF5EE),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFD3E4D7), width: 1.2),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF235A42),
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(Icons.camera_alt_rounded, color: Colors.white, size: 22),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Snap Meal Photo',
-                              style: GoogleFonts.outfit(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: const Color(0xFF1E3A2B),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'AI-powered instant macro scan',
-                              style: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF5A7060)),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFF235A42), size: 14),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // ── 3 Secondary Options: Manual Log, Barcode, Gallery ───
-            Row(
-              children: [
-                Expanded(
-                  child: _buildSheetPill(
-                    ctx: ctx,
-                    icon: Icons.edit_note_rounded,
-                    label: 'Manual Log',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _showManualLogSheet();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildSheetPill(
-                    ctx: ctx,
-                    icon: Icons.qr_code_scanner_rounded,
-                    label: 'Barcode',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _scanBarcode();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _buildSheetPill(
-                    ctx: ctx,
-                    icon: Icons.photo_library_outlined,
-                    label: 'Gallery',
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      _pickAndAnalyze(ImageSource.gallery);
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ],
+        LogFoodOption(
+          icon: Icons.search_rounded,
+          tint: t.protein,
+          title: 'Search Foods',
+          subtitle: 'Find a food by name',
+          onSelected: () => Navigator.of(context).pushNamed('/foods/search'),
         ),
-      ),
+      ],
+      more: [
+        LogFoodOption(
+          icon: Icons.qr_code_scanner_rounded,
+          tint: t.carbs,
+          title: 'Scan Barcode',
+          subtitle: 'For packaged food',
+          onSelected: _scanBarcode,
+        ),
+        LogFoodOption(
+          icon: Icons.photo_library_rounded,
+          tint: t.fats,
+          title: 'Choose from Library',
+          subtitle: 'Analyze a photo you already took',
+          onSelected: () => _pickAndAnalyze(ImageSource.gallery),
+        ),
+        LogFoodOption(
+          icon: Icons.edit_rounded,
+          tint: t.textSecondary,
+          title: 'Enter Manually',
+          subtitle: 'Type in calories and macros',
+          onSelected: _showManualLogSheet,
+        ),
+      ],
     );
   }
 
-  Widget _buildSheetPill({
-    required BuildContext ctx,
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF6F8F5),
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFFD3E4D7), width: 1.2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, color: const Color(0xFF235A42), size: 20),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                style: GoogleFonts.outfit(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1E3A2B),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  String _nextMealName() {
+    final h = DateTime.now().hour;
+    if (h < 11) return 'Breakfast';
+    if (h < 16) return 'Lunch';
+    if (h < 21) return 'Dinner';
+    return 'Snack';
+  }
+
+  void _onQuickLogRequested() {
+    if (mounted) _showQuickLogChoiceSheet();
   }
 
   @override
@@ -1623,7 +1536,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
     if (_layoutState != LayoutState.idle) {
       return Scaffold(
-        backgroundColor: const Color(0xFFF6F8F5),
+        backgroundColor: context.auraTheme.background,
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
@@ -1635,87 +1548,79 @@ class _MealsDashboardState extends State<MealsDashboard> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F8F5),
+      backgroundColor: context.auraTheme.background,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.gutter, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 4),
-              // 1. Top Header
-              _TimelineDashboardHeader(
-                onCameraTap: () => _pickAndAnalyze(ImageSource.camera),
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.lg),
+              // 1. Header (iOS large title)
+              TodayHeader(onCameraTap: () => _pickAndAnalyze(ImageSource.camera)),
+              const SizedBox(height: AppSpace.xl),
 
-              // 2. AI Coach Daily Briefing Card
+              // 2. Signature: macro ring
+              MacroRing(
+                calories: caloriesConsumed.toDouble(),
+                calorieTarget: caloriesTarget.toDouble(),
+                protein: proteinConsumed.toDouble(),
+                carbs: carbsConsumed.toDouble(),
+                fats: fatsConsumed.toDouble(),
+                onTap: _showNutrientsSheet,
+              ),
+              const SizedBox(height: AppSpace.xl),
+
+              // 3. Macro bars
+              MacroBars(
+                protein: proteinConsumed.toDouble(),
+                proteinTarget: proteinTarget.toDouble(),
+                carbs: carbsConsumed.toDouble(),
+                carbsTarget: carbsTarget.toDouble(),
+                fats: fatsConsumed.toDouble(),
+                fatsTarget: fatsTarget.toDouble(),
+                onTap: _showNutrientsSheet,
+              ),
+              const SizedBox(height: AppSpace.xl),
+
+              // 4. The one primary action
+              PrimaryActionButton(
+                label: 'Log ${_nextMealName()}',
+                icon: Icons.add_rounded,
+                onPressed: _showQuickLogChoiceSheet,
+              ),
+              Center(child: PlanChip(label: _activeDietPlanLabel, onTap: _showDietPlanSheet)),
+              const SizedBox(height: AppSpace.xl),
+
+              // 5. Up next
+              const SectionTitle('Up Next'),
+              const SizedBox(height: AppSpace.md),
+              UpNextCard(
+                icon: Icons.fitness_center_rounded,
+                tint: context.auraTheme.protein,
+                title: "Today's Workout",
+                subtitle: 'Open your plan and start a session',
+                onTap: () => HomeShellScreen.switchTab(context, 1),
+              ),
+              const SizedBox(height: AppSpace.md),
               AiCoachBriefingCard(
                 calorieTarget: caloriesTarget,
                 caloriesConsumed: caloriesConsumed,
                 proteinTarget: proteinTarget,
                 proteinConsumed: proteinConsumed,
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpace.xxl),
 
-              // 3. Daily Summary Banner with Macro Indicators
-              _DailySummaryBanner(
-                caloriesConsumed: caloriesConsumed,
-                caloriesTarget: caloriesTarget,
-                proteinConsumed: proteinConsumed,
-                proteinTarget: proteinTarget,
-                carbsConsumed: carbsConsumed,
-                carbsTarget: carbsTarget,
-                fatsConsumed: fatsConsumed,
-                fatsTarget: fatsTarget,
-                dietPlanLabel: _activeDietPlanLabel,
-                onNutrientsTap: _showNutrientsSheet,
-                onDietPlanTap: _showDietPlanSheet,
-              ),
-              const SizedBox(height: 22),
-
-              // 3. Meal Timeline Section Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'MEAL TIMELINE',
-                    style: GoogleFonts.inter(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF5A6E5D),
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                  InkWell(
-                    onTap: _showManualLogSheet,
-                    borderRadius: BorderRadius.circular(12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEAF5EE),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFB5DBC3)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.add_rounded, size: 14, color: Color(0xFF235A42)),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Manual Log',
-                            style: GoogleFonts.inter(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: const Color(0xFF235A42),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+              // 6. Today's meals
+              SectionTitle(
+                "Today's Meals",
+                trailing: TextButton.icon(
+                  onPressed: _showManualLogSheet,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Manual Log'),
+                  style: TextButton.styleFrom(foregroundColor: context.auraTheme.primary),
+                ),
               ),
               const SizedBox(height: 14),
 
@@ -1738,20 +1643,20 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
               const SizedBox(height: 4),
 
-              // 5. Quick Log Card
-              _QuickLogCard(
-                onTap: _showQuickLogChoiceSheet,
-              ),
+              if (logs.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+                  child: Text('Nothing logged yet today.',
+                      style: AppType.caption.copyWith(color: context.auraTheme.textSecondary)),
+                ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 120),
             ],
           ),
         ),
       ),
     );
   }
-
-
 
   // (macro rings extracted to _MacroRingsSection below)
 
@@ -1777,7 +1682,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
         return _SmartScannerSection(
           key: const ValueKey('idle'),
           quota: _quota,
-          onCamera:  () => _pickAndAnalyze(ImageSource.camera),
+          onCamera: () => _pickAndAnalyze(ImageSource.camera),
           onGallery: () => _pickAndAnalyze(ImageSource.gallery),
           onBarcode: _scanBarcode,
         );
@@ -1814,21 +1719,20 @@ class _MealsDashboardState extends State<MealsDashboard> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1E3A2B),
+        backgroundColor: context.auraTheme.textPrimary,
         duration: const Duration(seconds: 5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         content: Row(
           children: [
             const SizedBox(
-              width: 16, height: 16,
-              child: CircularProgressIndicator(
-                  strokeWidth: 2, color: Color(0xFF10B981)),
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF10B981)),
             ),
             const SizedBox(width: 12),
             Text(
               'Looking up barcode...',
-              style: GoogleFonts.inter(
-                  fontSize: 12, color: Colors.white),
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.white),
             ),
           ],
         ),
@@ -1848,7 +1752,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
     } on BarcodeNetworkException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
-      if (e.message.toLowerCase().contains('limit') || e.message.toLowerCase().contains('upgrade') || e.message.toLowerCase().contains('quota')) {
+      if (e.message.toLowerCase().contains('limit') ||
+          e.message.toLowerCase().contains('upgrade') ||
+          e.message.toLowerCase().contains('quota')) {
         _fetchQuota();
         AnalyticsService.instance.scanLimitHit(source: 'barcode');
         PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
@@ -1860,7 +1766,10 @@ class _MealsDashboardState extends State<MealsDashboard> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
       final errStr = e.toString().toLowerCase();
-      if (errStr.contains('limit') || errStr.contains('upgrade') || errStr.contains('quota') || errStr.contains('402')) {
+      if (errStr.contains('limit') ||
+          errStr.contains('upgrade') ||
+          errStr.contains('quota') ||
+          errStr.contains('402')) {
         _fetchQuota();
         AnalyticsService.instance.scanLimitHit(source: 'barcode');
         PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
@@ -1934,9 +1843,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
   int _calculateStreak(List<MealEntry> mealLogs) {
     if (mealLogs.isEmpty) return 1;
-    final dates = mealLogs
-        .map((l) => DateTime(l.createdAt.year, l.createdAt.month, l.createdAt.day))
-        .toSet();
+    final dates = mealLogs.map((l) => DateTime(l.createdAt.year, l.createdAt.month, l.createdAt.day)).toSet();
     final today = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
     final yesterday = today.subtract(const Duration(days: 1));
 
@@ -1992,13 +1899,6 @@ class _DashboardHeader extends StatelessWidget {
                               color: AppColors.primary,
                               width: 1.5,
                             ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.5),
-                                blurRadius: 10,
-                                spreadRadius: 1,
-                              ),
-                            ],
                           ),
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(10.5),
@@ -2013,7 +1913,7 @@ class _DashboardHeader extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           'Aura',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
                             color: context.auraTheme.textPrimary,
@@ -2052,8 +1952,7 @@ class _ProcessingStateWidget extends StatefulWidget {
   State<_ProcessingStateWidget> createState() => _ProcessingStateWidgetState();
 }
 
-class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
-    with TickerProviderStateMixin {
+class _ProcessingStateWidgetState extends State<_ProcessingStateWidget> with TickerProviderStateMixin {
   late final AnimationController _laserController;
   late final AnimationController _shimmerController;
   late final AnimationController _pulseController;
@@ -2274,7 +2173,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
                           const SizedBox(width: 6),
                           Text(
                             'AI SCANNER',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.8,
@@ -2296,7 +2195,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25 * _pulseAnim.value + 0.1),
+                            color: context.auraTheme.card.withValues(alpha: 0.25 * _pulseAnim.value + 0.1),
                             width: 1.5,
                           ),
                         ),
@@ -2306,7 +2205,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
                             height: 6,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.5 * _pulseAnim.value),
+                              color: context.auraTheme.card.withValues(alpha: 0.5 * _pulseAnim.value),
                             ),
                           ),
                         ),
@@ -2381,7 +2280,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
                             children: [
                               Text(
                                 currentStep['title'] as String,
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                   color: theme.textPrimary,
@@ -2670,8 +2569,7 @@ class _ScannerReticlePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ScannerReticlePainter oldDelegate) =>
-      oldDelegate.color != color;
+  bool shouldRepaint(covariant _ScannerReticlePainter oldDelegate) => oldDelegate.color != color;
 }
 
 // ——— Result Card Widget (Fully Interactive & Editable) —————————
@@ -2735,10 +2633,10 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
   }
 
   String get _foodName => _editedFoodName ?? widget.llamaResult.mealAnalysis.detectedFood;
-  int get _calories    => _editedCalories ?? widget.llamaResult.mealAnalysis.calories;
-  int get _protein     => _editedProtein  ?? widget.llamaResult.mealAnalysis.protein;
-  int get _carbs       => _editedCarbs    ?? widget.llamaResult.mealAnalysis.carbs;
-  int get _fats        => _editedFats     ?? widget.llamaResult.mealAnalysis.fats;
+  int get _calories => _editedCalories ?? widget.llamaResult.mealAnalysis.calories;
+  int get _protein => _editedProtein ?? widget.llamaResult.mealAnalysis.protein;
+  int get _carbs => _editedCarbs ?? widget.llamaResult.mealAnalysis.carbs;
+  int get _fats => _editedFats ?? widget.llamaResult.mealAnalysis.fats;
 
   String _getCategoryBadgeText() {
     if (_selectedCategory != null) {
@@ -2787,7 +2685,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 children: [
                   Text(
                     'Select Meal Category',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.sora(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: theme.textPrimary,
@@ -2819,9 +2717,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? theme.primary.withValues(alpha: 0.12)
-                            : theme.surface,
+                        color: isSelected ? theme.primary.withValues(alpha: 0.12) : theme.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected ? theme.primary : theme.border,
@@ -2835,7 +2731,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                           const SizedBox(width: 8),
                           Text(
                             label,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 14,
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                               color: isSelected ? theme.primary : theme.textPrimary,
@@ -2881,7 +2777,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Edit Meal Name',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.sora(
             fontWeight: FontWeight.bold,
             color: theme.textPrimary,
           ),
@@ -2902,20 +2798,22 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
             onPressed: () => Navigator.pop(ctx),
             child: Text('Cancel', style: GoogleFonts.inter(color: theme.textSecondary)),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () {
-              final text = controller.text.trim();
-              if (text.isNotEmpty) {
-                setState(() => _editedFoodName = text);
-              }
-              Navigator.pop(ctx);
-            },
-            child: Text('Save', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-          ),
+          PressScale(
+              scale: 0.97,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.primary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  final text = controller.text.trim();
+                  if (text.isNotEmpty) {
+                    setState(() => _editedFoodName = text);
+                  }
+                  Navigator.pop(ctx);
+                },
+                child: Text('Save', style: GoogleFonts.sora(fontWeight: FontWeight.bold, color: Colors.white)),
+              )),
         ],
       ),
     );
@@ -2932,7 +2830,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Edit $macroName',
-          style: GoogleFonts.outfit(
+          style: GoogleFonts.sora(
             fontWeight: FontWeight.bold,
             color: theme.textPrimary,
           ),
@@ -2952,20 +2850,22 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
             onPressed: () => Navigator.pop(ctx),
             child: Text('Cancel', style: GoogleFonts.inter(color: theme.textSecondary)),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            onPressed: () {
-              final val = int.tryParse(controller.text.trim());
-              if (val != null && val >= 0) {
-                setState(() => onSaved(val));
-              }
-              Navigator.pop(ctx);
-            },
-            child: Text('Save', style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white)),
-          ),
+          PressScale(
+              scale: 0.97,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: theme.primary,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  final val = int.tryParse(controller.text.trim());
+                  if (val != null && val >= 0) {
+                    setState(() => onSaved(val));
+                  }
+                  Navigator.pop(ctx);
+                },
+                child: Text('Save', style: GoogleFonts.sora(fontWeight: FontWeight.bold, color: Colors.white)),
+              )),
         ],
       ),
     );
@@ -2973,10 +2873,10 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
 
   void _showFullEditSheet(BuildContext context) {
     final nameCtrl = TextEditingController(text: _foodName);
-    final calCtrl  = TextEditingController(text: _calories.toString());
+    final calCtrl = TextEditingController(text: _calories.toString());
     final protCtrl = TextEditingController(text: _protein.toString());
     final carbCtrl = TextEditingController(text: _carbs.toString());
-    final fatCtrl  = TextEditingController(text: _fats.toString());
+    final fatCtrl = TextEditingController(text: _fats.toString());
     final theme = context.auraTheme;
 
     showModalBottomSheet(
@@ -3011,7 +2911,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 children: [
                   Text(
                     'Customize Meal & Macros',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.sora(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: theme.textPrimary,
@@ -3104,33 +3004,35 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                     label: Text('Discard Scan', style: GoogleFonts.inter(color: AppColors.error, fontSize: 13)),
                   ),
                   const Spacer(),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.primary,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: () {
-                      final n = nameCtrl.text.trim();
-                      final c = int.tryParse(calCtrl.text.trim());
-                      final p = int.tryParse(protCtrl.text.trim());
-                      final cb = int.tryParse(carbCtrl.text.trim());
-                      final f = int.tryParse(fatCtrl.text.trim());
+                  PressScale(
+                      scale: 0.97,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        onPressed: () {
+                          final n = nameCtrl.text.trim();
+                          final c = int.tryParse(calCtrl.text.trim());
+                          final p = int.tryParse(protCtrl.text.trim());
+                          final cb = int.tryParse(carbCtrl.text.trim());
+                          final f = int.tryParse(fatCtrl.text.trim());
 
-                      setState(() {
-                        if (n.isNotEmpty) _editedFoodName = n;
-                        if (c != null && c >= 0) _editedCalories = c;
-                        if (p != null && p >= 0) _editedProtein = p;
-                        if (cb != null && cb >= 0) _editedCarbs = cb;
-                        if (f != null && f >= 0) _editedFats = f;
-                      });
-                      Navigator.pop(ctx);
-                    },
-                    child: Text(
-                      'Save Changes',
-                      style: GoogleFonts.outfit(fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
+                          setState(() {
+                            if (n.isNotEmpty) _editedFoodName = n;
+                            if (c != null && c >= 0) _editedCalories = c;
+                            if (p != null && p >= 0) _editedProtein = p;
+                            if (cb != null && cb >= 0) _editedCarbs = cb;
+                            if (f != null && f >= 0) _editedFats = f;
+                          });
+                          Navigator.pop(ctx);
+                        },
+                        child: Text(
+                          'Save Changes',
+                          style: GoogleFonts.sora(fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                      )),
                 ],
               ),
             ],
@@ -3146,9 +3048,9 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
     final rec = widget.llamaResult.llamaRecommendation;
 
     final scaledCalories = (_calories * _servingMultiplier).round();
-    final scaledProtein  = (_protein * _servingMultiplier).round();
-    final scaledCarbs    = (_carbs * _servingMultiplier).round();
-    final scaledFats     = (_fats * _servingMultiplier).round();
+    final scaledProtein = (_protein * _servingMultiplier).round();
+    final scaledCarbs = (_carbs * _servingMultiplier).round();
+    final scaledFats = (_fats * _servingMultiplier).round();
 
     final healthScore = _calculateHealthScore(scaledCalories, scaledProtein, scaledCarbs, scaledFats);
     final categoryText = _getCategoryBadgeText();
@@ -3225,7 +3127,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                           const SizedBox(width: 4),
                           Text(
                             'Locally Verified',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: theme.textPrimary,
@@ -3303,7 +3205,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                               children: [
                                 Text(
                                   categoryText,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.sora(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 1.2,
@@ -3333,9 +3235,8 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               InkWell(
-                                onTap: _servingMultiplier > 0.5
-                                    ? () => setState(() => _servingMultiplier -= 0.5)
-                                    : null,
+                                onTap:
+                                    _servingMultiplier > 0.5 ? () => setState(() => _servingMultiplier -= 0.5) : null,
                                 borderRadius: BorderRadius.circular(14),
                                 child: Padding(
                                   padding: const EdgeInsets.all(4),
@@ -3346,7 +3247,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                                 padding: const EdgeInsets.symmetric(horizontal: 8),
                                 child: Text(
                                   '${_servingMultiplier % 1 == 0 ? _servingMultiplier.toInt() : _servingMultiplier}x',
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.sora(
                                     fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: theme.textPrimary,
@@ -3380,7 +3281,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                               Expanded(
                                 child: Text(
                                   _foodName,
-                                  style: GoogleFonts.outfit(
+                                  style: GoogleFonts.sora(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
                                     color: theme.textPrimary,
@@ -3492,7 +3393,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                               const SizedBox(width: 6),
                               Text(
                                 'Health Score',
-                                style: GoogleFonts.outfit(
+                                style: GoogleFonts.sora(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
                                   color: theme.textPrimary,
@@ -3502,7 +3403,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                           ),
                           Text(
                             '$healthScore / 100',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: healthScore >= 70
@@ -3556,16 +3457,14 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         Row(
                           children: [
                             Icon(
-                              rec.triggerWarning
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.auto_awesome,
+                              rec.triggerWarning ? Icons.warning_amber_rounded : Icons.auto_awesome,
                               color: rec.triggerWarning ? AppColors.warning : theme.primary,
                               size: 16,
                             ),
                             const SizedBox(width: 6),
                             Text(
                               'Your AI Coach',
-                              style: GoogleFonts.outfit(
+                              style: GoogleFonts.sora(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: rec.triggerWarning ? AppColors.warning : theme.primary,
@@ -3667,8 +3566,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             ),
                             llamaRecommendation: widget.llamaResult.llamaRecommendation,
                           );
-                          final cat = _selectedCategory ??
-                              MealCategoryHelper.detectCategory(_foodName, DateTime.now());
+                          final cat = _selectedCategory ?? MealCategoryHelper.detectCategory(_foodName, DateTime.now());
                           if (widget.onLogWithResult != null) {
                             widget.onLogWithResult!(updatedResponse, cat);
                           } else {
@@ -3759,7 +3657,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                     const SizedBox(height: 2),
                     Text(
                       value,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                         color: theme.textPrimary,
@@ -3912,7 +3810,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                     children: [
                       Text(
                         'Scan Barcode',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: theme.textPrimary,
@@ -3970,7 +3868,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                   const SizedBox(height: 14),
                                   Text(
                                     'Camera Access Needed',
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.sora(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       color: theme.textPrimary,
@@ -3983,16 +3881,18 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                     style: GoogleFonts.inter(fontSize: 12, color: theme.textSecondary),
                                   ),
                                   const SizedBox(height: 16),
-                                  ElevatedButton.icon(
-                                    onPressed: openAppSettings,
-                                    icon: const Icon(Icons.settings, size: 18),
-                                    label: const Text('Open App Settings'),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: theme.primary,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    ),
-                                  ),
+                                  PressScale(
+                                      scale: 0.97,
+                                      child: ElevatedButton.icon(
+                                        onPressed: openAppSettings,
+                                        icon: const Icon(Icons.settings, size: 18),
+                                        label: const Text('Open App Settings'),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: theme.primary,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        ),
+                                      )),
                                 ],
                               ),
                             ),
@@ -4020,7 +3920,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                           const SizedBox(height: 14),
                                           Text(
                                             isPerm ? 'Camera Access Needed' : 'Camera Ready',
-                                            style: GoogleFonts.outfit(
+                                            style: GoogleFonts.sora(
                                               fontSize: 16,
                                               fontWeight: FontWeight.bold,
                                               color: theme.textPrimary,
@@ -4035,22 +3935,25 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                             style: GoogleFonts.inter(fontSize: 12, color: theme.textSecondary),
                                           ),
                                           const SizedBox(height: 16),
-                                          ElevatedButton.icon(
-                                            onPressed: () async {
-                                              if (isPerm) {
-                                                await openAppSettings();
-                                              } else {
-                                                await _controller.start();
-                                              }
-                                            },
-                                            icon: Icon(isPerm ? Icons.settings : Icons.refresh_rounded, size: 18),
-                                            label: Text(isPerm ? 'Open App Settings' : 'Restart Camera'),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: theme.primary,
-                                              foregroundColor: Colors.white,
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                            ),
-                                          ),
+                                          PressScale(
+                                              scale: 0.97,
+                                              child: ElevatedButton.icon(
+                                                onPressed: () async {
+                                                  if (isPerm) {
+                                                    await openAppSettings();
+                                                  } else {
+                                                    await _controller.start();
+                                                  }
+                                                },
+                                                icon: Icon(isPerm ? Icons.settings : Icons.refresh_rounded, size: 18),
+                                                label: Text(isPerm ? 'Open App Settings' : 'Restart Camera'),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: theme.primary,
+                                                  foregroundColor: Colors.white,
+                                                  shape:
+                                                      RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                                ),
+                                              )),
                                         ],
                                       ),
                                     ),
@@ -4118,7 +4021,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                     const SizedBox(width: 6),
                                     Text(
                                       'BARCODE SCANNER',
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.sora(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.8,
@@ -4297,7 +4200,7 @@ class _MacroRingsSection extends StatelessWidget {
                     children: [
                       Text(
                         'Daily Performance',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                           color: theme.textPrimary,
@@ -4344,7 +4247,7 @@ class _MacroRingsSection extends StatelessWidget {
               // â”€â”€ 1. DOMINANT PRIMARY CALORIE LINEAR BAR â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
               Text(
                 '${caloriesConsumed.round()}',
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.sora(
                   fontSize: 40,
                   fontWeight: FontWeight.bold,
                   color: theme.textPrimary,
@@ -4439,36 +4342,36 @@ class _MacroRingsSection extends StatelessWidget {
                             ),
                             child: const Icon(Icons.bar_chart_rounded, size: 16, color: Colors.white),
                           ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'View progress',
-                                style: GoogleFonts.outfit(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.textPrimary,
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'View progress',
+                                  style: GoogleFonts.sora(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: theme.textPrimary,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '7-day trend, averages & goal history',
-                                style: GoogleFonts.inter(
-                                  fontSize: 12,
-                                  color: theme.textSecondary,
+                                const SizedBox(height: 2),
+                                Text(
+                                  '7-day trend, averages & goal history',
+                                  style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    color: theme.textSecondary,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
-                      ],
+                          const Icon(Icons.chevron_right_rounded, size: 20, color: AppColors.textMuted),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
               ),
             ],
           ),
@@ -4510,7 +4413,7 @@ class _MacroChip extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.sora(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   color: color,
@@ -4610,7 +4513,7 @@ class _SmartScannerSection extends StatelessWidget {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: context.auraTheme.card.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 18),
@@ -4618,7 +4521,7 @@ class _SmartScannerSection extends StatelessWidget {
                         const Spacer(),
                         Text(
                           'Snap meal',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -4652,7 +4555,7 @@ class _SmartScannerSection extends StatelessWidget {
                     decoration: BoxDecoration(
                       gradient: theme.uploadScreenshotGradient,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                      border: Border.all(color: context.auraTheme.card.withValues(alpha: 0.15)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -4661,7 +4564,7 @@ class _SmartScannerSection extends StatelessWidget {
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
+                            color: context.auraTheme.card.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 18),
@@ -4669,7 +4572,7 @@ class _SmartScannerSection extends StatelessWidget {
                         const Spacer(),
                         Text(
                           'Upload screenshot',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -4705,7 +4608,7 @@ class _SmartScannerSection extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: theme.scanBarcodeGradient,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+                border: Border.all(color: context.auraTheme.card.withValues(alpha: 0.15)),
               ),
               child: Row(
                 children: [
@@ -4713,7 +4616,7 @@ class _SmartScannerSection extends StatelessWidget {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.18),
+                      color: context.auraTheme.card.withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Icon(Icons.qr_code_scanner_rounded, color: Colors.white, size: 19),
@@ -4725,7 +4628,7 @@ class _SmartScannerSection extends StatelessWidget {
                       children: [
                         Text(
                           'Scan barcode',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: Colors.white,
@@ -4809,7 +4712,7 @@ class _FeedSection extends StatelessWidget {
                     child: Text(
                       "Daily Food Diary",
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: theme.textPrimary,
@@ -4839,7 +4742,6 @@ class _FeedSection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 14),
-
         if (logs.isEmpty)
           Container(
             width: double.infinity,
@@ -4866,7 +4768,7 @@ class _FeedSection extends StatelessWidget {
                 const SizedBox(height: 12),
                 Text(
                   'No meals logged yet today',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: theme.textPrimary,
@@ -4963,7 +4865,7 @@ class _MealCategorySlotCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       categoryTitle,
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: theme.textPrimary,
@@ -4973,7 +4875,7 @@ class _MealCategorySlotCard extends StatelessWidget {
                 ),
                 Text(
                   '$totalCalories kcal',
-                  style: GoogleFonts.outfit(
+                  style: GoogleFonts.sora(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                     color: totalCalories > 0 ? theme.primary : theme.textMuted,
@@ -4998,7 +4900,7 @@ class _MealCategorySlotCard extends StatelessWidget {
                         children: [
                           Text(
                             meal.foodName,
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
                               color: theme.textPrimary,
@@ -5061,7 +4963,7 @@ class _MealCategorySlotCard extends StatelessWidget {
                   const SizedBox(width: 4),
                   Text(
                     'ADD FOOD',
-                    style: GoogleFonts.outfit(
+                    style: GoogleFonts.sora(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.0,
@@ -5096,9 +4998,9 @@ class _MealLogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mealTime  = DateFormat('h:mm a').format(meal.createdAt.toLocal());
+    final mealTime = DateFormat('h:mm a').format(meal.createdAt.toLocal());
     final hasSevere = meal.warnings.any((w) => w.isSevere);
-    final hasWarn   = meal.warnings.isNotEmpty;
+    final hasWarn = meal.warnings.isNotEmpty;
     Color borderColor = DashboardThemeColors.trackBg;
     if (hasSevere) {
       borderColor = DashboardThemeColors.accentRed;
@@ -5151,26 +5053,18 @@ class _MealLogCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   margin: const EdgeInsets.only(bottom: 14),
                   decoration: BoxDecoration(
-                    color: (hasSevere
-                            ? DashboardThemeColors.accentRed
-                            : DashboardThemeColors.accentAmber)
+                    color: (hasSevere ? DashboardThemeColors.accentRed : DashboardThemeColors.accentAmber)
                         .withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: (hasSevere
-                              ? DashboardThemeColors.accentRed
-                              : DashboardThemeColors.accentAmber)
+                      color: (hasSevere ? DashboardThemeColors.accentRed : DashboardThemeColors.accentAmber)
                           .withValues(alpha: 0.25),
                     ),
                   ),
                   child: Row(children: [
                     Icon(
-                      hasSevere
-                          ? Icons.warning_amber_rounded
-                          : Icons.info_outline_rounded,
-                      color: hasSevere
-                          ? DashboardThemeColors.accentRed
-                          : DashboardThemeColors.accentAmber,
+                      hasSevere ? Icons.warning_amber_rounded : Icons.info_outline_rounded,
+                      color: hasSevere ? DashboardThemeColors.accentRed : DashboardThemeColors.accentAmber,
                       size: 16,
                     ),
                     const SizedBox(width: 8),
@@ -5178,9 +5072,7 @@ class _MealLogCard extends StatelessWidget {
                       child: Text(
                         meal.warnings.map((w) => w.warningText).join(', '),
                         style: GoogleFonts.inter(
-                          color: hasSevere
-                              ? const Color(0xFFFCA5A5)
-                              : const Color(0xFFFCD34D),
+                          color: hasSevere ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D),
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
@@ -5198,14 +5090,10 @@ class _MealLogCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
-                      meal.source == 'image'
-                          ? Icons.camera_alt_outlined
-                          : Icons.restaurant_outlined,
+                      meal.source == 'image' ? Icons.camera_alt_outlined : Icons.restaurant_outlined,
                       color: meal.isHighlyNutritious
                           ? DashboardThemeColors.accentEmerald
-                          : (hasSevere
-                              ? DashboardThemeColors.accentRed
-                              : DashboardThemeColors.accentLime),
+                          : (hasSevere ? DashboardThemeColors.accentRed : DashboardThemeColors.accentLime),
                       size: 20,
                     ),
                   ),
@@ -5217,7 +5105,7 @@ class _MealLogCard extends StatelessWidget {
                         Row(children: [
                           Text(
                             meal.restaurantName.toUpperCase(),
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                               color: DashboardThemeColors.accentEmerald,
@@ -5227,11 +5115,9 @@ class _MealLogCard extends StatelessWidget {
                           if (meal.isHighlyNutritious) ...[
                             const SizedBox(width: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: DashboardThemeColors.accentEmerald
-                                    .withValues(alpha: 0.15),
+                                color: DashboardThemeColors.accentEmerald.withValues(alpha: 0.15),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -5248,7 +5134,7 @@ class _MealLogCard extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           meal.foodName,
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 15,
                             fontWeight: FontWeight.bold,
                             color: DashboardThemeColors.textPrimary,
@@ -5270,8 +5156,7 @@ class _MealLogCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: DashboardThemeColors.background,
                           borderRadius: BorderRadius.circular(10),
@@ -5280,7 +5165,7 @@ class _MealLogCard extends StatelessWidget {
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Text(
                             '${meal.calories.round()}',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                               color: DashboardThemeColors.textPrimary,
@@ -5300,9 +5185,7 @@ class _MealLogCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.edit_outlined,
-                              size: 11,
-                              color: DashboardThemeColors.textMuted),
+                          const Icon(Icons.edit_outlined, size: 11, color: DashboardThemeColors.textMuted),
                           const SizedBox(width: 3),
                           Text(
                             'Edit',
@@ -5322,8 +5205,8 @@ class _MealLogCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _macroLabel('Protein', '${meal.protein.round()}g', DashboardThemeColors.accentEmerald),
-                  _macroLabel('Carbs',   '${meal.carbs.round()}g',   DashboardThemeColors.accentBlue),
-                  _macroLabel('Fats',    '${meal.fat.round()}g',     DashboardThemeColors.accentRed),
+                  _macroLabel('Carbs', '${meal.carbs.round()}g', DashboardThemeColors.accentBlue),
+                  _macroLabel('Fats', '${meal.fat.round()}g', DashboardThemeColors.accentRed),
                 ],
               ),
             ],
@@ -5351,7 +5234,7 @@ class _MealLogCard extends StatelessWidget {
       ),
       Text(
         value,
-        style: GoogleFonts.outfit(
+        style: GoogleFonts.sora(
           fontSize: 12,
           fontWeight: FontWeight.bold,
           color: DashboardThemeColors.textPrimary,
@@ -5467,7 +5350,6 @@ class ManualMealService {
   }
 }
 
-
 // â”€â”€ Manual Log Bottom Sheet Widget â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _ManualLogSheet extends StatefulWidget {
@@ -5488,16 +5370,16 @@ class _ManualLogSheet extends StatefulWidget {
 }
 
 class _ManualLogSheetState extends State<_ManualLogSheet> {
-  final _formKey      = GlobalKey<FormState>();
+  final _formKey = GlobalKey<FormState>();
   final _mealNameCtrl = TextEditingController();
   final _caloriesCtrl = TextEditingController();
-  final _proteinCtrl  = TextEditingController();
-  final _carbsCtrl    = TextEditingController();
-  final _fatsCtrl     = TextEditingController();
+  final _proteinCtrl = TextEditingController();
+  final _carbsCtrl = TextEditingController();
+  final _fatsCtrl = TextEditingController();
   String _selectedCategory = 'Breakfast';
-  bool _isSaving      = false;
+  bool _isSaving = false;
   bool _isCalculating = false;
-  bool get _isEdit    => widget.initialEntry != null;
+  bool get _isEdit => widget.initialEntry != null;
 
   @override
   void initState() {
@@ -5506,9 +5388,9 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
     if (e != null) {
       _mealNameCtrl.text = e.foodName;
       _caloriesCtrl.text = e.calories.round().toString();
-      _proteinCtrl.text  = e.protein.round().toString();
-      _carbsCtrl.text    = e.carbs.round().toString();
-      _fatsCtrl.text     = e.fat.round().toString();
+      _proteinCtrl.text = e.protein.round().toString();
+      _carbsCtrl.text = e.carbs.round().toString();
+      _fatsCtrl.text = e.fat.round().toString();
       _selectedCategory = e.mealCategory ?? MealCategoryHelper.detectCategory(e.foodName, e.createdAt);
     } else {
       _selectedCategory = MealCategoryHelper.detectCategory('', DateTime.now());
@@ -5543,10 +5425,10 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
       String fmt(dynamic v) => ((v as num?) ?? 0).round().toString();
       setState(() {
         _caloriesCtrl.text = fmt(data['calories']);
-        _proteinCtrl.text  = fmt(data['protein']);
-        _carbsCtrl.text    = fmt(data['carbs']);
-        _fatsCtrl.text     = fmt(data['fats']);
-        _isCalculating     = false;
+        _proteinCtrl.text = fmt(data['protein']);
+        _carbsCtrl.text = fmt(data['carbs']);
+        _fatsCtrl.text = fmt(data['fats']);
+        _isCalculating = false;
       });
       _formKey.currentState?.validate();
     } catch (e) {
@@ -5569,10 +5451,10 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
     setState(() => _isSaving = true);
 
     final calories = double.parse(_caloriesCtrl.text.trim());
-    final protein  = double.parse(_proteinCtrl.text.trim());
-    final carbs    = double.parse(_carbsCtrl.text.trim());
-    final fats     = double.parse(_fatsCtrl.text.trim());
-    final name     = _mealNameCtrl.text.trim();
+    final protein = double.parse(_proteinCtrl.text.trim());
+    final carbs = double.parse(_carbsCtrl.text.trim());
+    final fats = double.parse(_fatsCtrl.text.trim());
+    final name = _mealNameCtrl.text.trim();
 
     if (_isEdit) {
       final orig = widget.initialEntry!;
@@ -5584,27 +5466,27 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
             orig.id,
             mealName: name.isEmpty ? orig.foodName : name,
             calories: calories,
-            protein:  protein,
-            carbs:    carbs,
-            fats:     fats,
+            protein: protein,
+            carbs: carbs,
+            fats: fats,
           );
         }
 
         final updatedEntry = MealEntry(
-          id:                  orig.id,
-          foodName:            name.isEmpty ? orig.foodName : name,
-          restaurantName:      orig.restaurantName,
-          protein:             protein,
-          carbs:               carbs,
-          fat:                 fats,
-          calories:            calories,
-          warnings:            orig.warnings,
-          isHighlyNutritious:  protein > 25 && calories < 400,
-          createdAt:           orig.createdAt,
-          source:              orig.source,
-          imagePath:           orig.imagePath,
+          id: orig.id,
+          foodName: name.isEmpty ? orig.foodName : name,
+          restaurantName: orig.restaurantName,
+          protein: protein,
+          carbs: carbs,
+          fat: fats,
+          calories: calories,
+          warnings: orig.warnings,
+          isHighlyNutritious: protein > 25 && calories < 400,
+          createdAt: orig.createdAt,
+          source: orig.source,
+          imagePath: orig.imagePath,
           ingredientsBreakdown: orig.ingredientsBreakdown,
-          mealCategory:        _selectedCategory,
+          mealCategory: _selectedCategory,
         );
 
         try {
@@ -5628,24 +5510,24 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
         await widget.service.postManualLog(
           mealName: name,
           calories: calories,
-          protein:  protein,
-          carbs:    carbs,
-          fats:     fats,
+          protein: protein,
+          carbs: carbs,
+          fats: fats,
         );
 
         final entry = MealEntry(
-          id:                  DateTime.now().millisecondsSinceEpoch.toString(),
-          foodName:            name.isEmpty ? 'Manual Entry' : name,
-          restaurantName:      'Manual Log',
-          protein:             protein,
-          carbs:               carbs,
-          fat:                 fats,
-          calories:            calories,
-          warnings:            const [],
-          isHighlyNutritious:  protein > 25 && calories < 400,
-          createdAt:           DateTime.now(),
-          source:              'manual',
-          mealCategory:        _selectedCategory,
+          id: DateTime.now().millisecondsSinceEpoch.toString(),
+          foodName: name.isEmpty ? 'Manual Entry' : name,
+          restaurantName: 'Manual Log',
+          protein: protein,
+          carbs: carbs,
+          fat: fats,
+          calories: calories,
+          warnings: const [],
+          isHighlyNutritious: protein > 25 && calories < 400,
+          createdAt: DateTime.now(),
+          source: 'manual',
+          mealCategory: _selectedCategory,
           ingredientsBreakdown: const [],
         );
 
@@ -5726,7 +5608,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                     children: [
                       Text(
                         _isEdit ? 'Edit Meal' : 'Manual Macro Log',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 19,
                           fontWeight: FontWeight.bold,
                           color: theme.textPrimary,
@@ -5773,32 +5655,34 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
             // ── AI Calculate button (fills macros from the meal text) ──
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: (_isCalculating || _isSaving) ? null : _calculateWithAi,
-                icon: _isCalculating
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: theme.primary),
-                      )
-                    : Icon(Icons.auto_awesome_rounded, size: 18, color: theme.primary),
-                label: Text(
-                  _isCalculating ? 'Calculating...' : 'Calculate with AI',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: theme.primary,
-                  ),
-                ),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  side: BorderSide(color: theme.primary.withValues(alpha: 0.5)),
-                  backgroundColor: theme.primary.withValues(alpha: 0.06),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: OutlinedButton.icon(
+                    onPressed: (_isCalculating || _isSaving) ? null : _calculateWithAi,
+                    icon: _isCalculating
+                        ? SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: theme.primary),
+                          )
+                        : Icon(Icons.auto_awesome_rounded, size: 18, color: theme.primary),
+                    label: Text(
+                      _isCalculating ? 'Calculating...' : 'Calculate with AI',
+                      style: GoogleFonts.sora(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: theme.primary,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: BorderSide(color: theme.primary.withValues(alpha: 0.5)),
+                      backgroundColor: theme.primary.withValues(alpha: 0.06),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  )),
             ),
             const SizedBox(height: 4),
             Text(
@@ -5929,37 +5813,39 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
             // ── Save button ───────────────────────────────────────
             SizedBox(
               width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _isSaving ? null : _handleSave,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Icon(_isEdit ? Icons.check_circle_rounded : Icons.add_rounded, size: 20),
-                label: Text(
-                  _isSaving ? 'Saving...' : (_isEdit ? 'Save Changes' : 'Save Log'),
-                  style: GoogleFonts.outfit(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primary,
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: theme.primary.withValues(alpha: 0.5),
-                  disabledForegroundColor: Colors.white70,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSaving ? null : _handleSave,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(_isEdit ? Icons.check_circle_rounded : Icons.add_rounded, size: 20),
+                    label: Text(
+                      _isSaving ? 'Saving...' : (_isEdit ? 'Save Changes' : 'Save Log'),
+                      style: GoogleFonts.sora(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: theme.primary.withValues(alpha: 0.5),
+                      disabledForegroundColor: Colors.white70,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  )),
             ),
           ],
         ),
@@ -6005,11 +5891,9 @@ class _MacroField extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
-      keyboardType: isOptional
-          ? TextInputType.text
-          : const TextInputType.numberWithOptions(decimal: true),
+      keyboardType: isOptional ? TextInputType.text : const TextInputType.numberWithOptions(decimal: true),
       validator: isOptional ? null : validator,
-      style: GoogleFonts.outfit(
+      style: GoogleFonts.sora(
         fontSize: 15,
         fontWeight: FontWeight.w600,
         color: theme.textPrimary,
@@ -6028,7 +5912,7 @@ class _MacroField extends StatelessWidget {
           fontWeight: FontWeight.w500,
           color: theme.textSecondary,
         ),
-        hintStyle: GoogleFonts.outfit(
+        hintStyle: GoogleFonts.sora(
           fontSize: 13,
           color: theme.textMuted.withValues(alpha: 0.6),
         ),
@@ -6096,7 +5980,8 @@ class CustomCircularProgressPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
 
     canvas.drawCircle(
-      center, radius,
+      center,
+      radius,
       Paint()
         ..color = trackColor
         ..style = PaintingStyle.stroke
@@ -6118,8 +6003,7 @@ class CustomCircularProgressPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomCircularProgressPainter old) =>
-      old.progress != progress || old.color != color ||
-      old.trackColor != trackColor || old.strokeWidth != strokeWidth;
+      old.progress != progress || old.color != color || old.trackColor != trackColor || old.strokeWidth != strokeWidth;
 }
 
 class _BarcodeNamePromptSheet extends StatefulWidget {
@@ -6231,7 +6115,7 @@ class _BarcodeNamePromptSheetState extends State<_BarcodeNamePromptSheet> {
                     children: [
                       Text(
                         'Product Not Found',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: theme.textPrimary,
@@ -6282,25 +6166,27 @@ class _BarcodeNamePromptSheetState extends State<_BarcodeNamePromptSheet> {
             SizedBox(
               width: double.infinity,
               height: 50,
-              child: ElevatedButton(
-                onPressed: _isEstimating ? null : _submit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primary,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0,
-                ),
-                child: _isEstimating
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : Text(
-                        'Estimate Nutrition with AI',
-                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.bold),
-                      ),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton(
+                    onPressed: _isEstimating ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
+                    ),
+                    child: _isEstimating
+                        ? const SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          )
+                        : Text(
+                            'Estimate Nutrition with AI',
+                            style: GoogleFonts.sora(fontSize: 15, fontWeight: FontWeight.bold),
+                          ),
+                  )),
             ),
           ],
         ),
@@ -6332,17 +6218,17 @@ class _TimelineDashboardHeader extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF7A8B7B),
+                color: context.auraTheme.textSecondary,
                 letterSpacing: 0.8,
               ),
             ),
             const SizedBox(height: 2),
             Text(
               'Your meals',
-              style: GoogleFonts.outfit(
+              style: GoogleFonts.sora(
                 fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C2B1E),
+                color: context.auraTheme.textPrimary,
                 letterSpacing: -0.5,
               ),
             ),
@@ -6353,12 +6239,12 @@ class _TimelineDashboardHeader extends StatelessWidget {
           child: Container(
             width: 44,
             height: 44,
-            decoration: const BoxDecoration(
-              color: Color(0xFF1E3A2B),
+            decoration: BoxDecoration(
+              color: context.auraTheme.textPrimary,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Color(0x201E3A2B),
+                  color: Color(0x20312B27),
                   blurRadius: 10,
                   offset: Offset(0, 4),
                 ),
@@ -6434,7 +6320,7 @@ class _DailySummaryBanner extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF4A6B56),
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],
@@ -6442,10 +6328,10 @@ class _DailySummaryBanner extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             '${consumed.round()}/${target.round()}g',
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               fontSize: 13,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1E3A2B),
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 5),
@@ -6454,7 +6340,7 @@ class _DailySummaryBanner extends StatelessWidget {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 4,
-              backgroundColor: const Color(0xFFD6E6DB),
+              backgroundColor: AppColors.border,
               valueColor: AlwaysStoppedAnimation<Color>(color),
             ),
           ),
@@ -6474,7 +6360,7 @@ class _DailySummaryBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFDCEEE3),
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Stack(
@@ -6488,7 +6374,7 @@ class _DailySummaryBanner extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.35),
+                  color: context.auraTheme.card.withOpacity(0.35),
                   width: 18,
                 ),
               ),
@@ -6503,7 +6389,7 @@ class _DailySummaryBanner extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.25),
+                  color: context.auraTheme.card.withOpacity(0.25),
                   width: 14,
                 ),
               ),
@@ -6527,7 +6413,7 @@ class _DailySummaryBanner extends StatelessWidget {
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: const Color(0xFF4A6B56),
+                                  color: context.auraTheme.textSecondary,
                                   letterSpacing: 1.0,
                                 ),
                               ),
@@ -6538,11 +6424,11 @@ class _DailySummaryBanner extends StatelessWidget {
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF235A42),
+                                      color: context.auraTheme.primary,
                                       borderRadius: BorderRadius.circular(12),
                                       boxShadow: const [
                                         BoxShadow(
-                                          color: Color(0x181E3A2B),
+                                          color: Color(0x18312B27),
                                           blurRadius: 6,
                                           offset: Offset(0, 2),
                                         ),
@@ -6581,10 +6467,10 @@ class _DailySummaryBanner extends StatelessWidget {
                           const SizedBox(height: 6),
                           Text(
                             caloriesConsumed > 0 ? 'Fueling your\nmomentum.' : 'A good day\nstarts here.',
-                            style: GoogleFonts.outfit(
+                            style: GoogleFonts.sora(
                               fontSize: 20,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF1E3A2B),
+                              color: context.auraTheme.textPrimary,
                               height: 1.15,
                             ),
                           ),
@@ -6599,15 +6485,15 @@ class _DailySummaryBanner extends StatelessWidget {
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF3B5745),
+                                    color: AppColors.textSecondary,
                                   ),
                                 ),
                                 if (onDietPlanTap != null) ...[
                                   const SizedBox(width: 5),
-                                  const Icon(
+                                  Icon(
                                     Icons.edit_outlined,
                                     size: 13,
-                                    color: Color(0xFF235A42),
+                                    color: context.auraTheme.primary,
                                   ),
                                 ],
                               ],
@@ -6619,12 +6505,12 @@ class _DailySummaryBanner extends StatelessWidget {
                     Container(
                       width: 62,
                       height: 62,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
+                      decoration: BoxDecoration(
+                        color: context.auraTheme.card,
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0x101E3A2B),
+                            color: Color(0x10312B27),
                             blurRadius: 8,
                             offset: Offset(0, 3),
                           ),
@@ -6633,10 +6519,10 @@ class _DailySummaryBanner extends StatelessWidget {
                       child: Center(
                         child: Text(
                           '$percent%',
-                          style: GoogleFonts.outfit(
+                          style: GoogleFonts.sora(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1E3A2B),
+                            color: context.auraTheme.textPrimary,
                           ),
                         ),
                       ),
@@ -6650,12 +6536,12 @@ class _DailySummaryBanner extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.85),
+                      color: context.auraTheme.card.withOpacity(0.85),
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.white.withOpacity(0.9), width: 1.2),
+                      border: Border.all(color: context.auraTheme.card.withOpacity(0.9), width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF1E3A2B).withOpacity(0.04),
+                          color: context.auraTheme.textPrimary.withOpacity(0.04),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -6673,7 +6559,7 @@ class _DailySummaryBanner extends StatelessWidget {
                           margin: const EdgeInsets.symmetric(horizontal: 10),
                           width: 1,
                           height: 28,
-                          color: const Color(0xFFD3E4D7),
+                          color: context.auraTheme.border,
                         ),
                         _buildMacroPill(
                           label: 'Carbs',
@@ -6685,13 +6571,13 @@ class _DailySummaryBanner extends StatelessWidget {
                           margin: const EdgeInsets.symmetric(horizontal: 10),
                           width: 1,
                           height: 28,
-                          color: const Color(0xFFD3E4D7),
+                          color: context.auraTheme.border,
                         ),
                         _buildMacroPill(
                           label: 'Fats',
                           consumed: fatsConsumed,
                           target: fatsTarget,
-                          color: const Color(0xFF059669),
+                          color: const Color(0xFFCF6132),
                         ),
                       ],
                     ),
@@ -6747,7 +6633,7 @@ class _MealTimelineTile extends StatelessWidget {
                     left: 15,
                     child: Container(
                       width: 2,
-                      color: const Color(0xFFE2EBE4),
+                      color: context.auraTheme.border,
                     ),
                   ),
                 Positioned(
@@ -6757,10 +6643,10 @@ class _MealTimelineTile extends StatelessWidget {
                     width: 14,
                     height: 14,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCEEE3),
+                      color: context.auraTheme.surface,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0xFF1E3A2B),
+                        color: context.auraTheme.textPrimary,
                         width: 2.5,
                       ),
                     ),
@@ -6781,7 +6667,7 @@ class _MealTimelineTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: context.auraTheme.card,
                       borderRadius: BorderRadius.circular(18),
                       boxShadow: const [
                         BoxShadow(
@@ -6804,19 +6690,19 @@ class _MealTimelineTile extends StatelessWidget {
                                 children: [
                                   Text(
                                     category,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.sora(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
-                                      color: const Color(0xFF1C2B1E),
+                                      color: context.auraTheme.textPrimary,
                                     ),
                                   ),
                                   const Spacer(),
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.access_time_rounded,
                                         size: 12,
-                                        color: Color(0xFF7A8B7B),
+                                        color: context.auraTheme.textSecondary,
                                       ),
                                       const SizedBox(width: 3),
                                       Text(
@@ -6824,7 +6710,7 @@ class _MealTimelineTile extends StatelessWidget {
                                         style: GoogleFonts.inter(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
-                                          color: const Color(0xFF7A8B7B),
+                                          color: context.auraTheme.textSecondary,
                                         ),
                                       ),
                                     ],
@@ -6839,7 +6725,7 @@ class _MealTimelineTile extends StatelessWidget {
                                 style: GoogleFonts.inter(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
-                                  color: const Color(0xFF6B7C6E),
+                                  color: context.auraTheme.textSecondary,
                                 ),
                               ),
                               const SizedBox(height: 6),
@@ -6859,9 +6745,9 @@ class _MealTimelineTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(
+                        Icon(
                           Icons.chevron_right_rounded,
-                          color: Color(0xFFB0C0B4),
+                          color: context.auraTheme.border,
                           size: 18,
                         ),
                       ],
@@ -6914,7 +6800,7 @@ class _MealTimelineTile extends StatelessWidget {
       width: 60,
       height: 60,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F6F2),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Center(
@@ -6939,9 +6825,9 @@ class _QuickLogCard extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: context.auraTheme.card,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFD3E4D7), width: 1.2),
+            border: Border.all(color: context.auraTheme.border, width: 1.2),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x07000000),
@@ -6956,8 +6842,8 @@ class _QuickLogCard extends StatelessWidget {
               Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF235A42),
+                decoration: BoxDecoration(
+                  color: context.auraTheme.primary,
                   shape: BoxShape.circle,
                 ),
                 child: const Center(
@@ -6975,10 +6861,10 @@ class _QuickLogCard extends StatelessWidget {
                   children: [
                     Text(
                       'Log your next meal',
-                      style: GoogleFonts.outfit(
+                      style: GoogleFonts.sora(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1E3A2B),
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -6986,15 +6872,15 @@ class _QuickLogCard extends StatelessWidget {
                       'Snap a photo or scan barcode',
                       style: GoogleFonts.inter(
                         fontSize: 11,
-                        color: const Color(0xFF6B7C6E),
+                        color: context.auraTheme.textSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF235A42),
+                color: context.auraTheme.primary,
                 size: 20,
               ),
             ],
@@ -7038,11 +6924,11 @@ class _NutrientsBottomSheet extends StatelessWidget {
           children: [
             Text(
               label,
-              style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: const Color(0xFF1C2B1E)),
+              style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
             ),
             Text(
               '${consumed.round()} / ${target.round()} $unit',
-              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF6B7C6E)),
+              style: GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary),
             ),
           ],
         ),
@@ -7052,7 +6938,7 @@ class _NutrientsBottomSheet extends StatelessWidget {
           child: LinearProgressIndicator(
             value: pct,
             minHeight: 8,
-            backgroundColor: const Color(0xFFE2EBE4),
+            backgroundColor: AppColors.border,
             valueColor: AlwaysStoppedAnimation<Color>(accentColor),
           ),
         ),
@@ -7065,8 +6951,8 @@ class _NutrientsBottomSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -7078,7 +6964,7 @@ class _NutrientsBottomSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD3E4D7),
+                color: context.auraTheme.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -7089,22 +6975,23 @@ class _NutrientsBottomSheet extends StatelessWidget {
             children: [
               Text(
                 'Daily Nutrients',
-                style: GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w800, color: const Color(0xFF1E3A2B)),
+                style:
+                    GoogleFonts.sora(fontSize: 20, fontWeight: FontWeight.w800, color: context.auraTheme.textPrimary),
               ),
               if (onChangeDietPlan != null)
                 TextButton.icon(
                   onPressed: onChangeDietPlan,
-                  icon: const Icon(Icons.tune_rounded, size: 16, color: Color(0xFF235A42)),
+                  icon: Icon(Icons.tune_rounded, size: 16, color: context.auraTheme.primary),
                   label: Text(
                     'Change Diet Plan',
                     style: GoogleFonts.inter(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF235A42),
+                      color: context.auraTheme.primary,
                     ),
                   ),
                   style: TextButton.styleFrom(
-                    backgroundColor: const Color(0xFFEAF5EE),
+                    backgroundColor: context.auraTheme.surface,
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -7398,8 +7285,8 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.88,
       ),
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       child: Column(
@@ -7411,7 +7298,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
               height: 4,
               margin: const EdgeInsets.only(top: 12, bottom: 8),
               decoration: BoxDecoration(
-                color: const Color(0xFFD3E4D7),
+                color: context.auraTheme.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -7423,12 +7310,12 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                 Container(
                   padding: const EdgeInsets.all(9),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEAF5EE),
+                    color: context.auraTheme.surface,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.restaurant_menu_rounded,
-                    color: Color(0xFF235A42),
+                    color: context.auraTheme.primary,
                     size: 20,
                   ),
                 ),
@@ -7439,17 +7326,17 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                     children: [
                       Text(
                         'Change Diet Plan',
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1E3A2B),
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                       Text(
                         'Customize your calorie pace & macro split',
                         style: GoogleFonts.inter(
                           fontSize: 12,
-                          color: const Color(0xFF6B7C6E),
+                          color: context.auraTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -7457,12 +7344,12 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFF7A8B7B)),
+                  icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: Color(0xFFE2EBE4)),
+          Divider(height: 1, color: context.auraTheme.border),
           Flexible(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -7475,9 +7362,9 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFDCEEE3),
+                      color: context.auraTheme.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFB5DBC3)),
+                      border: Border.all(color: context.auraTheme.primary),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -7491,13 +7378,13 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.9,
-                                color: const Color(0xFF3B5745),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.8),
+                                color: context.auraTheme.card.withOpacity(0.8),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -7505,7 +7392,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 style: GoogleFonts.inter(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF1E3A2B),
+                                  color: context.auraTheme.textPrimary,
                                 ),
                               ),
                             ),
@@ -7514,10 +7401,10 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                         const SizedBox(height: 10),
                         Row(
                           children: [
-                            _buildPreviewStat('Calories', '$_previewCalories', 'kcal', const Color(0xFF1E3A2B)),
-                            _buildPreviewStat('Protein', '${_previewProtein}g', 'target', const Color(0xFF2563EB)),
-                            _buildPreviewStat('Carbs', '${_previewCarbs}g', 'target', const Color(0xFFD97706)),
-                            _buildPreviewStat('Fats', '${_previewFats}g', 'target', const Color(0xFF059669)),
+                            _buildPreviewStat('Calories', '$_previewCalories', 'kcal', context.auraTheme.textPrimary),
+                            _buildPreviewStat('Protein', '${_previewProtein}g', 'target', AppColors.protein),
+                            _buildPreviewStat('Carbs', '${_previewCarbs}g', 'target', AppColors.carbs),
+                            _buildPreviewStat('Fats', '${_previewFats}g', 'target', AppColors.fats),
                           ],
                         ),
                       ],
@@ -7532,7 +7419,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
-                      color: const Color(0xFF5A6E5D),
+                      color: context.auraTheme.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -7553,10 +7440,12 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                           duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFFEAF5EE) : const Color(0xFFF8FAF8),
+                            color: isSelected
+                                ? Color.alphaBlend(AppColors.primary.withValues(alpha: 0.12), AppColors.surface)
+                                : AppColors.card,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF235A42) : const Color(0xFFE2EBE4),
+                              color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                               width: isSelected ? 1.6 : 1.0,
                             ),
                           ),
@@ -7570,17 +7459,17 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                   children: [
                                     Text(
                                       preset.title,
-                                      style: GoogleFonts.outfit(
+                                      style: GoogleFonts.sora(
                                         fontSize: 14.5,
                                         fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1C2B1E),
+                                        color: context.auraTheme.textPrimary,
                                       ),
                                     ),
                                     Text(
                                       preset.subtitle,
                                       style: GoogleFonts.inter(
                                         fontSize: 11.5,
-                                        color: const Color(0xFF6B7C6E),
+                                        color: context.auraTheme.textSecondary,
                                       ),
                                     ),
                                   ],
@@ -7588,7 +7477,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                               ),
                               Icon(
                                 isSelected ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                                color: isSelected ? const Color(0xFF235A42) : const Color(0xFFB5C4B8),
+                                color: isSelected ? context.auraTheme.primary : const Color(0xFFC4BBB5),
                                 size: 20,
                               ),
                             ],
@@ -7607,7 +7496,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
-                      color: const Color(0xFF5A6E5D),
+                      color: context.auraTheme.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -7628,10 +7517,10 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                           duration: const Duration(milliseconds: 180),
                           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
                           decoration: BoxDecoration(
-                            color: isSelected ? const Color(0xFF235A42) : const Color(0xFFF6F8F5),
+                            color: isSelected ? context.auraTheme.primary : context.auraTheme.surface,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: isSelected ? const Color(0xFF235A42) : const Color(0xFFD3E4D7),
+                              color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                             ),
                           ),
                           child: Column(
@@ -7645,10 +7534,10 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                   const SizedBox(width: 6),
                                   Text(
                                     macro.label,
-                                    style: GoogleFonts.outfit(
+                                    style: GoogleFonts.sora(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: isSelected ? Colors.white : const Color(0xFF1C2B1E),
+                                      color: isSelected ? Colors.white : context.auraTheme.textPrimary,
                                     ),
                                   ),
                                 ],
@@ -7658,7 +7547,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 macro.subtitle,
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
-                                  color: isSelected ? Colors.white.withOpacity(0.85) : const Color(0xFF6B7C6E),
+                                  color: isSelected ? Colors.white.withOpacity(0.85) : context.auraTheme.textSecondary,
                                 ),
                               ),
                             ],
@@ -7676,7 +7565,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
-                        color: const Color(0xFF5A6E5D),
+                        color: context.auraTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -7710,33 +7599,35 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: Color(0xFFE2EBE4))),
+            decoration: BoxDecoration(
+              color: context.auraTheme.card,
+              border: Border(top: BorderSide(color: context.auraTheme.border)),
             ),
             child: SizedBox(
               width: double.infinity,
               height: 52,
-              child: ElevatedButton.icon(
-                onPressed: _isSaving ? null : _handleSave,
-                icon: _isSaving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.check_circle_outline_rounded, size: 20),
-                label: Text(
-                  _isSaving ? 'Updating Plan...' : 'Apply Diet Plan',
-                  style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF235A42),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
+              child: PressScale(
+                  scale: 0.97,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSaving ? null : _handleSave,
+                    icon: _isSaving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.check_circle_outline_rounded, size: 20),
+                    label: Text(
+                      _isSaving ? 'Updating Plan...' : 'Apply Diet Plan',
+                      style: GoogleFonts.sora(fontSize: 16, fontWeight: FontWeight.w700),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.auraTheme.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
+                  )),
             ),
           ),
         ],
@@ -7754,13 +7645,13 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
             style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF4A6B56),
+              color: context.auraTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 2),
           Text(
             value,
-            style: GoogleFonts.outfit(
+            style: GoogleFonts.sora(
               fontSize: 17,
               fontWeight: FontWeight.w800,
               color: color,
@@ -7770,7 +7661,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
             sub,
             style: GoogleFonts.inter(
               fontSize: 10,
-              color: const Color(0xFF5A6E5D),
+              color: context.auraTheme.textSecondary,
             ),
           ),
         ],
@@ -7783,31 +7674,30 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
       controller: ctrl,
       keyboardType: TextInputType.number,
       onChanged: (_) => setState(() {}),
-      style: GoogleFonts.outfit(
+      style: GoogleFonts.sora(
         fontSize: 15,
         fontWeight: FontWeight.w700,
-        color: const Color(0xFF1C2B1E),
+        color: context.auraTheme.textPrimary,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: GoogleFonts.inter(fontSize: 12, color: const Color(0xFF5A6E5D)),
+        labelStyle: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary),
         filled: true,
-        fillColor: const Color(0xFFF6F8F5),
+        fillColor: context.auraTheme.surface,
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD3E4D7)),
+          borderSide: BorderSide(color: context.auraTheme.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD3E4D7)),
+          borderSide: BorderSide(color: context.auraTheme.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFF235A42), width: 1.5),
+          borderSide: BorderSide(color: context.auraTheme.primary, width: 1.5),
         ),
       ),
     );
   }
 }
-

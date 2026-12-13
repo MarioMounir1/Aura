@@ -1,5 +1,10 @@
+import '../../../core/widgets/press_scale.dart';
+import 'package:flutter/services.dart';
 // lib/features/calorie_tracker/presentation/home_shell_screen.dart
-// The Teneen — Tabbed Navigation Shell
+// Aura — Tabbed navigation shell (Today, Train, Progress, Me).
+// Per HIG, the tab bar only navigates; logging lives on the Today screen.
+
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
@@ -17,6 +22,8 @@ import 'bloc/workout_state.dart';
 import 'meals_dashboard_screen.dart';
 import 'workout_screen.dart';
 import 'settings_screen.dart';
+import 'progress_summary_screen.dart';
+import '../../../core/theme/app_tokens.dart';
 import '../../../core/services/in_app_review_service.dart';
 import '../../../core/services/notification_service.dart';
 
@@ -55,10 +62,12 @@ class _DashboardTabWrapperState extends State<DashboardTabWrapper> {
                 children: [
                   Text(state.message, style: const TextStyle(color: Colors.red)),
                   const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () => context.read<DashboardBloc>().add(const LoadDashboard()),
-                    child: const Text('Retry'),
-                  ),
+                  PressScale(
+                      scale: 0.97,
+                      child: ElevatedButton(
+                        onPressed: () => context.read<DashboardBloc>().add(const LoadDashboard()),
+                        child: const Text('Retry'),
+                      )),
                 ],
               ),
             ),
@@ -77,6 +86,14 @@ class _DashboardTabWrapperState extends State<DashboardTabWrapper> {
 class HomeShellScreen extends StatefulWidget {
   final int initialIndex;
   const HomeShellScreen({super.key, this.initialIndex = 0});
+
+  /// Ask the Today screen to open its quick-log sheet (e.g. from a shortcut).
+  static final ValueNotifier<int> quickLogRequests = ValueNotifier<int>(0);
+
+  /// Switch tabs from anywhere below the shell (0 Today, 1 Train, 2 Progress, 3 Me).
+  static void switchTab(BuildContext context, int index) {
+    context.findAncestorStateOfType<_HomeShellScreenState>()?._select(index);
+  }
 
   @override
   State<HomeShellScreen> createState() => _HomeShellScreenState();
@@ -117,8 +134,17 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   final List<Widget> _screens = const [
     DashboardTabWrapper(),
     WorkoutScreen(),
+    ProgressSummaryScreen(),
     SettingsScreen(),
   ];
+
+  void _select(int index) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_currentIndex != index) {
+      HapticFeedback.selectionClick();
+      setState(() => _currentIndex = index);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -157,14 +183,27 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           backgroundColor: theme.background,
           body: Stack(
             children: [
-              IndexedStack(
-                index: _currentIndex,
-                children: _screens,
-              ),
+              // Keeps every tab alive (like IndexedStack) but cross-fades between them.
+              for (var i = 0; i < _screens.length; i++)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    ignoring: i != _currentIndex,
+                    child: ExcludeSemantics(
+                      excluding: i != _currentIndex,
+                      child: AnimatedOpacity(
+                        opacity: i == _currentIndex ? 1 : 0,
+                        duration:
+                            MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        child: TickerMode(enabled: i == _currentIndex, child: _screens[i]),
+                      ),
+                    ),
+                  ),
+                ),
               Positioned(
                 bottom: navBottom,
-                left: 24,
-                right: 24,
+                left: 16,
+                right: 16,
                 child: _buildCustomNavBar(context),
               ),
             ],
@@ -175,68 +214,69 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   }
 
   Widget _buildCustomNavBar(BuildContext context) {
-    return Container(
-      height: 56,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFFD3E4D7), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x15000000),
-            blurRadius: 16,
-            spreadRadius: 1,
-            offset: Offset(0, 4),
+    final t = context.auraTheme;
+    final reduceTransparency = MediaQuery.highContrastOf(context);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 62),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs, vertical: 6),
+          decoration: BoxDecoration(
+            color: t.card.withOpacity(reduceTransparency ? 1 : 0.82),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: Border.all(color: t.border.withOpacity(0.7)),
           ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _buildNavItem(Icons.home_rounded, 0, false),
-          _buildNavItem(Icons.fitness_center_rounded, 1, true),
-          _buildNavItem(Icons.person_rounded, 2, false),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem(IconData icon, int index, bool hasHalo) {
-    final isSelected = _currentIndex == index;
-    final color = isSelected ? const Color(0xFF235A42) : const Color(0xFF7A8B7B);
-
-    return GestureDetector(
-      onTap: () {
-        FocusManager.instance.primaryFocus?.unfocus();
-        if (_currentIndex != index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        }
-      },
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 54,
-        height: 56,
-        child: Center(
-          child: Container(
-            decoration: isSelected && hasHalo
-                ? const BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x40235A42),
-                        blurRadius: 10,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  )
-                : null,
-            child: Icon(icon, color: color, size: 23),
+          child: Row(
+            children: [
+              _buildNavItem(Icons.today_rounded, 'Today', 0),
+              _buildNavItem(Icons.fitness_center_rounded, 'Train', 1),
+              _buildNavItem(Icons.insights_rounded, 'Progress', 2),
+              _buildNavItem(Icons.person_rounded, 'Me', 3),
+            ],
           ),
         ),
       ),
     );
   }
-}
 
+  Widget _buildNavItem(IconData icon, String label, int index) {
+    final t = context.auraTheme;
+    final isSelected = _currentIndex == index;
+    final color = isSelected ? t.primary : t.textSecondary;
+
+    return Expanded(
+      child: Semantics(
+          button: true,
+          selected: isSelected,
+          label: '$label tab',
+          excludeSemantics: true,
+          child: PressScale(
+            scale: 0.92,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.lg),
+              onTap: () => _select(index),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, color: color, size: 24),
+                    const SizedBox(height: 2),
+                    Text(label,
+                        maxLines: 1,
+                        textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                        style: AppType.label.copyWith(
+                          color: color,
+                          fontSize: 11,
+                          fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                        )),
+                  ],
+                ),
+              ),
+            ),
+          )),
+    );
+  }
+}

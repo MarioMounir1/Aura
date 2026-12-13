@@ -231,10 +231,10 @@ class AppErrorHandler {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: const Color(0xFF1E2620),
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFF35453A), width: 1),
+          side: const BorderSide(color: AppColors.borderMid, width: 1),
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),

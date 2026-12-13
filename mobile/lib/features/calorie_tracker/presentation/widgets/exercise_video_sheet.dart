@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/widgets/exercise_video_sheet.dart
 // Aura — Exercise Form Guide Sheet
 
+import '../../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../../core/network/api_client.dart';
@@ -97,8 +98,8 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxHeight),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF6F8F5),
+      decoration: BoxDecoration(
+        color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -110,7 +111,7 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
             width: 38,
             height: 4,
             decoration: BoxDecoration(
-              color: const Color(0xFFD3E4D7),
+              color: context.auraTheme.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -127,10 +128,10 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
                     children: [
                       Text(
                         widget.exerciseName,
-                        style: GoogleFonts.outfit(
+                        style: GoogleFonts.sora(
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF1C2B1E),
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -138,7 +139,7 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF235A42).withOpacity(0.1),
+                          color: context.auraTheme.primary.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -146,7 +147,7 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF235A42),
+                            color: context.auraTheme.primary,
                           ),
                         ),
                       ),
@@ -155,8 +156,8 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded,
-                      color: Color(0xFF5A6E5D)),
+                  icon: Icon(Icons.close_rounded,
+                      color: context.auraTheme.textSecondary),
                 ),
               ],
             ),
@@ -171,7 +172,7 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
               children: [
                 _buildSectionCard(
                   icon: Icons.check_circle_outline_rounded,
-                  iconColor: const Color(0xFF235A42),
+                  iconColor: context.auraTheme.primary,
                   title: 'Step-by-Step Execution',
                   isLoading: _isAiLoading,
                   content: widget.instructions ??
@@ -228,9 +229,9 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2EBE4), width: 1.2),
+        border: Border.all(color: context.auraTheme.border, width: 1.2),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,20 +242,20 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
               const SizedBox(width: 8),
               Text(
                 title,
-                style: GoogleFonts.outfit(
+                style: GoogleFonts.sora(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1C2B1E),
+                  color: context.auraTheme.textPrimary,
                 ),
               ),
               if (isLoading) ...[
                 const SizedBox(width: 8),
-                const SizedBox(
+                SizedBox(
                   width: 12,
                   height: 12,
                   child: CircularProgressIndicator(
                     strokeWidth: 1.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF235A42)),
+                    valueColor: AlwaysStoppedAnimation<Color>(context.auraTheme.primary),
                   ),
                 ),
               ],
@@ -265,7 +266,7 @@ class _ExerciseVideoSheetState extends State<ExerciseVideoSheet> {
             content,
             style: GoogleFonts.inter(
               fontSize: 13.5,
-              color: const Color(0xFF5A6E5D),
+              color: context.auraTheme.textSecondary,
               height: 1.55,
             ),
           ),

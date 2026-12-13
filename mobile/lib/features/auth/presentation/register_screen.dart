@@ -1,6 +1,7 @@
 // lib/features/auth/presentation/register_screen.dart
 // Aura — Redesigned Sign Up Screen (Google Material 3 Standard & Responsive Layout)
 
+import '../../../core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -67,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAFBF9),
+        backgroundColor: AppColors.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,
@@ -112,7 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   children: [
                                     Text(
                                       'ALREADY A MEMBER? ',
-                                      style: GoogleFonts.roboto(
+                                      style: GoogleFonts.inter(
                                         textStyle: textTheme.labelSmall?.copyWith(
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 0.8,
@@ -131,7 +132,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                                         child: Text(
                                           'SIGN IN',
-                                          style: GoogleFonts.roboto(
+                                          style: GoogleFonts.inter(
                                             textStyle: textTheme.labelSmall?.copyWith(
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: 0.8,
@@ -164,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             // ── Category Eyebrow Tag ─────────────────────────
                             Text(
                               'A GENTLER STARTING POINT',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.4,
@@ -181,7 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             // ── Main Editorial Serif Headline ────────────────
                             Text(
                               'Make room for\nyour well-being.',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.8,
@@ -200,7 +201,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             // ── Subtitle ─────────────────────────────────────
                             Text(
                               'A little support for the meals, movement, and moments that make you feel good.',
-                              style: GoogleFonts.roboto(
+                              style: GoogleFonts.inter(
                                 textStyle: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w400,
                                   color: AuraAuthTokens.textSecondary,
@@ -239,10 +240,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF3F8F5),
+                                      color: AppColors.surface,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: const Color(0xFFE2EEE6),
+                                        color: AppColors.border,
                                         width: 1,
                                       ),
                                     ),
@@ -267,7 +268,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         Expanded(
                                           child: Text(
                                             'Your first step takes less than a minute.',
-                                            style: GoogleFonts.roboto(
+                                            style: GoogleFonts.inter(
                                               textStyle: textTheme.bodySmall?.copyWith(
                                                 fontWeight: FontWeight.w600,
                                                 color: AuraAuthTokens.brandDark,
