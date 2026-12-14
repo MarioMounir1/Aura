@@ -46,6 +46,11 @@ export async function sendEmail({ to, subject, html, text }: SendEmailOptions): 
   const fromAddress = process.env.EMAIL_FROM || '"Aura Support" <no-reply@aura-fit.com>';
 
   if (!mailTransporter) {
+    // Bodies carry reset codes: never print them in production
+    if (process.env.NODE_ENV === "production") {
+      console.error("❌ [Email] SMTP is not configured; email not sent.");
+      return false;
+    }
     console.log(`\n==================================================`);
     console.log(`📧 [Email Service] Simulated Email (No SMTP Configured)`);
     console.log(`To: ${to}`);
