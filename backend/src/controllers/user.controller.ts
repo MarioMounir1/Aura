@@ -8,6 +8,7 @@
 // ============================================================
 
 import { Request, Response } from "express";
+import { randomInt } from "crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import jwt from "jsonwebtoken";
@@ -439,7 +440,7 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
     });
 
     // Generate random 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
 
     await prisma.passwordResetOtp.create({
@@ -452,8 +453,6 @@ export async function forgotPassword(req: Request, res: Response): Promise<void>
 
     // Send email via email service
     await sendPasswordResetEmail(email, otp);
-
-    console.log(`🔑 [Auth] Generated password reset OTP for ${email}: ${otp}`);
 
     res.json({
       success: true,
