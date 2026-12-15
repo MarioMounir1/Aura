@@ -12,6 +12,7 @@ import { scanLocalHandler, getAiUsageHandler } from "../controllers/local-llama.
 import { scanBarcodeHandler, logBarcodeHandler, estimateBarcodeHandler } from "../controllers/barcode.controller";
 import { listFavorites, addFavorite, deleteFavorite, relogMeal, copyDay } from "../controllers/meal-shortcuts.controller";
 import { getMealHistory, deleteMealLog, getNutritionHistory } from "../controllers/history.controller";
+import { getCalorieSuggestion } from "../controllers/calorie-suggestion.controller";
 import { getSuggestions } from "../controllers/suggestion.controller";
 import { updateProfile, getTdee } from "../controllers/profile.controller";
 import { searchFoods, getFoodById, getFoodCategories } from "../controllers/food.controller";
@@ -359,6 +360,13 @@ router.post("/meals/log-barcode", requireAuth, barcodeLimiter, logBarcodeHandler
  * @query   days? (7–30, default 7)
  */
 router.get("/nutrition/history", requireAuth, getNutritionHistory);
+
+/**
+ * @route   GET /api/v1/nutrition/calorie-suggestion
+ * @desc    Suggest a daily calorie goal from the user's 4-week weight trend and logged intake
+ * @access  Private (JWT required)
+ */
+router.get("/nutrition/calorie-suggestion", requireAuth, getCalorieSuggestion);
 
 /**
  * @route   GET /api/v1/meals/history
