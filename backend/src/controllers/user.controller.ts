@@ -22,6 +22,8 @@ import {
 
 // ── User Controller ──────────────────────────────────────────
 
+const MAX_OTP_ATTEMPTS = 5;
+
 export async function upgradeUser(req: Request, res: Response): Promise<void> {
   const userId = req.user!.id;
   const isProduction = process.env.NODE_ENV === "production";
@@ -483,15 +485,24 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
   const { email, otp, newPassword } = parsed.data;
 
   try {
-    const validOtp = await prisma.passwordResetOtp.findFirst({
-      where: {
-        email,
-        otp,
-        used: false,
-        expiresAt: { gt: new Date() },
-      },
+    const activeOtp = await prisma.passwordResetOtp.findFirst({
+      where: { email, used: false, expiresAt: { gt: new Date() } },
       orderBy: { createdAt: "desc" },
     });
+
+    // Every guess counts, right or wrong, so a code can't be brute-forced
+    let validOtp = null;
+    if (activeOtp) {
+      const counted = await prisma.passwordResetOtp.updateMany({
+        where: { id: activeOtp.id, attempts: { lt: MAX_OTP_ATTEMPTS } },
+        data: { attempts: { increment: 1 } },
+      });
+      if (counted.count === 0) {
+        await prisma.passwordResetOtp.updateMany({ where: { id: activeOtp.id }, data: { used: true } });
+      } else if (activeOtp.otp === otp) {
+        validOtp = activeOtp;
+      }
+    }
 
     if (!validOtp) {
       res.status(400).json({
