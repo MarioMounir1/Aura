@@ -40,6 +40,7 @@ import '../data/services/local_llama_service.dart';
 import '../data/services/barcode_service.dart';
 import 'barcode_confirmation_sheet.dart';
 import 'widgets/ai_coach_briefing_card.dart';
+import 'widgets/calorie_suggestion_card.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -1776,6 +1777,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
                 onTap: () => HomeShellScreen.switchTab(context, 1),
               ),
               const SizedBox(height: AppSpace.md),
+              const CalorieSuggestionCard(),
               AiCoachBriefingCard(
                 calorieTarget: caloriesTarget,
                 caloriesConsumed: caloriesConsumed,
