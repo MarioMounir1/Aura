@@ -10,6 +10,7 @@ import { analyzeMealHandler, manualLogMealHandler, updateMealLog, voiceLogMealHa
 import { getDailyBriefingHandler, getWeeklyInsightsHandler } from "../controllers/coach.controller";
 import { scanLocalHandler, getAiUsageHandler } from "../controllers/local-llama.controller";
 import { scanBarcodeHandler, logBarcodeHandler, estimateBarcodeHandler } from "../controllers/barcode.controller";
+import { listFavorites, addFavorite, deleteFavorite, relogMeal, copyDay } from "../controllers/meal-shortcuts.controller";
 import { getMealHistory, deleteMealLog, getNutritionHistory } from "../controllers/history.controller";
 import { getSuggestions } from "../controllers/suggestion.controller";
 import { updateProfile, getTdee } from "../controllers/profile.controller";
@@ -283,6 +284,13 @@ router.get("/meals/usage", requireAuth, getAiUsageHandler);
 router.post("/meals/scan-local", requireAuth, analyzeMealLimiter, scanLocalHandler);
 
 router.post("/meals/manual", requireAuth, manualLogMealHandler);
+
+// ── Meal shortcuts (no AI, never counted against free scans) ──
+router.get("/meals/favorites", requireAuth, listFavorites);
+router.post("/meals/favorites", requireAuth, addFavorite);
+router.delete("/meals/favorites/:id", requireAuth, deleteFavorite);
+router.post("/meals/relog", requireAuth, relogMeal);
+router.post("/meals/copy-day", requireAuth, copyDay);
 
 /**
  * @route   POST /api/v1/meals/estimate-text

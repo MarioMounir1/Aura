@@ -18,6 +18,8 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'widgets/home_today.dart';
 import 'widgets/log_food_sheet.dart';
+import 'widgets/favorites_sheet.dart';
+import '../data/services/meal_shortcuts_service.dart';
 import 'home_shell_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -351,6 +353,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
   final _llamaService = LocalLlamaService();
   final _imagePicker = ImagePicker();
   final _manualService = ManualMealService();
+  final _shortcuts = MealShortcutsService();
+  final Map<String, String> _favoriteIdsByName = {}; // meal name -> favorite id
+  bool _copyingDay = false;
   final _barcodeService = BarcodeService();
 
   String _todayDateKey() {
@@ -378,6 +383,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
     _loadLocalCache();
     _fetchQuota();
     _fetchTodayMeals();
+    _loadFavorites();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       try {
@@ -1489,6 +1495,20 @@ class _MealsDashboardState extends State<MealsDashboard> {
       ],
       more: [
         LogFoodOption(
+          icon: Icons.star_rounded,
+          tint: t.carbs,
+          title: 'Favorites',
+          subtitle: 'Log a saved meal again',
+          onSelected: _openFavorites,
+        ),
+        LogFoodOption(
+          icon: Icons.content_copy_rounded,
+          tint: t.protein,
+          title: 'Copy Yesterday',
+          subtitle: 'Log everything you had yesterday',
+          onSelected: _copyYesterday,
+        ),
+        LogFoodOption(
           icon: Icons.qr_code_scanner_rounded,
           tint: t.carbs,
           title: 'Scan Barcode',
@@ -1511,6 +1531,84 @@ class _MealsDashboardState extends State<MealsDashboard> {
         ),
       ],
     );
+  }
+
+  // ── Meal shortcuts (no AI scan used) ─────────────────────────
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating));
+  }
+
+  void _refreshAfterLogging() {
+    _fetchTodayMeals();
+    try {
+      context.read<DashboardBloc>().add(const RefreshDashboard());
+    } catch (_) {}
+  }
+
+  Future<void> _loadFavorites() async {
+    try {
+      final list = await _shortcuts.favorites();
+      if (!mounted) return;
+      setState(() {
+        _favoriteIdsByName
+          ..clear()
+          ..addEntries(list.map((f) => MapEntry(f.mealName, f.id)));
+      });
+    } catch (_) {} // stars just stay empty until the next load
+  }
+
+  Future<void> _toggleFavorite(MealEntry meal) async {
+    final existing = _favoriteIdsByName[meal.foodName];
+    try {
+      if (existing != null) {
+        await _shortcuts.removeFavorite(existing);
+        if (mounted) setState(() => _favoriteIdsByName.remove(meal.foodName));
+      } else {
+        final fav = await _shortcuts.addFavorite(meal.id);
+        if (mounted) setState(() => _favoriteIdsByName[fav.mealName] = fav.id);
+        _snack('Saved to favorites');
+      }
+    } catch (_) {
+      _snack('Could not update favorites. Try again.');
+    }
+  }
+
+  void _openFavorites() {
+    showFavoritesSheet(
+      context,
+      service: _shortcuts,
+      onLog: _logFavorite,
+      onRemoved: (f) {
+        if (mounted) setState(() => _favoriteIdsByName.remove(f.mealName));
+      },
+    );
+  }
+
+  Future<void> _logFavorite(FavoriteMeal f) async {
+    try {
+      await _shortcuts.logFavorite(f.id, mealType: _nextMealName().toLowerCase());
+      _snack('Logged ${f.mealName}');
+      _refreshAfterLogging();
+    } catch (_) {
+      _snack('Could not log it. Try again.');
+    }
+  }
+
+  Future<void> _copyYesterday() async {
+    if (_copyingDay) return; // a second tap would log everything twice
+    _copyingDay = true;
+    try {
+      final now = DateTime.now();
+      final copied = await _shortcuts.copyDay(DateTime(now.year, now.month, now.day - 1));
+      _snack(copied == 0 ? 'Nothing was logged yesterday.' : 'Copied $copied ${copied == 1 ? 'meal' : 'meals'} from yesterday.');
+      if (copied > 0) _refreshAfterLogging();
+    } catch (_) {
+      _snack('Could not copy yesterday. Try again.');
+    } finally {
+      _copyingDay = false;
+    }
   }
 
   String _nextMealName() {
@@ -1637,6 +1735,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
                       meal: meal,
                       isLast: index == logs.length - 1,
                       onTap: () => _showEditSheet(meal),
+                      // Food-database entries aren't meal logs, so they can't be starred
+                      isFavorite: _favoriteIdsByName.containsKey(meal.foodName),
+                      onToggleFavorite: meal.source == 'food_db' ? null : () => _toggleFavorite(meal),
                     );
                   },
                 ),
@@ -6596,12 +6697,16 @@ class _MealTimelineTile extends StatelessWidget {
   final MealEntry meal;
   final bool isLast;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback? onToggleFavorite;
 
   const _MealTimelineTile({
     super.key,
     required this.meal,
     required this.isLast,
     required this.onTap,
+    this.isFavorite = false,
+    this.onToggleFavorite,
   });
 
   String _getMealCategory(DateTime time) {
@@ -6744,12 +6849,24 @@ class _MealTimelineTile extends StatelessWidget {
                             ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: context.auraTheme.border,
-                          size: 18,
-                        ),
+                        const SizedBox(width: 4),
+                        if (onToggleFavorite != null)
+                          IconButton(
+                            tooltip: isFavorite ? 'Remove from favorites' : 'Save to favorites',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: onToggleFavorite,
+                            icon: Icon(
+                              isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                              color: isFavorite ? context.auraTheme.carbs : context.auraTheme.textSecondary,
+                              size: 22,
+                            ),
+                          )
+                        else
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: context.auraTheme.border,
+                            size: 18,
+                          ),
                       ],
                     ),
                   ),
