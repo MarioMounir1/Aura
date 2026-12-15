@@ -121,6 +121,7 @@ model User {
 
   // Relations
   mealLogs         MealLog[]
+  favoriteMeals    FavoriteMeal[]
   foodLogs         FoodLog[]
   waterLogs        WaterLog[]
   weightLogs       WeightLog[]
@@ -399,6 +400,28 @@ model SessionOverride {
 
   @@unique([userId, date])
   @@index([userId, date])
+}
+
+// ── Favorite Meals ──────────────────────────────────────────
+// A saved copy of a meal's nutrition, so deleting the original log keeps it.
+
+model FavoriteMeal {
+  id                   String   @id @default(uuid())
+  userId               String
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  mealName             String
+  restaurantName       String
+  calories             Float
+  protein              Float
+  carbs                Float
+  fats                 Float
+  ingredientsBreakdown Json
+  source               String   @default("text")
+  mealType             String   @default("other")
+  createdAt            DateTime @default(now())
+
+  @@unique([userId, mealName])
 }
 
 // ── Password Reset OTP ──────────────────────────────────────
