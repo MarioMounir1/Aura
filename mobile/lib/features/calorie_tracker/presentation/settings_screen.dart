@@ -17,6 +17,7 @@ import '../../auth/presentation/bloc/auth_bloc.dart';
 import '../../auth/presentation/bloc/auth_event.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../../core/services/notification_service.dart';
+import 'widgets/health_sync_widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -340,6 +341,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionTitle(context, isArabic ? 'التفضيلات' : 'PREFERENCES'),
                 const SizedBox(height: 10),
                 _buildPreferencesGroup(context, isArabic),
+                const SizedBox(height: 22),
+
+                // ── Health sync ───────────────────────────────────────────
+                _buildSectionTitle(context, isArabic ? 'الصحة' : 'HEALTH'),
+                const SizedBox(height: 10),
+                const HealthSyncTile(),
                 const SizedBox(height: 22),
 
                 // ── 7. Push Notifications Section ─────────────────────────

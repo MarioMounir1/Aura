@@ -41,6 +41,7 @@ import '../data/services/barcode_service.dart';
 import 'barcode_confirmation_sheet.dart';
 import 'widgets/ai_coach_briefing_card.dart';
 import 'widgets/calorie_suggestion_card.dart';
+import 'widgets/health_sync_widgets.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -1764,6 +1765,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
               Center(
                   child: PlanChip(
                       label: _activeDietPlanLabel, onTap: _showDietPlanSheet)),
+              const HealthTodayLine(),
               const SizedBox(height: AppSpace.xl),
 
               // 5. Up next

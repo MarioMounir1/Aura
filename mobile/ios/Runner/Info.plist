@@ -106,6 +106,8 @@
 			<string>http</string>
 		</array>
 		<!-- ── Privacy Descriptions (required by App Store) ─────────── -->
+		<key>NSHealthShareUsageDescription</key>
+		<string>Aura reads your weight, steps and active calories from Apple Health to show your progress and tune your calorie goal. Aura never writes to Apple Health.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>Aura needs camera access to scan and analyze your meals.</string>
 		<key>NSPhotoLibraryUsageDescription</key>

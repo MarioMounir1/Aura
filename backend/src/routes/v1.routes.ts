@@ -18,7 +18,7 @@ import { updateProfile, getTdee } from "../controllers/profile.controller";
 import { searchFoods, getFoodById, getFoodCategories } from "../controllers/food.controller";
 import { logFood, getTodayFoodLogs, deleteFoodLog, updateFoodLog } from "../controllers/food-log.controller";
 import { logWater, getTodayWater, deleteWaterLog } from "../controllers/water.controller";
-import { logWeight, getWeightHistory, deleteWeightLog } from "../controllers/weight.controller";
+import { logWeight, importWeights, getWeightHistory, deleteWeightLog } from "../controllers/weight.controller";
 import { getTodayMealPlan, getWeekMealPlan, generateMealPlan, markAsEaten } from "../controllers/meal-plan.controller";
 import { setupWorkoutRoutine, getWorkoutRoutine, startSession, addExercise, logSet, finishSession, getAvailableExercises, getExerciseAlternatives, swapSessionExercise, overrideSessionType, recommendWorkoutRoutine, interpretWorkoutSessionRequest, getWeeklyRecap, getExerciseFormGuide } from "../controllers/workout.controller";
 import { registerDeviceToken, unregisterDeviceToken, getNotificationPreferences, updateNotificationPreferences } from "../controllers/notification.controller";
@@ -207,6 +207,14 @@ router.delete("/water/:id", requireAuth, deleteWaterLog);
  * @body    { weightKg, loggedAt? }
  */
 router.post("/weight", requireAuth, logWeight);
+
+/**
+ * @route   POST /api/v1/weight/import
+ * @desc    Bulk-import weigh-ins from a health app (idempotent by timestamp)
+ * @access  Private (JWT required)
+ * @body    { entries: [{ weightKg, loggedAt }] }  (max 200)
+ */
+router.post("/weight/import", requireAuth, importWeights);
 
 /**
  * @route   GET /api/v1/weight/history

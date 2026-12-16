@@ -8,6 +8,12 @@
 		<string>Default</string>
 	</array>
 
+	<!-- ── HealthKit (read-only) ───────────────────────────────── -->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
+
 	<!-- ── Push Notifications (optional — add when needed) ──────── -->
 	<!-- <key>aps-environment</key>             -->
 	<!-- <string>development</string>           -->
