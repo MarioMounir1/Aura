@@ -155,11 +155,11 @@ export async function sendPushToUser(payload: PushNotificationPayload): Promise<
 /**
  * 1. Morning Workout Briefing (9:00 AM)
  */
-export async function sendWorkoutBriefingNotification(userId: string, splitName: string, exerciseCount: number): Promise<boolean> {
+export async function sendWorkoutBriefingNotification(userId: string, splitName: string): Promise<boolean> {
   return sendPushToUser({
     userId,
     title: `Today: ${splitName} Session 🏋️`,
-    body: `${exerciseCount} exercises queued up. Let's get to work!`,
+    body: "Your workout is ready. Let's get to work!",
     route: "/workout",
   });
 }
@@ -219,11 +219,11 @@ export async function sendDinnerPromptNotification(userId: string, remainingProt
 /**
  * 7. Streak Guardian (9:30 PM)
  */
-export async function sendStreakGuardianNotification(userId: string, streakDays: number): Promise<boolean> {
+export async function sendStreakGuardianNotification(userId: string): Promise<boolean> {
   return sendPushToUser({
     userId,
     title: "Keep Your Streak Alive! 🔥",
-    body: `Don't break your ${streakDays}-day streak! Take 10 seconds to log today before midnight.`,
+    body: "Don't break your streak! Take 10 seconds to log today before midnight.",
     route: "/meals",
   });
 }

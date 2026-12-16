@@ -39,14 +39,14 @@ class NotificationService {
   String? _fcmToken;
   String? get fcmToken => _fcmToken;
 
-  /// Callback when a notification is clicked that contains a route payload (e.g., '/workout', '/meals')
-  void Function(String route)? onNotificationTapped;
+  /// Route of the last tapped notification ('/workout', '/meals', '/home'),
+  /// held until the home shell is on screen to open it.
+  final ValueNotifier<String?> tappedRoute = ValueNotifier(null);
 
   /// Initialize Firebase Messaging & Local Notifications
-  Future<void> initialize({void Function(String route)? onRouteNavigation}) async {
+  Future<void> initialize() async {
     if (_isInitialized) return;
     _isInitialized = true;
-    onNotificationTapped = onRouteNavigation;
 
     // 1. Background message handler (only when Firebase is initialized)
     if (Firebase.apps.isNotEmpty) {
@@ -66,9 +66,7 @@ class NotificationService {
       initSettings,
       onDidReceiveNotificationResponse: (response) {
         final payload = response.payload;
-        if (payload != null && payload.isNotEmpty && onNotificationTapped != null) {
-          onNotificationTapped!(payload);
-        }
+        if (payload != null && payload.isNotEmpty) tappedRoute.value = payload;
       },
     );
 
@@ -119,18 +117,14 @@ class NotificationService {
     // 4. Background click listener
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final route = message.data['route'] as String?;
-      if (route != null && route.isNotEmpty && onNotificationTapped != null) {
-        onNotificationTapped!(route);
-      }
+      if (route != null && route.isNotEmpty) tappedRoute.value = route;
     });
 
     // 5. Terminated state launch check
     final initialMessage = await _fcm.getInitialMessage();
     if (initialMessage != null) {
       final route = initialMessage.data['route'] as String?;
-      if (route != null && route.isNotEmpty && onNotificationTapped != null) {
-        onNotificationTapped!(route);
-      }
+      if (route != null && route.isNotEmpty) tappedRoute.value = route;
     }
 
     // 6. Listen for token refresh
@@ -207,7 +201,7 @@ class NotificationService {
     try {
       final dio = ApiClient().dio;
       final platform = Platform.isAndroid ? 'android' : (Platform.isIOS ? 'ios' : 'web');
-      final timezoneName = DateTime.now().timeZoneName;
+      final timezoneName = utcOffsetName(DateTime.now().timeZoneOffset);
 
       await dio.post(
         '/notifications/register-token',
@@ -222,6 +216,15 @@ class NotificationService {
       // Backend endpoint might not be deployed yet; silently log for graceful offline operation
       debugPrint('ℹ️ [NotificationService] Token sync skipped or pending backend: $e');
     }
+  }
+
+  /// '+03:00' style offset. The platform's zone abbreviation ("EEST") is not
+  /// something the server can parse, so it silently fell back to UTC.
+  @visibleForTesting
+  static String utcOffsetName(Duration offset) {
+    final minutes = offset.inMinutes.abs();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${offset.isNegative ? '-' : '+'}${two(minutes ~/ 60)}:${two(minutes % 60)}';
   }
 
   /// Unregister device token from backend on logout

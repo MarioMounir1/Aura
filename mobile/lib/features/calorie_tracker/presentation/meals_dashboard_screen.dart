@@ -11,6 +11,7 @@
 // Manual Logging: ManualMealService (Dio JSON POST to /meals/manual)
 
 import 'package:aura/core/services/home_widget_service.dart';
+import 'package:aura/features/calorie_tracker/presentation/widgets/widget_tip.dart';
 import '../../../core/widgets/press_scale.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -1812,6 +1813,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
                 onTap: () => HomeShellScreen.switchTab(context, 1),
               ),
               const SizedBox(height: AppSpace.md),
+              const WidgetTipCard(),
               const CalorieSuggestionCard(),
               AiCoachBriefingCard(
                 calorieTarget: caloriesTarget,

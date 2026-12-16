@@ -1,3 +1,4 @@
+import 'package:aura/core/services/notification_service.dart';
 import 'dart:convert';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
@@ -98,6 +99,11 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    // Must run while the session is still valid, or the phone keeps
+    // receiving this user's notifications after logout.
+    await NotificationService()
+        .unregisterToken()
+        .timeout(const Duration(seconds: 4), onTimeout: () {});
     await _firebaseAuthService.signOut();
     await _apiClient.clearAuth();
     await HomeWidgetService.clear();

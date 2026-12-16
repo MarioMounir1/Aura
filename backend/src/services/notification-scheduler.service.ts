@@ -170,8 +170,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
             dispatchedAlertsToday.add(key);
             await sendWorkoutBriefingNotification(
               user.id,
-              user.workoutSplitName || "Workout",
-              5
+              user.workoutSplitName || "Workout"
             );
           }
         }
@@ -293,7 +292,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
           // Only fire if user hasn't logged adequately today
           if (mealsToday < 2) {
             dispatchedAlertsToday.add(key);
-            await sendStreakGuardianNotification(user.id, 3);
+            await sendStreakGuardianNotification(user.id);
           }
         }
       }

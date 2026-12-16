@@ -105,13 +105,7 @@ Future<void> main() async {
 
   // ── Push Notifications & Local Alerts ─────────────────────────
   try {
-    await NotificationService().initialize(
-      onRouteNavigation: (route) {
-        if (route.isNotEmpty) {
-          rootNavigatorKey.currentState?.pushNamed(route);
-        }
-      },
-    );
+    await NotificationService().initialize();
   } catch (e) {
     debugPrint('NotificationService init error: $e');
   }

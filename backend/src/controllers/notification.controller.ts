@@ -9,6 +9,16 @@ import prisma from "../services/prisma.service";
 
 // ── Validation Schemas ───────────────────────────────────────
 
+/** IANA name ("Africa/Cairo") or UTC offset ("+03:00"): whatever Intl can use. */
+function isUsableTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const RegisterTokenSchema = z.object({
   token: z.string().min(10, "Valid device token required"),
   platform: z.enum(["android", "ios", "web"]).default("android"),
@@ -45,7 +55,11 @@ export async function registerDeviceToken(req: Request, res: Response): Promise<
   }
 
   const userId = req.user!.id;
-  const { token, platform, timezone, appVersion } = parsed.data;
+  const { token, platform, appVersion } = parsed.data;
+  // Older app builds send abbreviations like "EEST". Ignore those rather than
+  // storing a zone the scheduler would silently treat as UTC.
+  const timezone =
+    parsed.data.timezone && isUsableTimeZone(parsed.data.timezone) ? parsed.data.timezone : undefined;
 
   try {
     // 1. Upsert DeviceToken record
@@ -54,7 +68,7 @@ export async function registerDeviceToken(req: Request, res: Response): Promise<
       update: {
         userId,
         platform,
-        timezone: timezone ?? null,
+        ...(timezone ? { timezone } : {}),
         appVersion: appVersion ?? null,
         lastUsedAt: new Date(),
       },
@@ -103,7 +117,7 @@ export async function unregisterDeviceToken(req: Request, res: Response): Promis
 
   try {
     await prisma.deviceToken.deleteMany({
-      where: { token },
+      where: { token, userId: req.user!.id },
     });
 
     res.status(200).json({
