@@ -6,6 +6,7 @@ import '../../../../core/error/failures.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/firebase_auth_service.dart';
+import '../../../../core/services/home_widget_service.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_models.dart';
 
@@ -99,6 +100,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> logout() async {
     await _firebaseAuthService.signOut();
     await _apiClient.clearAuth();
+    await HomeWidgetService.clear();
   }
 
   @override
