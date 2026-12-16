@@ -121,11 +121,14 @@ class NotificationService {
     });
 
     // 5. Terminated state launch check
-    final initialMessage = await _fcm.getInitialMessage();
-    if (initialMessage != null) {
-      final route = initialMessage.data['route'] as String?;
+    // Not awaited: main() waits for initialize() before runApp, and on iOS
+    // this future can stay pending forever, leaving a black screen.
+    _fcm.getInitialMessage().then((message) {
+      final route = message?.data['route'] as String?;
       if (route != null && route.isNotEmpty) tappedRoute.value = route;
-    }
+    }).catchError((Object e) {
+      debugPrint('⚠️ [NotificationService] Initial message check failed: $e');
+    });
 
     // 6. Listen for token refresh
     _fcm.onTokenRefresh.listen((newToken) {
