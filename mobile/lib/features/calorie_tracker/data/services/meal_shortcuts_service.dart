@@ -55,9 +55,12 @@ class MealShortcutsService {
     ];
   }
 
-  Future<FavoriteMeal> addFavorite(String mealLogId) async {
-    final res = await _dio
-        .post<dynamic>('/meals/favorites', data: {'mealLogId': mealLogId});
+  /// [meal] is what the card shows; the server uses it when [mealLogId] is
+  /// only local to the phone or the values were edited.
+  Future<FavoriteMeal> addFavorite(String mealLogId,
+      {Map<String, dynamic>? meal}) async {
+    final res = await _dio.post<dynamic>('/meals/favorites',
+        data: {'mealLogId': mealLogId, if (meal != null) 'meal': meal});
     return FavoriteMeal.fromJson(
         Map<String, dynamic>.from(res.data['data']['favorite'] as Map));
   }

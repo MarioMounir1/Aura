@@ -95,7 +95,12 @@ class LlamaMealResponse {
   final LlamaMealAnalysis mealAnalysis;
   final LlamaRecommendation llamaRecommendation;
 
+  /// False when the server left saving to the app (on Done). Older servers
+  /// don't send it and have already saved the meal.
+  final bool saved;
+
   const LlamaMealResponse({
+    this.saved = true,
     required this.success,
     required this.source,
     required this.mealAnalysis,
@@ -128,11 +133,13 @@ class LlamaMealResponse {
       source:              json['source']  as String? ?? 'local_llama_inference',
       mealAnalysis:        LlamaMealAnalysis.fromJson(analysisJson),
       llamaRecommendation: LlamaRecommendation.fromJson(recJson),
+      saved:               json['saved'] as bool? ?? true,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'success':             success,
+        'saved':               saved,
         'source':              source,
         'mealAnalysis':        mealAnalysis.toJson(),
         'llamaRecommendation': llamaRecommendation.toJson(),

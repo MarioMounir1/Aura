@@ -38,6 +38,12 @@ class AppTheme {
       extensions: const [
         AuraThemeExtension.dark,
       ],
+      snackBarTheme: _snackBarTheme(
+        background: const Color(0xFF26211E),
+        border: const Color(0xFF443C36),
+        text: AppColors.textPrimary,
+        action: AppColors.primaryAccent,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,
@@ -89,6 +95,12 @@ class AppTheme {
       extensions: const [
         AuraThemeExtension.light,
       ],
+      snackBarTheme: _snackBarTheme(
+        background: const Color(0xFFFFFFFF),
+        border: const Color(0xFFE5DDD3),
+        text: const Color(0xFF1B1714),
+        action: const Color(0xFFA9461F),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Color(0xFFF7F3EE),
         elevation: 0,
@@ -111,6 +123,27 @@ class AppTheme {
       ),
     );
   }
+
+  static SnackBarThemeData _snackBarTheme({
+    required Color background,
+    required Color border,
+    required Color text,
+    required Color action,
+  }) =>
+      SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        // Bottom inset clears the floating tab bar.
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        backgroundColor: background,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          side: BorderSide(color: border),
+        ),
+        contentTextStyle:
+            TextStyle(color: text, fontSize: 14, fontWeight: FontWeight.w500),
+        actionTextColor: action,
+      );
 
   /// Inter for body text, Sora for display, headline and title styles.
   static TextTheme _auraTextTheme(TextTheme base) {

@@ -358,7 +358,7 @@ export async function manualLogMealHandler(req: Request, res: Response): Promise
 
   const { mealName, calories, protein, carbs, fats, mealType, source, rawAiResponse } = parsed.data;
 
-  const restaurantName = source === "food-search" ? "Food Search" : "Manual entry";
+  const restaurantName = source === "food-search" ? "Food Search" : source === "image" ? "AI Scan" : "Manual entry";
 
   const mealLog = await prisma.mealLog.create({
     data: {

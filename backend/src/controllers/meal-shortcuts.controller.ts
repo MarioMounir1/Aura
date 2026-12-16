@@ -60,7 +60,21 @@ export async function listFavorites(req: Request, res: Response): Promise<void> 
   }
 }
 
-const AddFavoriteSchema = z.object({ mealLogId: z.string().min(1) });
+const AddFavoriteSchema = z.object({
+  mealLogId: z.string().min(1),
+  // What the user sees on the card. Scans edited on the phone, and meals that
+  // only have a local id so far, can't be resolved from mealLogId alone.
+  meal: z
+    .object({
+      mealName: z.string().trim().min(1).max(300),
+      restaurantName: z.string().max(300).optional(),
+      calories: z.number().min(0).max(20000),
+      protein: z.number().min(0).max(2000),
+      carbs: z.number().min(0).max(2000),
+      fats: z.number().min(0).max(2000),
+    })
+    .optional(),
+});
 
 export async function addFavorite(req: Request, res: Response): Promise<void> {
   const userId = req.user!.id;
@@ -68,10 +82,14 @@ export async function addFavorite(req: Request, res: Response): Promise<void> {
   if (!parsed.success) return invalid(res, parsed.error);
 
   try {
-    const meal = await prisma.mealLog.findFirst({
+    const stored = await prisma.mealLog.findFirst({
       where: { id: parsed.data.mealLogId, userId },
       select: MEAL_FIELDS,
     });
+    const sent = parsed.data.meal;
+    const meal: MealNutrition | null = sent
+      ? { restaurantName: "", ingredientsBreakdown: [], source: "text", mealType: "other", ...stored, ...sent }
+      : stored;
     if (!meal) {
       res.status(404).json({ success: false, error: "Meal not found.", code: "NOT_FOUND" });
       return;
