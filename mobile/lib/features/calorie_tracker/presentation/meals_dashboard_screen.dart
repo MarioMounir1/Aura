@@ -10,6 +10,7 @@
 // Data Model: LlamaMealResponse (fully typed)
 // Manual Logging: ManualMealService (Dio JSON POST to /meals/manual)
 
+import 'package:aura/core/services/home_widget_service.dart';
 import '../../../core/widgets/press_scale.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -397,6 +398,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
   @override
   void dispose() {
     HomeShellScreen.quickLogRequests.removeListener(_onQuickLogRequested);
+    HomeWidgetService.logRequested.removeListener(_onWidgetLogRequested);
     super.dispose();
   }
 
@@ -404,6 +406,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
   void initState() {
     super.initState();
     HomeShellScreen.quickLogRequests.addListener(_onQuickLogRequested);
+    HomeWidgetService.logRequested.addListener(_onWidgetLogRequested);
+    HomeWidgetService.listenForLogTaps();
     _initData();
     _loadLocalCache();
     _fetchQuota();
@@ -1693,6 +1697,18 @@ class _MealsDashboardState extends State<MealsDashboard> {
     return 'Snack';
   }
 
+  void _onWidgetLogRequested() {
+    if (!HomeWidgetService.logRequested.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_hasSyncedLogs ||
+          !HomeWidgetService.logRequested.value) return;
+      HomeWidgetService.logRequested.value = false;
+      _showQuickLogChoiceSheet();
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   void _onQuickLogRequested() {
     if (mounted) _showQuickLogChoiceSheet();
   }
@@ -1702,6 +1718,23 @@ class _MealsDashboardState extends State<MealsDashboard> {
     final profileState = context.watch<ProfileBloc>().state;
     if (profileState is ProfileLoaded) {
       _recalcTotals();
+    }
+    // Every change to Today's numbers rebuilds this screen, whatever state
+    // the profile bloc is in, so this is where the widget is kept in step.
+    if (_hasSyncedLogs &&
+        (profileState is ProfileLoaded || _cachedUserProfile != null)) {
+      _onWidgetLogRequested();
+      HomeWidgetService.update(homeWidgetPayload(
+        now: DateTime.now(),
+        calories: caloriesConsumed,
+        calorieGoal: caloriesTarget,
+        protein: proteinConsumed,
+        proteinGoal: proteinTarget,
+        carbs: carbsConsumed,
+        carbsGoal: carbsTarget,
+        fats: fatsConsumed,
+        fatsGoal: fatsTarget,
+      ));
     }
 
     if (_layoutState != LayoutState.idle) {
