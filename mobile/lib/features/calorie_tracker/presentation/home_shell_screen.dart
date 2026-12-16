@@ -106,7 +106,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+    NotificationService().tappedRoute.addListener(_openTappedNotification);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _openTappedNotification();
       // Gently prompt for push notification permissions & sync device token with backend
       Future.delayed(const Duration(milliseconds: 1500), () {
         if (mounted) {
@@ -121,6 +123,21 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
         }
       });
     });
+  }
+
+  void _openTappedNotification() {
+    final tapped = NotificationService().tappedRoute;
+    final route = tapped.value;
+    if (route == null || !mounted) return;
+    tapped.value = null;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _select(route == '/workout' ? 1 : 0);
+  }
+
+  @override
+  void dispose() {
+    NotificationService().tappedRoute.removeListener(_openTappedNotification);
+    super.dispose();
   }
 
   void _triggerReviewAfterDelay() {

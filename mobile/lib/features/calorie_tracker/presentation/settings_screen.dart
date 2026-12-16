@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/settings_screen.dart
 // Modernized Profile & Settings Screen for Aura (Mint & Forest Green UI Redesign)
 
+import 'package:aura/features/calorie_tracker/presentation/widgets/widget_tip.dart';
 import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -341,6 +342,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionTitle(context, isArabic ? 'التفضيلات' : 'PREFERENCES'),
                 const SizedBox(height: 10),
                 _buildPreferencesGroup(context, isArabic),
+                const SizedBox(height: 22),
+
+                const WidgetSettingsTile(),
                 const SizedBox(height: 22),
 
                 // ── Health sync ───────────────────────────────────────────
@@ -1474,7 +1478,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    NotificationService().unregisterToken();
                     context.read<AuthBloc>().add(LogoutRequested());
                     Navigator.of(context).popUntil((route) => route.isFirst);
                   },
