@@ -1728,6 +1728,20 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                   ],
                 ),
               ),
+              Center(
+                child: TextButton.icon(
+                  onPressed: widget.onDiscard,
+                  icon: const Icon(Icons.delete_outline,
+                      size: 18, color: AppColors.error),
+                  label: Text(
+                    "Discard, don't save",
+                    style: GoogleFonts.inter(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.error),
+                  ),
+                ),
+              ),
             ],
           ),
         ),

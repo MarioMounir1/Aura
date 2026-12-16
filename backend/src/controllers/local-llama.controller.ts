@@ -39,6 +39,8 @@ export interface LlamaMealResponse {
   source: "local_llama_inference";
   mealAnalysis: LlamaMealAnalysis;
   llamaRecommendation: LlamaRecommendation;
+  /** False when the app asked to save the meal itself once the user taps Done. */
+  saved?: boolean;
   /** Free AI scans left today after this one (null = unlimited). */
   scansRemaining?: number | null;
 }
@@ -231,7 +233,9 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
   const llamaRecommendation = generateRecommendation(mealAnalysis);
 
   // ── Step 6: Persist to MealLog (best-effort, non-blocking) ──
-  try {
+  // New app versions save on Done instead, so a discarded scan leaves nothing behind.
+  const saved = req.body.deferSave !== "1";
+  if (saved) try {
     await prisma.mealLog.create({
       data: {
         userId,
@@ -261,6 +265,7 @@ export async function scanLocalHandler(req: Request, res: Response): Promise<voi
     source:  "local_llama_inference",
     mealAnalysis,
     llamaRecommendation,
+    saved,
     scansRemaining,
   };
 

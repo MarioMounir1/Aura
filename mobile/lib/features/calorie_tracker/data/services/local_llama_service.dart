@@ -109,6 +109,7 @@ class LocalLlamaService {
     try {
       formData = FormData.fromMap({
         'scanType': scanType,
+        'deferSave': '1',
         'image': await MultipartFile.fromFile(
           imageFile.path,
           filename: 'meal_scan_${DateTime.now().millisecondsSinceEpoch}.jpg',

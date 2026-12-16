@@ -53,6 +53,24 @@ class ManualMealService {
     );
   }
 
+  /// Saves a scan the user confirmed with Done. Returns the new MealLog id.
+  Future<String> saveScannedMeal(LlamaMealAnalysis a, String category) async {
+    final type = category.toLowerCase();
+    final name = a.detectedFood.trim();
+    final res = await _dio.post<dynamic>('/meals/manual', data: {
+      if (name.isNotEmpty)
+        'mealName': name.length > 200 ? name.substring(0, 200) : name,
+      'calories': a.calories,
+      'protein': a.protein,
+      'carbs': a.carbs,
+      'fats': a.fats,
+      if (const ['breakfast', 'lunch', 'dinner', 'snack'].contains(type))
+        'mealType': type,
+      'source': 'image',
+    });
+    return res.data['data']['logId'].toString();
+  }
+
   // â”€â”€ Update MealLog (manual / ai scan) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
   Future<void> updateMealLog(

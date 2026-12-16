@@ -1164,8 +1164,21 @@ class _MealsDashboardState extends State<MealsDashboard> {
     );
   }
 
+  bool _isSavingScan = false;
+
   Future<void> _logResultToFeed(
       [LlamaMealResponse? updatedResult, String? category]) async {
+    if (_isSavingScan) return; // a second tap on Done would log the meal twice
+    _isSavingScan = true;
+    try {
+      await _saveResultToFeed(updatedResult, category);
+    } finally {
+      _isSavingScan = false;
+    }
+  }
+
+  Future<void> _saveResultToFeed(
+      LlamaMealResponse? updatedResult, String? category) async {
     final originalScan = _llamaResult;
     final resultToUse = updatedResult ?? _llamaResult;
     if (resultToUse == null) return;
@@ -1193,11 +1206,27 @@ class _MealsDashboardState extends State<MealsDashboard> {
         MealCategoryHelper.detectCategory(
             resultToUse.mealAnalysis.detectedFood, DateTime.now());
 
+    String? savedId;
+    if (originalScan != null && !originalScan.saved) {
+      try {
+        savedId = await _manualService.saveScannedMeal(
+            resultToUse.mealAnalysis, resolvedCategory);
+      } catch (e) {
+        // Stay on the result screen so Done can be tapped again.
+        if (mounted) {
+          _showErrorSnackbar(AppErrorHandler.getUserMessage(
+              e, 'Could not save this meal. Please try again.'));
+        }
+        return;
+      }
+      if (!mounted) return;
+    }
+
     final entry = MealEntry.fromLlamaResponse(
       resultToUse,
       imagePath: permanentImagePath ?? _selectedImage?.path,
       mealCategory: resolvedCategory,
-    );
+    ).copyWith(id: savedId);
 
     // Save image & category mapping locally so it persists across syncs & launches
     try {
@@ -1224,7 +1253,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
     // If user customized the meal name, macros, or serving multiplier before tapping Done,
     // update the backend MealLog row created during /ai/scan-meal so server & local match.
-    if (originalScan != null && updatedResult != null) {
+    if (originalScan != null && originalScan.saved && updatedResult != null) {
       final origA = originalScan.mealAnalysis;
       final newA = updatedResult.mealAnalysis;
       final wasEdited = origA.detectedFood != newA.detectedFood ||
@@ -1291,7 +1320,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
     });
 
     // Remove the auto-saved scan entry from backend so Weekly Insights & Dashboard stay in sync
-    if (discardedScan != null) {
+    if (discardedScan != null && discardedScan.saved) {
       try {
         final origA = discardedScan.mealAnalysis;
         final dateStr = _todayDateKey();
@@ -1641,7 +1670,14 @@ class _MealsDashboardState extends State<MealsDashboard> {
         await _shortcuts.removeFavorite(existing);
         if (mounted) setState(() => _favoriteIdsByName.remove(meal.foodName));
       } else {
-        final fav = await _shortcuts.addFavorite(meal.id);
+        final fav = await _shortcuts.addFavorite(meal.id, meal: {
+          'mealName': meal.foodName,
+          'restaurantName': meal.restaurantName,
+          'calories': meal.calories,
+          'protein': meal.protein,
+          'carbs': meal.carbs,
+          'fats': meal.fat,
+        });
         if (mounted) setState(() => _favoriteIdsByName[fav.mealName] = fav.id);
         _snack('Saved to favorites');
       }
