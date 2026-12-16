@@ -387,7 +387,7 @@ Respond strictly with a JSON object: {"dish_name": "${foodName}", "calories": nu
 
 // ── Helper Parser & Validator ──────────────────────────────
 
-function parseAndValidateResponse(parsed: any): MealAnalysisResult {
+export function parseAndValidateResponse(parsed: any): MealAnalysisResult {
   const isFood = parsed.is_food !== false;
   const rawDishName = String(parsed.dish_name || "").trim();
   const dishName = rawDishName.toLowerCase();
@@ -401,8 +401,10 @@ function parseAndValidateResponse(parsed: any): MealAnalysisResult {
   let fats = Math.max(0, Math.round(Number(parsed.fats || 0)));
   
   // ── Smart Diet / Zero Sugar & Zero-Calorie Beverage Sanitizer ─────────────
-  const isDietDrink = /(diet|zero|max|light|no sugar|sugar free|zero sugar)/i.test(dishName) && 
-                      /(coke|coca|pepsi|soda|cola|sprite|7up|seven up|dr pepper|fanta|drink|can|beverage)/i.test(dishName);
+  // Only when the drink is the whole scan: "Chicken and Coke Zero" must keep the chicken's macros.
+  const isDietDrink = !/\b(with|and|plus)\b|[,&+]/.test(dishName) &&
+                      /\b(diet|zero|max|light|no sugar|sugar[- ]free)\b/.test(dishName) &&
+                      /\b(coke|coca|pepsi|soda|cola|sprite|7up|seven up|dr pepper|fanta|drink|can|beverage)\b/.test(dishName);
 
   const isZeroCalDrink = isDietDrink || /(water|black coffee|espresso|americano|green tea|black tea|herbal tea|sparkling water|club soda|seltzer)/i.test(dishName);
 

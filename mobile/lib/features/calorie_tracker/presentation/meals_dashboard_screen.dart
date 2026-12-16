@@ -1744,7 +1744,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            // Bottom room for the shell's floating tab bar, or Done sits under it.
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             child: _buildAiCanvas(),
           ),
         ),
