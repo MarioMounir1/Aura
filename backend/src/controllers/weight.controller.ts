@@ -83,6 +83,73 @@ export async function logWeight(req: Request, res: Response): Promise<void> {
   }
 }
 
+// ── POST /api/v1/weight/import ───────────────────────────────
+// Bulk import from a health app. Idempotent: an entry with the same
+// timestamp as an existing one is skipped, so syncing twice adds nothing.
+// The profile weight only moves if the import holds the newest weigh-in.
+
+const ImportWeightsSchema = z.object({
+  entries: z
+    .array(
+      z.object({
+        weightKg: z.number().min(20).max(400),
+        loggedAt: z.string().datetime(),
+      }),
+    )
+    .min(1)
+    .max(200),
+});
+
+export async function importWeights(req: Request, res: Response): Promise<void> {
+  try {
+    const userId = req.user?.id;
+    if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
+
+    const parsed = ImportWeightsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Validation failed", details: parsed.error.flatten().fieldErrors });
+      return;
+    }
+
+    const now = Date.now();
+    const byTime = new Map<number, number>();
+    for (const e of parsed.data.entries) {
+      const t = new Date(e.loggedAt).getTime();
+      if (t <= now) byTime.set(t, e.weightKg); // drop future-dated entries
+    }
+
+    const existing = await prisma.weightLog.findMany({
+      where: { userId, loggedAt: { in: [...byTime.keys()].map((t) => new Date(t)) } },
+      select: { loggedAt: true },
+    });
+    for (const row of existing) byTime.delete(row.loggedAt.getTime());
+
+    if (byTime.size === 0) { res.json({ imported: 0 }); return; }
+
+    const fresh = [...byTime.entries()].sort((a, b) => b[0] - a[0]); // newest first
+    const latest = await prisma.weightLog.findFirst({
+      where: { userId },
+      orderBy: { loggedAt: "desc" },
+      select: { loggedAt: true },
+    });
+
+    const writes: unknown[] = [
+      prisma.weightLog.createMany({
+        data: fresh.map(([t, weightKg]) => ({ userId, weightKg, loggedAt: new Date(t) })),
+      }),
+    ];
+    if (!latest || fresh[0][0] > latest.loggedAt.getTime()) {
+      writes.push(prisma.user.update({ where: { id: userId }, data: { weightKg: fresh[0][1] } }));
+    }
+    await prisma.$transaction(writes as never);
+
+    res.status(201).json({ imported: fresh.length });
+  } catch (error) {
+    console.error("[weight] importWeights error:", error);
+    res.status(500).json({ error: "Internal server error" });
+  }
+}
+
 // ── GET /api/v1/weight/history ───────────────────────────────
 
 export async function getWeightHistory(req: Request, res: Response): Promise<void> {
