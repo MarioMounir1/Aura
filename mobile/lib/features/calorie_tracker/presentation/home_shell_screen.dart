@@ -217,6 +217,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                     ),
                   ),
                 ),
+              // The body shrinks for the keyboard, so the bar would sit on top of text fields.
+              if (MediaQuery.viewInsetsOf(context).bottom == 0)
               Positioned(
                 bottom: navBottom,
                 left: 16,

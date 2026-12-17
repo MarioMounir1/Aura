@@ -1113,12 +1113,15 @@ class _MealsDashboardState extends State<MealsDashboard> {
       });
       _showErrorSnackbar(e.message);
     } catch (e) {
+      debugPrint('Scan failed: $e');
       if (!mounted) return;
+      final permissionMessage = AppErrorHandler.permissionDeniedMessage(e);
+      final message = permissionMessage ?? 'Scan failed. Please try again.';
       setState(() {
-        _errorMessage = 'Scan failed. Please try again.';
+        _errorMessage = message;
         _layoutState = LayoutState.idle;
       });
-      _showErrorSnackbar('Scan failed. Please try again.');
+      _showErrorSnackbar(message, showSettings: permissionMessage != null);
     } finally {
       _isPickingImage = false;
     }
@@ -1410,7 +1413,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
     );
   }
 
-  void _showErrorSnackbar(String msg) {
+  void _showErrorSnackbar(String msg, {bool showSettings = false}) {
     if (!mounted) return;
     final cleanMsg = AppErrorHandler.getUserMessage(msg);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1421,6 +1424,12 @@ class _MealsDashboardState extends State<MealsDashboard> {
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: Color(0xFF443C36), width: 1),
         ),
+        duration: Duration(seconds: showSettings ? 8 : 4),
+        // A snackbar with an action stays up forever unless told otherwise.
+        persist: false,
+        action: showSettings
+            ? const SnackBarAction(label: 'Settings', onPressed: openAppSettings)
+            : null,
         content: Row(
           children: [
             const Icon(Icons.info_outline_rounded,
