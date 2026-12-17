@@ -50,6 +50,22 @@ class AppErrorHandler {
     return _interpretRawMessage(rawString, fallback);
   }
 
+  /// Message for a camera or photo permission the user has turned off,
+  /// or null when [error] is anything else.
+  static String? permissionDeniedMessage(Object error) {
+    if (error is! PlatformException) return null;
+    switch (error.code) {
+      case 'camera_access_denied':
+      case 'camera_access_restricted':
+        return 'Camera access is off. Turn it on in Settings to scan meals.';
+      case 'photo_access_denied':
+      case 'photo_access_restricted':
+        return 'Photo access is off. Turn it on in Settings to scan meals.';
+      default:
+        return null;
+    }
+  }
+
   /// Domain-aware message interpreter for string/exception representations
   static String _interpretRawMessage(String raw, String? fallback) {
     final lower = raw.toLowerCase();
