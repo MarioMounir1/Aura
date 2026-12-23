@@ -581,7 +581,7 @@ class _GoogleLogoPainter extends CustomPainter {
 
     // Green: #34A853
     final greenPaint = Paint()
-      ..color = const Color(0xFFDB8A67)
+      ..color = const Color(0xFF34A853)
       ..isAntiAlias = true
       ..style = PaintingStyle.fill;
     final greenPath = Path()
@@ -651,7 +651,9 @@ class AuraAppleButton extends StatelessWidget {
 
     final textTheme = Theme.of(context).textTheme;
 
-    return SizedBox(
+    return Container(
+      // The gap lives here so Android, which has no Apple button, gets none.
+      margin: const EdgeInsets.only(top: 12),
       width: double.infinity,
       height: 50,
       child: PressScale(
@@ -659,8 +661,8 @@ class AuraAppleButton extends StatelessWidget {
           child: ElevatedButton(
             onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AuraAuthTokens.brandDeep,
-              foregroundColor: Colors.white,
+              backgroundColor: Colors.white,
+              foregroundColor: Colors.black,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -669,18 +671,18 @@ class AuraAppleButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.apple_rounded, size: 20, color: Colors.white),
+                const Icon(Icons.apple_rounded, size: 20, color: Colors.black),
                 const SizedBox(width: 10),
                 Text(
                   'Continue with Apple',
                   style: GoogleFonts.inter(
                     textStyle: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: Colors.black,
                     ),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: Colors.black,
                   ),
                 ),
               ],

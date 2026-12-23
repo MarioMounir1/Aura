@@ -218,13 +218,34 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
                   ),
                 ),
               // The body shrinks for the keyboard, so the bar would sit on top of text fields.
-              if (MediaQuery.viewInsetsOf(context).bottom == 0)
-              Positioned(
-                bottom: navBottom,
-                left: 16,
-                right: 16,
-                child: _buildCustomNavBar(context),
-              ),
+              if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+                // Content fades out behind the bar instead of being cut by it.
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: navBottom + 84,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [theme.background.withOpacity(0), theme.background],
+                          // Solid by the bar's top edge, and clear of buttons pinned above it.
+                          stops: const [0, 0.18],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: navBottom,
+                  left: 16,
+                  right: 16,
+                  child: _buildCustomNavBar(context),
+                ),
+              ],
             ],
           ),
         ),
