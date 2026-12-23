@@ -298,7 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       onTap: _showForgotPasswordSheet,
                                       borderRadius: BorderRadius.circular(4),
                                       child: Text(
-                                        'Forgot\npassword?',
+                                        'Forgot password?',
                                         textAlign: TextAlign.right,
                                         style: GoogleFonts.inter(
                                           textStyle: textTheme.labelSmall?.copyWith(

@@ -32,6 +32,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/entities/meal_log_entity.dart';
+import '../domain/scan_tip.dart';
 import '../data/models/llama_meal_response.dart';
 import '../../../core/services/analytics_service.dart';
 import 'widgets/scan_share_card.dart';
@@ -206,7 +207,7 @@ class MealEntry {
   final List<IngredientBreakdown> ingredientsBreakdown;
   final String? mealCategory;
 
-  const MealEntry({
+  MealEntry({
     required this.id,
     required this.foodName,
     required this.restaurantName,
@@ -216,12 +217,13 @@ class MealEntry {
     required this.calories,
     required this.warnings,
     required this.isHighlyNutritious,
-    required this.createdAt,
+    required DateTime createdAt,
     required this.source,
     this.imagePath,
     required this.ingredientsBreakdown,
     this.mealCategory,
-  });
+    // The server sends UTC; everything here shows and groups by local time.
+  }) : createdAt = createdAt.toLocal();
 
   MealEntry copyWith({
     String? id,
@@ -267,7 +269,7 @@ class MealEntry {
         'calories': calories,
         'warnings': warnings.map((w) => w.toJson()).toList(),
         'isHighlyNutritious': isHighlyNutritious,
-        'createdAt': createdAt.toIso8601String(),
+        'createdAt': createdAt.toUtc().toIso8601String(),
         'source': source,
         'imagePath': imagePath,
         'mealCategory': mealCategory,
@@ -1783,13 +1785,21 @@ class _MealsDashboardState extends State<MealsDashboard> {
       ));
     }
 
+    if (_layoutState == LayoutState.resultLoaded) {
+      // Scrolls itself, so its buttons can stay pinned above the tab bar.
+      return Scaffold(
+        backgroundColor: context.auraTheme.background,
+        body: SafeArea(child: _buildAiCanvas()),
+      );
+    }
+
     if (_layoutState != LayoutState.idle) {
       return Scaffold(
         backgroundColor: context.auraTheme.background,
         body: SafeArea(
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            // Bottom room for the shell's floating tab bar, or Done sits under it.
+            // Bottom room for the shell's floating tab bar.
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             child: _buildAiCanvas(),
           ),
@@ -1938,6 +1948,20 @@ class _MealsDashboardState extends State<MealsDashboard> {
           key: const ValueKey('result'),
           llamaResult: _llamaResult!,
           selectedImage: _selectedImage,
+          tipFor: (calories, protein, carbs, fats) => scanTip(
+            calories: calories,
+            protein: protein,
+            carbs: carbs,
+            fats: fats,
+            eatenCalories: caloriesConsumed.round(),
+            eatenProtein: proteinConsumed.round(),
+            eatenCarbs: carbsConsumed.round(),
+            eatenFats: fatsConsumed.round(),
+            calorieTarget: caloriesTarget.round(),
+            proteinTarget: proteinTarget.round(),
+            carbsTarget: carbsTarget.round(),
+            fatsTarget: fatsTarget.round(),
+          ),
           onLogWithResult: (updated, [cat]) => _logResultToFeed(updated, cat),
           onLog: _logResultToFeed,
           onDiscard: _discardResult,

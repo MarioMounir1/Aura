@@ -22,7 +22,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
   static const List<Map<String, dynamic>> _aiSteps = [
     {
       'title': 'Detecting meal components...',
-      'subtitle': 'Local neural vision scan',
+      'subtitle': 'Looking at your photo',
       'icon': Icons.filter_center_focus_rounded,
     },
     {
@@ -648,6 +648,10 @@ class _ScannerReticlePainter extends CustomPainter {
 class _ResultCardWidget extends StatefulWidget {
   final LlamaMealResponse llamaResult;
   final File? selectedImage;
+
+  /// Coach line for the meal as currently edited and portioned.
+  final ({String text, bool isWarning})? Function(
+      int calories, int protein, int carbs, int fats) tipFor;
   final Function(LlamaMealResponse updatedResult, [String? category])?
       onLogWithResult;
   final VoidCallback onLog;
@@ -657,6 +661,7 @@ class _ResultCardWidget extends StatefulWidget {
     super.key,
     required this.llamaResult,
     this.selectedImage,
+    required this.tipFor,
     this.onLogWithResult,
     required this.onLog,
     required this.onDiscard,
@@ -1153,13 +1158,14 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
   @override
   Widget build(BuildContext context) {
     final theme = context.auraTheme;
-    final rec = widget.llamaResult.llamaRecommendation;
 
     final scaledCalories = (_calories * _servingMultiplier).round();
     final scaledProtein = (_protein * _servingMultiplier).round();
     final scaledCarbs = (_carbs * _servingMultiplier).round();
     final scaledFats = (_fats * _servingMultiplier).round();
 
+    final tip =
+        widget.tipFor(scaledCalories, scaledProtein, scaledCarbs, scaledFats);
     final healthScore = _calculateHealthScore(
         scaledCalories, scaledProtein, scaledCarbs, scaledFats);
     final categoryText = _getCategoryBadgeText();
@@ -1181,8 +1187,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
       ]);
     }
 
-    return Column(
-      key: const ValueKey('result'),
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // ——— 1. PHOTO HEADER WITH FLOATING ANNOTATION TAGS ———————————————————
@@ -1218,7 +1223,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                       ),
                     ),
                   ),
-                  // Verified Badge top-right
+                  // Estimate badge top-right
                   Positioned(
                     top: 14,
                     right: 14,
@@ -1234,11 +1239,11 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.verified_outlined,
+                          const Icon(Icons.auto_awesome,
                               size: 13, color: AppColors.cyan),
                           const SizedBox(width: 4),
                           Text(
-                            'Locally Verified',
+                            'AI estimate',
                             style: GoogleFonts.sora(
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
@@ -1407,8 +1412,6 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                                     fontWeight: FontWeight.bold,
                                     color: theme.textPrimary,
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -1566,18 +1569,18 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
               const SizedBox(height: 16),
 
               // ——— AI COACH NOTE —————————————————————————————————————————————————
-              if (rec.message.isNotEmpty)
+              if (tip != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: rec.triggerWarning
+                      color: tip.isWarning
                           ? AppColors.warning.withValues(alpha: 0.12)
                           : theme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: rec.triggerWarning
+                        color: tip.isWarning
                             ? AppColors.warning.withValues(alpha: 0.4)
                             : theme.primary.withValues(alpha: 0.4),
                       ),
@@ -1588,10 +1591,10 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         Row(
                           children: [
                             Icon(
-                              rec.triggerWarning
+                              tip.isWarning
                                   ? Icons.warning_amber_rounded
                                   : Icons.auto_awesome,
-                              color: rec.triggerWarning
+                              color: tip.isWarning
                                   ? AppColors.warning
                                   : theme.primary,
                               size: 16,
@@ -1602,7 +1605,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                               style: GoogleFonts.sora(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: rec.triggerWarning
+                                color: tip.isWarning
                                     ? AppColors.warning
                                     : theme.primary,
                               ),
@@ -1611,33 +1614,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          () {
-                            var msg = rec.message.trim();
-                            // Strip any internal model prefixes or legacy notices
-                            final prefixes = [
-                              'Llama Notice: ',
-                              'Llama Notice:',
-                              'Llama notice: ',
-                              'Llama notice:',
-                              'Llama says: ',
-                              'Llama says:',
-                              'Aura Coach: ',
-                              'Aura Coach:',
-                              'Aura notice: ',
-                              'Aura notice:',
-                              'Notice: ',
-                              'Notice:',
-                            ];
-                            for (final prefix in prefixes) {
-                              if (msg
-                                  .toLowerCase()
-                                  .startsWith(prefix.toLowerCase())) {
-                                msg = msg.substring(prefix.length).trimLeft();
-                                break;
-                              }
-                            }
-                            return msg;
-                          }(),
+                          tip.text,
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.4,
@@ -1680,54 +1657,6 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
 
               const SizedBox(height: 8),
 
-              // ——— 5. ACTION BUTTONS AT BOTTOM ————————————————————————————————
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                child: Row(
-                  children: [
-                    // Fix Results (Opens complete edit modal)
-                    Expanded(
-                      child: AppButton.secondary(
-                        label: 'Fix results',
-                        icon: Icons.tune_rounded,
-                        iconColor: AppColors.warning,
-                        onPressed: () => _showFullEditSheet(context),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    // Done (Logs verified / edited meal)
-                    Expanded(
-                      child: AppButton.primary(
-                        label: 'Done',
-                        icon: Icons.check_circle_rounded,
-                        onPressed: () {
-                          final updatedResponse = LlamaMealResponse(
-                            success: widget.llamaResult.success,
-                            source: widget.llamaResult.source,
-                            mealAnalysis: LlamaMealAnalysis(
-                              detectedFood: _foodName,
-                              calories: scaledCalories,
-                              protein: scaledProtein,
-                              carbs: scaledCarbs,
-                              fats: scaledFats,
-                            ),
-                            llamaRecommendation:
-                                widget.llamaResult.llamaRecommendation,
-                          );
-                          final cat = _selectedCategory ??
-                              MealCategoryHelper.detectCategory(
-                                  _foodName, DateTime.now());
-                          if (widget.onLogWithResult != null) {
-                            widget.onLogWithResult!(updatedResponse, cat);
-                          } else {
-                            widget.onLog();
-                          }
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               Center(
                 child: TextButton.icon(
                   onPressed: widget.onDiscard,
@@ -1740,6 +1669,66 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         fontWeight: FontWeight.w600,
                         color: AppColors.error),
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: content,
+          ),
+        ),
+        // Pinned, with bottom room for the shell's floating tab bar.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
+          child: Row(
+            children: [
+              // Fix Results (Opens complete edit modal)
+              Expanded(
+                child: AppButton.secondary(
+                  label: 'Fix results',
+                  icon: Icons.tune_rounded,
+                  iconColor: AppColors.warning,
+                  onPressed: () => _showFullEditSheet(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Done (Logs verified / edited meal)
+              Expanded(
+                child: AppButton.primary(
+                  label: 'Done',
+                  icon: Icons.check_circle_rounded,
+                  onPressed: () {
+                    final updatedResponse = LlamaMealResponse(
+                      success: widget.llamaResult.success,
+                      source: widget.llamaResult.source,
+                      mealAnalysis: LlamaMealAnalysis(
+                        detectedFood: _foodName,
+                        calories: scaledCalories,
+                        protein: scaledProtein,
+                        carbs: scaledCarbs,
+                        fats: scaledFats,
+                      ),
+                      llamaRecommendation:
+                          widget.llamaResult.llamaRecommendation,
+                    );
+                    final cat = _selectedCategory ??
+                        MealCategoryHelper.detectCategory(
+                            _foodName, DateTime.now());
+                    if (widget.onLogWithResult != null) {
+                      widget.onLogWithResult!(updatedResponse, cat);
+                    } else {
+                      widget.onLog();
+                    }
+                  },
                 ),
               ),
             ],

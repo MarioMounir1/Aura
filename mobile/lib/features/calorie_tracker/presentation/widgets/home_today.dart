@@ -123,6 +123,11 @@ class MacroRing extends StatelessWidget {
                               const SizedBox(height: 4),
                               Text(over ? 'kcal over' : 'kcal left',
                                   style: AppType.caption.copyWith(color: t.textSecondary)),
+                              if (calorieTarget > 0) ...[
+                                const SizedBox(height: 6),
+                                Text('${_fmt.format(calories.round())} of ${_fmt.format(calorieTarget.round())} eaten',
+                                    style: AppType.caption.copyWith(color: t.textSecondary, fontSize: 12)),
+                              ],
                             ],
                           ),
                         ),
@@ -191,10 +196,12 @@ class MacroBars extends StatelessWidget {
     final t = context.auraTheme;
     final stacked = isAccessibilityTextSize(context);
 
-    Widget bar(String label, double v, double target, Color c) {
+    // Extra protein is fine, so going over it isn't shown as a warning.
+    Widget bar(String label, double v, double target, Color c, {bool warnOver = true}) {
+      final over = target > 0 ? v.round() - target.round() : 0;
       final p = target > 0 ? (v / target).clamp(0.0, 1.0) : 0.0;
       return Semantics(
-        label: '$label ${v.round()} of ${target.round()} grams',
+        label: '$label ${v.round()} of ${target.round()} grams${over > 0 ? ', $over over' : ''}',
         excludeSemantics: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +216,11 @@ class MacroBars extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text('${v.round()} / ${target.round()} g', style: AppType.caption.copyWith(color: t.textSecondary)),
+            Text(over > 0 ? '$over g over' : '${v.round()} / ${target.round()} g',
+                style: AppType.caption.copyWith(
+                  color: over > 0 && warnOver ? t.warning : t.textSecondary,
+                  fontWeight: over > 0 ? FontWeight.w600 : null,
+                )),
             const SizedBox(height: AppSpace.sm),
             ClipRRect(
               borderRadius: BorderRadius.circular(3),
@@ -226,7 +237,7 @@ class MacroBars extends StatelessWidget {
     }
 
     final bars = [
-      bar('Protein', protein, proteinTarget, t.protein),
+      bar('Protein', protein, proteinTarget, t.protein, warnOver: false),
       bar('Carbs', carbs, carbsTarget, t.carbs),
       bar('Fats', fats, fatsTarget, t.fats),
     ];

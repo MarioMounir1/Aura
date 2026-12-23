@@ -383,7 +383,7 @@ class _MealTimelineTile extends StatelessWidget {
                               const SizedBox(height: 3),
                               Text(
                                 meal.foodName,
-                                maxLines: 2,
+                                maxLines: 4,
                                 overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.inter(
                                   fontSize: 12.5,
