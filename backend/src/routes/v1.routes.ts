@@ -5,7 +5,7 @@
 // ============================================================
 
 import { Router } from "express";
-import { register, login, getMe, updateGoals, googleLogin, appleLogin, upgradeUser, unsubscribeUser, syncSubscription, revenueCatWebhook, forgotPassword, resetPassword } from "../controllers/user.controller";
+import { register, login, getMe, deleteAccount, updateGoals, googleLogin, appleLogin, upgradeUser, unsubscribeUser, syncSubscription, revenueCatWebhook, forgotPassword, resetPassword } from "../controllers/user.controller";
 import { analyzeMealHandler, manualLogMealHandler, updateMealLog, voiceLogMealHandler, estimateTextMealHandler } from "../controllers/meal.controller";
 import { getDailyBriefingHandler, getWeeklyInsightsHandler } from "../controllers/coach.controller";
 import { scanLocalHandler, getAiUsageHandler } from "../controllers/local-llama.controller";
@@ -20,7 +20,7 @@ import { logFood, getTodayFoodLogs, deleteFoodLog, updateFoodLog } from "../cont
 import { logWater, getTodayWater, deleteWaterLog } from "../controllers/water.controller";
 import { logWeight, importWeights, getWeightHistory, deleteWeightLog } from "../controllers/weight.controller";
 import { getTodayMealPlan, getWeekMealPlan, generateMealPlan, markAsEaten } from "../controllers/meal-plan.controller";
-import { setupWorkoutRoutine, getWorkoutRoutine, startSession, addExercise, logSet, finishSession, getAvailableExercises, getExerciseAlternatives, swapSessionExercise, overrideSessionType, recommendWorkoutRoutine, interpretWorkoutSessionRequest, getWeeklyRecap, getExerciseFormGuide } from "../controllers/workout.controller";
+import { setupWorkoutRoutine, getWorkoutRoutine, startSession, addExercise, logSet, finishSession, saveSession, discardSession, getAvailableExercises, getExerciseAlternatives, swapSessionExercise, overrideSessionType, recommendWorkoutRoutine, interpretWorkoutSessionRequest, getWeeklyRecap, getExerciseFormGuide } from "../controllers/workout.controller";
 import { registerDeviceToken, unregisterDeviceToken, getNotificationPreferences, updateNotificationPreferences } from "../controllers/notification.controller";
 import { requireAuth } from "../middleware/auth.middleware";
 import { analyzeMealLimiter, authLimiter, barcodeLimiter, aiCoachLimiter } from "../middleware/rateLimit.middleware";
@@ -72,6 +72,13 @@ router.post("/auth/reset-password", authLimiter, resetPassword);
  * @access  Private (JWT required)
  */
 router.get("/users/me", requireAuth, getMe);
+
+/**
+ * @route   DELETE /api/v1/users/me
+ * @desc    Permanently delete the signed-in user and all of their data
+ * @access  Private (JWT required)
+ */
+router.delete("/users/me", requireAuth, deleteAccount);
 
 /**
  * @route   POST /api/v1/users/me/upgrade
@@ -465,6 +472,21 @@ router.post("/workouts/session/set", requireAuth, logSet);
  * @access  Private (JWT required)
  */
 router.post("/workouts/session/:id/finish", requireAuth, finishSession);
+
+/**
+ * @route   PUT /api/v1/workouts/session/:id
+ * @desc    Save a finished workout in full. Safe to send again, so the app can
+ *          keep a workout done offline and send it later.
+ * @access  Private (JWT required)
+ */
+router.put("/workouts/session/:id", requireAuth, saveSession);
+
+/**
+ * @route   DELETE /api/v1/workouts/session/:id
+ * @desc    Discard a workout session and everything logged in it
+ * @access  Private (JWT required)
+ */
+router.delete("/workouts/session/:id", requireAuth, discardSession);
 
 /**
  * @route   GET /api/v1/workouts/exercises/:id/alternatives

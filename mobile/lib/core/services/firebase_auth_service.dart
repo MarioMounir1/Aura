@@ -128,6 +128,18 @@ class FirebaseAuthService {
     }
   }
 
+  // ── Delete ────────────────────────────────────────────────────
+
+  /// Removes the Firebase record behind Google sign-in. Firebase refuses when
+  /// the sign-in is old; the Aura account is already deleted by then.
+  Future<void> deleteUser() async {
+    try {
+      await currentUser?.delete();
+    } catch (e) {
+      debugPrint('Firebase user not deleted: $e');
+    }
+  }
+
   // ── Sign Out ──────────────────────────────────────────────────
 
   Future<void> signOut() async {

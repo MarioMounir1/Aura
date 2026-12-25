@@ -9,12 +9,13 @@ abstract class WorkoutEvent extends Equatable {
 }
 
 class StartWorkoutSession extends WorkoutEvent {
+  final String sessionId;
   final String sessionName;
   final List<SessionExercise>? initialExercises;
-  const StartWorkoutSession(this.sessionName, {this.initialExercises});
+  const StartWorkoutSession(this.sessionId, this.sessionName, {this.initialExercises});
 
   @override
-  List<Object> get props => [sessionName];
+  List<Object> get props => [sessionId, sessionName];
 }
 
 class FetchAvailableExercises extends WorkoutEvent {
@@ -46,8 +47,13 @@ class LogSetEvent extends WorkoutEvent {
   List<Object> get props => [setIndex, weightKg, reps, workoutExerciseId];
 }
 
+/// The workout is over and stored; [message] sums it up for the user.
 class FinishWorkoutSession extends WorkoutEvent {
-  const FinishWorkoutSession();
+  final String message;
+  const FinishWorkoutSession(this.message);
+
+  @override
+  List<Object> get props => [message];
 }
 
 class SwapWorkoutExercise extends WorkoutEvent {

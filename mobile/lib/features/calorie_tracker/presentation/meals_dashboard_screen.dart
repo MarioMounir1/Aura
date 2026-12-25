@@ -49,6 +49,7 @@ import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/constants.dart';
+import '../../../../core/utils/number_input.dart';
 import '../../../../core/widgets/app_button.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
@@ -206,6 +207,7 @@ class MealEntry {
   final String? imagePath;
   final List<IngredientBreakdown> ingredientsBreakdown;
   final String? mealCategory;
+  final double servings; // only food-database entries have more or less than 1
 
   MealEntry({
     required this.id,
@@ -222,6 +224,7 @@ class MealEntry {
     this.imagePath,
     required this.ingredientsBreakdown,
     this.mealCategory,
+    this.servings = 1,
     // The server sends UTC; everything here shows and groups by local time.
   }) : createdAt = createdAt.toLocal();
 
@@ -240,6 +243,7 @@ class MealEntry {
     String? imagePath,
     List<IngredientBreakdown>? ingredientsBreakdown,
     String? mealCategory,
+    double? servings,
   }) {
     return MealEntry(
       id: id ?? this.id,
@@ -256,6 +260,7 @@ class MealEntry {
       imagePath: imagePath ?? this.imagePath,
       ingredientsBreakdown: ingredientsBreakdown ?? this.ingredientsBreakdown,
       mealCategory: mealCategory ?? this.mealCategory,
+      servings: servings ?? this.servings,
     );
   }
 
@@ -273,6 +278,7 @@ class MealEntry {
         'source': source,
         'imagePath': imagePath,
         'mealCategory': mealCategory,
+        'servings': servings,
       };
 
   factory MealEntry.fromJson(Map<String, dynamic> json) {
@@ -297,6 +303,7 @@ class MealEntry {
       imagePath: json['imagePath'] as String?,
       ingredientsBreakdown: const [],
       mealCategory: json['mealCategory'] as String?,
+      servings: (json['servings'] as num?)?.toDouble() ?? 1,
     );
   }
 
@@ -667,6 +674,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
               imagePath: null,
               ingredientsBreakdown: const [],
               mealCategory: cachedCat,
+              servings: servings,
             ));
           }
         }
@@ -675,12 +683,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       if (anyResponseSucceeded && mounted) {
         _hasSyncedLogs = true;
         setState(() {
-          if (logs.isEmpty) {
-            logs = fetchedEntries
-              ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-          } else {
-            _mergeIntoLogs(fetchedEntries);
-          }
+          _mergeIntoLogs(fetchedEntries);
           _recalcTotals();
         });
         await _saveTodayLogsToPrefs();
@@ -690,7 +693,13 @@ class _MealsDashboardState extends State<MealsDashboard> {
     }
   }
 
-  void _mergeIntoLogs(List<MealEntry> incoming) {
+  /// Meals deleted here, so an answer that was already on its way when they
+  /// were deleted doesn't bring them back.
+  final Set<String> _deletedMealIds = {};
+
+  void _mergeIntoLogs(List<MealEntry> fetched) {
+    final incoming =
+        fetched.where((m) => !_deletedMealIds.contains(m.id)).toList();
     if (incoming.isEmpty) return;
     final Map<String, MealEntry> map = {};
 
@@ -791,6 +800,19 @@ class _MealsDashboardState extends State<MealsDashboard> {
           .where((e) => _isSameLocalDay(e.createdAt, DateTime.now()))
           .toList()
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      // The type picked when logging, for a phone that has no copy of it.
+      const categories = {
+        'breakfast': 'Breakfast',
+        'lunch': 'Lunch',
+        'dinner': 'Dinner',
+        'snack': 'Snack',
+      };
+      final entries = widget.foodSummary?['entries'];
+      final categoryById = {
+        if (entries is List)
+          for (final e in entries.whereType<Map>())
+            e['id']: categories[e['mealType']],
+      };
       final incoming = sortedEntities.map((entity) {
         final isNutritious = entity.protein > 25 && entity.calories < 400;
         final List<MealWarning> warnings = [];
@@ -818,14 +840,12 @@ class _MealsDashboardState extends State<MealsDashboard> {
           source: entity.source,
           imagePath: entity.imageUrl,
           ingredientsBreakdown: entity.ingredientsBreakdown,
+          servings: entity.servings,
+          mealCategory: categoryById[entity.id],
         );
       }).toList();
 
-      if (logs.isEmpty) {
-        logs = incoming;
-      } else {
-        _mergeIntoLogs(incoming);
-      }
+      _mergeIntoLogs(incoming);
     }
     _recalcTotals();
   }
@@ -1367,51 +1387,63 @@ class _MealsDashboardState extends State<MealsDashboard> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ManualLogSheet(
-        onSaved: (entry) {
-          setState(() {
-            logs.insert(0, entry);
-            _recalcTotals();
-          });
-          _saveTodayLogsToPrefs();
-          try {
-            context.read<DashboardBloc>().add(const RefreshDashboard());
-          } catch (_) {}
-          _fetchTodayMeals();
-        },
         service: _manualService,
-        onError: _showErrorSnackbar,
+        onSaved: (entry) => _onMealsChanged(() => logs.insert(0, entry)),
       ),
     );
   }
 
-  void _showEditSheet(MealEntry meal) {
-    final idx = logs.indexOf(meal);
+  Future<void> _showEditSheet(MealEntry tapped) async {
+    final meal = await _withServerId(tapped);
+    if (!mounted) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ManualLogSheet(
         initialEntry: meal,
-        onSaved: (updated) {
-          setState(() {
-            if (idx >= 0 && idx < logs.length) {
-              logs[idx] = updated;
-            } else {
-              logs.insert(0, updated);
-            }
-            _recalcTotals();
-          });
-          _saveTodayLogsToPrefs();
-          try {
-            context.read<DashboardBloc>().add(const RefreshDashboard());
-          } catch (_) {}
-          _fetchTodayMeals();
-        },
         service: _manualService,
-        onError: _showErrorSnackbar,
+        onSaved: (updated) => _onMealsChanged(() {
+          final idx = logs.indexWhere((m) => m.id == updated.id);
+          if (idx >= 0) {
+            logs[idx] = updated;
+          } else {
+            logs.insert(0, updated);
+          }
+        }),
+        onDeleted: () => _onMealsChanged(() {
+          _deletedMealIds.add(meal.id);
+          logs.removeWhere((m) => m.id == meal.id);
+        }),
       ),
+    );
+  }
+
+  void _onMealsChanged(VoidCallback change) {
+    setState(() {
+      change();
+      _recalcTotals();
+    });
+    _saveTodayLogsToPrefs();
+    _refreshAfterLogging();
+  }
+
+  /// A meal added a moment ago can still have a temporary id made on the phone,
+  /// which the server doesn't know. Syncs to get the real one.
+  Future<MealEntry> _withServerId(MealEntry meal) async {
+    bool isTemporary(MealEntry m) => int.tryParse(m.id) != null;
+    if (!isTemporary(meal)) return meal;
+    await _fetchTodayMeals();
+    return logs.firstWhere(
+      (m) =>
+          !isTemporary(m) &&
+          m.foodName == meal.foodName &&
+          (m.calories - meal.calories).abs() < 2,
+      orElse: () => meal,
     );
   }
 
@@ -1905,11 +1937,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
                       meal: meal,
                       isLast: index == logs.length - 1,
                       onTap: () => _showEditSheet(meal),
-                      // Food-database entries aren't meal logs, so they can't be starred
                       isFavorite: _favoriteIdsByName.containsKey(meal.foodName),
-                      onToggleFavorite: meal.source == 'food_db'
-                          ? null
-                          : () => _toggleFavorite(meal),
+                      onToggleFavorite: () => _toggleFavorite(meal),
                     );
                   },
                 ),

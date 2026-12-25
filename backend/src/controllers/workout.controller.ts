@@ -9,8 +9,9 @@
 import { checkUsage, recordUsage, sendLimitResponse, COACH_USAGE_TYPE } from "../services/usage.service";
 import { Request, Response } from "express";
 import { z } from "zod";
+import type { WorkoutSession } from "@prisma/client";
 import prisma from "../services/prisma.service";
-import { WorkoutService } from "../services/workout.service";
+import { COMPLETED_SESSION, WorkoutService } from "../services/workout.service";
 import { generateWorkoutCoachNote, generateExerciseCoachNote, generateRoutineRecommendationNote, generateSwapSuggestionNote, generateWorkoutSummaryNote, generateOvertrainingNote, interpretSessionRequest, generateWeeklyRecapNote, generateExerciseAlternatives, generateSessionRecommendations, generateExerciseFormGuide } from "../services/coach.service";
 import { sendPostWorkoutReplenishNotification, sendPlateauAlertNotification } from "../services/notification.service";
 
@@ -59,6 +60,7 @@ const SetupSchema = z.object({
 });
 
 const StartSessionSchema = z.object({ 
+  id: z.string().uuid().optional(),
   name: z.string().min(1),
   exercises: z.array(z.object({
     id: z.string().nullish(), // Exercise DB id
@@ -70,7 +72,41 @@ const StartSessionSchema = z.object({
   })).nullish()
 });
 const AddExerciseSchema = z.object({ sessionId: z.string(), exerciseId: z.string(), order: z.number().int(), notes: z.string().optional() });
-const LogSetSchema = z.object({ workoutExerciseId: z.string(), setNumber: z.number().int(), reps: z.number().int().optional(), weightKg: z.number().optional(), rpe: z.number().optional() });
+const RepsSchema = z.number().int().min(0).max(1000);
+const WeightSchema = z.number().min(0).max(1000);
+const LogSetSchema = z.object({
+  workoutExerciseId: z.string(),
+  setNumber: z.number().int().min(1).max(100),
+  reps: RepsSchema.optional(),
+  weightKg: WeightSchema.optional(),
+  rpe: z.number().int().min(1).max(10).optional(),
+});
+const SaveSessionSchema = z
+  .object({
+    name: z.string().min(1).max(200),
+    startedAt: z.coerce.date(),
+    endedAt: z.coerce.date(),
+    notes: z.string().max(2000).optional(),
+    exercises: z
+      .array(
+        z.object({
+          id: z.string().nullish(),
+          name: z.string().min(1).max(200),
+          muscleGroup: z.string().max(200).nullish(),
+          sets: z
+            .array(
+              z.object({
+                setNumber: z.number().int().min(1).max(100),
+                reps: RepsSchema,
+                weightKg: WeightSchema,
+              })
+            )
+            .max(100),
+        })
+      )
+      .max(50),
+  })
+  .refine((w) => w.endedAt >= w.startedAt, "endedAt is before startedAt");
 
 // ── Static exercise catalogue per day type (Standard 5 Exercises Per Session) ──
 const DAY_EXERCISES: Record<string, SessionExercise[]> = {
@@ -797,7 +833,7 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
     // Compute workout streak ONLY from completed/finished sessions
     let streakDays = 0;
     const allSessions = await prisma.workoutSession.findMany({
-      where: { userId, endedAt: { not: null } },
+      where: { userId, ...COMPLETED_SESSION },
       select: { startedAt: true },
       orderBy: { startedAt: 'desc' },
     });
@@ -839,7 +875,7 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
       prisma.workoutSession.findMany({
         where: {
           userId,
-          endedAt: { not: null },
+          ...COMPLETED_SESSION,
           startedAt: {
             gte: startOfWeek,
             lt: endOfWeek,
@@ -1018,7 +1054,7 @@ export async function startSession(req: Request, res: Response): Promise<void> {
     }
     
     const userId = req.user!.id;
-    const session = await WorkoutService.startWorkoutSession(userId, parsed.data.name, parsed.data.exercises ?? undefined);
+    const session = await WorkoutService.startWorkoutSession(userId, parsed.data.name, parsed.data.exercises ?? undefined, parsed.data.id);
     res.status(200).json({ success: true, data: session });
   } catch (err) {
     console.error("❌ [Workout] startSession error:", err);
@@ -1035,6 +1071,11 @@ export async function addExercise(req: Request, res: Response): Promise<void> {
       return;
     }
     
+    if (!(await WorkoutService.ownsSession(req.user!.id, parsed.data.sessionId))) {
+      res.status(404).json({ success: false, error: "Workout not found" });
+      return;
+    }
+
     const exercise = await WorkoutService.addExerciseToSession(
       parsed.data.sessionId, parsed.data.exerciseId, parsed.data.order, parsed.data.notes
     );
@@ -1053,6 +1094,11 @@ export async function logSet(req: Request, res: Response): Promise<void> {
       return;
     }
     
+    if (!(await WorkoutService.ownsWorkoutExercise(req.user!.id, parsed.data.workoutExerciseId))) {
+      res.status(404).json({ success: false, error: "Workout not found" });
+      return;
+    }
+
     const set = await WorkoutService.logSet(
       parsed.data.workoutExerciseId, parsed.data.setNumber, parsed.data.reps, parsed.data.weightKg, parsed.data.rpe
     );
@@ -1066,134 +1112,177 @@ export async function logSet(req: Request, res: Response): Promise<void> {
 export async function finishSession(req: Request, res: Response): Promise<void> {
   try {
     const sessionId = req.params.id;
-    const session = await WorkoutService.finishSession(sessionId, req.body.notes);
-
-    // Fetch full session details with completed exercises and sets
-    const fullSession = await prisma.workoutSession.findUnique({
-      where: { id: sessionId },
-      include: {
-        exercises: {
-          include: {
-            exercise: true,
-            sets: true,
-          },
-        },
-      },
-    });
-
-    let prsAchieved: string[] = [];
-    let exercisesLogged = 0;
-    let totalSetsCompleted = 0;
-
-    if (fullSession) {
-      for (const we of fullSession.exercises) {
-        const completedSets = we.sets.filter((s) => s.isCompleted && s.weightKg != null && s.reps != null);
-        if (completedSets.length > 0) {
-          exercisesLogged++;
-          totalSetsCompleted += completedSets.length;
-
-          // Find top set in this session
-          completedSets.sort((a, b) => (b.weightKg! * b.reps!) - (a.weightKg! * a.reps!));
-          const sessionTopSet = completedSets[0];
-
-          // Check historical best set before this session
-          const previousBest = await prisma.exerciseSet.findFirst({
-            where: {
-              isCompleted: true,
-              weightKg: { not: null },
-              reps: { not: null },
-              workoutExercise: {
-                exerciseId: we.exerciseId,
-                sessionId: { not: sessionId },
-                session: { userId: fullSession.userId },
-              },
-            },
-            orderBy: [{ weightKg: "desc" }, { reps: "desc" }],
-          });
-
-          if (previousBest && previousBest.weightKg != null && previousBest.reps != null) {
-            if (
-              sessionTopSet.weightKg! > previousBest.weightKg ||
-              (sessionTopSet.weightKg! === previousBest.weightKg && sessionTopSet.reps! > previousBest.reps)
-            ) {
-              prsAchieved.push(`${we.exercise.name}: ${sessionTopSet.weightKg}kg × ${sessionTopSet.reps} reps`);
-            }
-          } else if (sessionTopSet.weightKg! > 0) {
-            // First time logging this exercise
-            prsAchieved.push(`${we.exercise.name}: ${sessionTopSet.weightKg}kg × ${sessionTopSet.reps} reps`);
-          }
-        }
-      }
+    if (!(await WorkoutService.ownsSession(req.user!.id, sessionId))) {
+      res.status(404).json({ success: false, error: "Workout not found" });
+      return;
     }
-
-    const summaryNote = await generateWorkoutSummaryNote({
-      sessionName: session.name || "Workout",
-      exercisesLogged,
-      totalSetsCompleted,
-      prsAchieved,
-    });
-
-    // ── Dispatch Push Notifications (Post-Workout Replenishment & Plateau Alerts) ──
-    try {
-      const user = await prisma.user.findUnique({
-        where: { id: session.userId },
-        select: { notifyWorkoutReminders: true, notifyAiCoachInsights: true },
-      });
-
-      // Calculate total volume lifted
-      let totalVolumeKg = 0;
-      if (fullSession) {
-        for (const we of fullSession.exercises) {
-          for (const s of we.sets) {
-            if (s.isCompleted && s.weightKg && s.reps) {
-              totalVolumeKg += s.weightKg * s.reps;
-            }
-          }
-        }
-      }
-
-      // 1. Post-workout replenishment alert (15 minutes later)
-      if (user?.notifyWorkoutReminders && totalSetsCompleted > 0) {
-        setTimeout(() => {
-          sendPostWorkoutReplenishNotification(
-            session.userId,
-            totalVolumeKg,
-            totalSetsCompleted
-          ).catch((err) => console.error("⚠️ Failed to dispatch post-workout notification:", err));
-        }, 15 * 60 * 1000);
-      }
-
-      // 2. Plateau breaker alert (if stalled for 3 sessions)
-      if (user?.notifyAiCoachInsights && fullSession) {
-        for (const we of fullSession.exercises) {
-          const trend = await getRecentPerformanceTrend(fullSession.userId, we.exerciseId);
-          if (trend.isPlateaued && trend.history.length >= 3) {
-            const stalledWeight = trend.history[0].weight;
-            sendPlateauAlertNotification(
-              fullSession.userId,
-              we.exercise.name,
-              stalledWeight
-            ).catch((err) => console.error("⚠️ Failed to dispatch plateau alert:", err));
-            break; // Send for one key exercise per session to avoid notification spam
-          }
-        }
-      }
-    } catch (pushErr) {
-      console.error("⚠️ [Workout] Push notification dispatch error:", pushErr);
-    }
-
-    res.status(200).json({
-      success: true,
-      data: {
-        ...session,
-        summaryNote,
-        prsAchieved,
-      },
-    });
+    const session = await WorkoutService.finishSession(sessionId, req.body?.notes);
+    await sendFinishedSession(res, session);
   } catch (err) {
     console.error("❌ [Workout] finishSession error:", err);
     res.status(500).json({ success: false, error: "Internal server error" });
   }
+}
+
+// ── PUT /api/v1/workouts/session/:id ────────────────────────────
+export async function saveSession(req: Request, res: Response): Promise<void> {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    const parsed = SaveSessionSchema.safeParse(req.body);
+    if (!id.success || !parsed.success) {
+      res.status(400).json({ success: false, error: "Invalid workout", details: parsed.error?.flatten() });
+      return;
+    }
+
+    const session = await WorkoutService.saveFinishedSession(req.user!.id, id.data, parsed.data);
+    if (!session) {
+      res.status(404).json({ success: false, error: "Workout not found" });
+      return;
+    }
+    await sendFinishedSession(res, session);
+  } catch (err) {
+    console.error("❌ [Workout] saveSession error:", err);
+    res.status(500).json({ success: false, error: "Internal server error" });
+  }
+}
+
+// ── DELETE /api/v1/workouts/session/:id ────────────────────────────
+export async function discardSession(req: Request, res: Response): Promise<void> {
+  try {
+    await WorkoutService.discardSession(req.user!.id, req.params.id);
+    res.status(200).json({ success: true });
+  } catch (err) {
+    console.error("❌ [Workout] discardSession error:", err);
+    res.status(500).json({ success: false, error: "Internal server error" });
+  }
+}
+
+/** Replies with the summary and records of a session that was just finished. */
+async function sendFinishedSession(res: Response, session: WorkoutSession): Promise<void> {
+  const sessionId = session.id;
+
+  // Fetch full session details with completed exercises and sets
+  const fullSession = await prisma.workoutSession.findUnique({
+    where: { id: sessionId },
+    include: {
+      exercises: {
+        include: {
+          exercise: true,
+          sets: true,
+        },
+      },
+    },
+  });
+
+  let prsAchieved: string[] = [];
+  let exercisesLogged = 0;
+  let totalSetsCompleted = 0;
+
+  if (fullSession) {
+    for (const we of fullSession.exercises) {
+      const completedSets = we.sets.filter((s) => s.isCompleted && s.weightKg != null && s.reps != null);
+      if (completedSets.length > 0) {
+        exercisesLogged++;
+        totalSetsCompleted += completedSets.length;
+
+        // Find top set in this session
+        completedSets.sort((a, b) => (b.weightKg! * b.reps!) - (a.weightKg! * a.reps!));
+        const sessionTopSet = completedSets[0];
+
+        // Check historical best set before this session
+        const previousBest = await prisma.exerciseSet.findFirst({
+          where: {
+            isCompleted: true,
+            weightKg: { not: null },
+            reps: { not: null },
+            workoutExercise: {
+              exerciseId: we.exerciseId,
+              sessionId: { not: sessionId },
+              session: { userId: fullSession.userId },
+            },
+          },
+          orderBy: [{ weightKg: "desc" }, { reps: "desc" }],
+        });
+
+        if (previousBest && previousBest.weightKg != null && previousBest.reps != null) {
+          if (
+            sessionTopSet.weightKg! > previousBest.weightKg ||
+            (sessionTopSet.weightKg! === previousBest.weightKg && sessionTopSet.reps! > previousBest.reps)
+          ) {
+            prsAchieved.push(`${we.exercise.name}: ${sessionTopSet.weightKg}kg × ${sessionTopSet.reps} reps`);
+          }
+        } else if (sessionTopSet.weightKg! > 0) {
+          // First time logging this exercise
+          prsAchieved.push(`${we.exercise.name}: ${sessionTopSet.weightKg}kg × ${sessionTopSet.reps} reps`);
+        }
+      }
+    }
+  }
+
+  const summaryNote = await generateWorkoutSummaryNote({
+    sessionName: session.name || "Workout",
+    exercisesLogged,
+    totalSetsCompleted,
+    prsAchieved,
+  });
+
+  // ── Dispatch Push Notifications (Post-Workout Replenishment & Plateau Alerts) ──
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: session.userId },
+      select: { notifyWorkoutReminders: true, notifyAiCoachInsights: true },
+    });
+
+    // Calculate total volume lifted
+    let totalVolumeKg = 0;
+    if (fullSession) {
+      for (const we of fullSession.exercises) {
+        for (const s of we.sets) {
+          if (s.isCompleted && s.weightKg && s.reps) {
+            totalVolumeKg += s.weightKg * s.reps;
+          }
+        }
+      }
+    }
+
+    // 1. Post-workout replenishment alert (15 minutes later)
+    if (user?.notifyWorkoutReminders && totalSetsCompleted > 0) {
+      setTimeout(() => {
+        sendPostWorkoutReplenishNotification(
+          session.userId,
+          totalVolumeKg,
+          totalSetsCompleted
+        ).catch((err) => console.error("⚠️ Failed to dispatch post-workout notification:", err));
+      }, 15 * 60 * 1000);
+    }
+
+    // 2. Plateau breaker alert (if stalled for 3 sessions)
+    if (user?.notifyAiCoachInsights && fullSession) {
+      for (const we of fullSession.exercises) {
+        const trend = await getRecentPerformanceTrend(fullSession.userId, we.exerciseId);
+        if (trend.isPlateaued && trend.history.length >= 3) {
+          const stalledWeight = trend.history[0].weight;
+          sendPlateauAlertNotification(
+            fullSession.userId,
+            we.exercise.name,
+            stalledWeight
+          ).catch((err) => console.error("⚠️ Failed to dispatch plateau alert:", err));
+          break; // Send for one key exercise per session to avoid notification spam
+        }
+      }
+    }
+  } catch (pushErr) {
+    console.error("⚠️ [Workout] Push notification dispatch error:", pushErr);
+  }
+
+  res.status(200).json({
+    success: true,
+    data: {
+      ...session,
+      summaryNote,
+      prsAchieved,
+    },
+  });
 }
 
 // ── In-memory alternatives cache (5-min TTL per exerciseId) ─
@@ -1242,6 +1331,11 @@ export async function swapSessionExercise(req: Request, res: Response): Promise<
   }
 
   try {
+    if (!(await WorkoutService.ownsWorkoutExercise(req.user!.id, workoutExerciseId))) {
+      res.status(404).json({ success: false, error: "Workout not found" });
+      return;
+    }
+
     // 1. Perform Swap
     const updated = await prisma.workoutExercise.update({
       where: { id: workoutExerciseId },
@@ -2060,7 +2154,7 @@ export async function getWeeklyRecap(req: Request, res: Response): Promise<void>
       where: {
         userId,
         startedAt: { gte: startOfWeek, lt: endOfWeek },
-        endedAt: { not: null },
+        ...COMPLETED_SESSION,
       },
       include: {
         exercises: {

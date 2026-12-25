@@ -21,6 +21,9 @@ abstract class AuthRepository {
   /// Logout and clear tokens
   Future<void> logout();
 
+  /// Permanently delete the account on the server and its data on this phone
+  Future<Either<Failure, void>> deleteAccount();
+
   /// Check if user is currently logged in
   Future<bool> checkAuthStatus();
 

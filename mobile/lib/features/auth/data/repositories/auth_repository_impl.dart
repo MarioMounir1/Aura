@@ -8,6 +8,7 @@ import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/firebase_auth_service.dart';
 import '../../../../core/services/home_widget_service.dart';
+import '../../../../core/services/local_user_data.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../models/auth_models.dart';
 
@@ -20,6 +21,18 @@ class AuthRepositoryImpl implements AuthRepository {
     FirebaseAuthService? firebaseAuthService,
   }) : _firebaseAuthService =
            firebaseAuthService ?? FirebaseAuthService.instance;
+
+  /// Stores the signed-in user, clearing what a previous person left behind.
+  Future<String> _startSession(Response<dynamic> response) async {
+    final responseData = response.data['data'] as Map<String, dynamic>;
+    final authResponse = AuthResponse.fromJson(responseData);
+    await LocalUserData.claim(authResponse.user.id);
+    await _apiClient.saveToken(authResponse.token);
+    await _apiClient.saveUserId(authResponse.user.id);
+    await _apiClient.saveIsPremium(authResponse.user.isPremium);
+    await _cacheUser(responseData['user'] as Map<String, dynamic>?);
+    return authResponse.token;
+  }
 
   Future<void> _cacheUser(Map<String, dynamic>? userJson) async {
     if (userJson == null) return;
@@ -55,14 +68,7 @@ class AuthRepositoryImpl implements AuthRepository {
         data: authRequest.toJson(),
       );
 
-      final responseData = response.data['data'] as Map<String, dynamic>;
-      final authResponse = AuthResponse.fromJson(responseData);
-      await _apiClient.saveToken(authResponse.token);
-      await _apiClient.saveUserId(authResponse.user.id);
-      await _apiClient.saveIsPremium(authResponse.user.isPremium);
-      await _cacheUser(responseData['user'] as Map<String, dynamic>?);
-
-      return Right(authResponse.token);
+      return Right(await _startSession(response));
     } on DioException catch (e) {
       return Left(_handleDioError(e));
     } catch (e) {
@@ -82,14 +88,7 @@ class AuthRepositoryImpl implements AuthRepository {
         data: authRequest.toJson(),
       );
 
-      final responseData = response.data['data'] as Map<String, dynamic>;
-      final authResponse = AuthResponse.fromJson(responseData);
-      await _apiClient.saveToken(authResponse.token);
-      await _apiClient.saveUserId(authResponse.user.id);
-      await _apiClient.saveIsPremium(authResponse.user.isPremium);
-      await _cacheUser(responseData['user'] as Map<String, dynamic>?);
-
-      return Right(authResponse.token);
+      return Right(await _startSession(response));
     } on DioException catch (e) {
       return Left(_handleDioError(e));
     } catch (e) {
@@ -110,8 +109,27 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<Failure, void>> deleteAccount() async {
+    try {
+      await _apiClient.dio.delete('/users/me');
+    } on DioException catch (e) {
+      return Left(_handleDioError(e));
+    }
+    // The account is gone from here on, so nothing below may report a failure.
+    await _firebaseAuthService.deleteUser();
+    await _apiClient.clearAuth();
+    await LocalUserData.wipe();
+    return const Right(null);
+  }
+
+  @override
   Future<bool> checkAuthStatus() async {
-    return await _apiClient.isAuthenticated();
+    final isSignedIn = await _apiClient.isAuthenticated();
+    final userId = await _apiClient.getUserId();
+    if (isSignedIn && userId != null && userId.isNotEmpty) {
+      await LocalUserData.rememberOwner(userId);
+    }
+    return isSignedIn;
   }
 
   @override
@@ -145,14 +163,7 @@ class AuthRepositoryImpl implements AuthRepository {
         },
       );
 
-      final responseData = response.data['data'] as Map<String, dynamic>;
-      final authResponse = AuthResponse.fromJson(responseData);
-      await _apiClient.saveToken(authResponse.token);
-      await _apiClient.saveUserId(authResponse.user.id);
-      await _apiClient.saveIsPremium(authResponse.user.isPremium);
-      await _cacheUser(responseData['user'] as Map<String, dynamic>?);
-
-      return Right(authResponse.token);
+      return Right(await _startSession(response));
     } on DioException catch (e) {
       return Left(_handleDioError(e));
     } catch (e) {
@@ -181,14 +192,7 @@ class AuthRepositoryImpl implements AuthRepository {
         },
       );
 
-      final responseData = response.data['data'] as Map<String, dynamic>;
-      final authResponse = AuthResponse.fromJson(responseData);
-      await _apiClient.saveToken(authResponse.token);
-      await _apiClient.saveUserId(authResponse.user.id);
-      await _apiClient.saveIsPremium(authResponse.user.isPremium);
-      await _cacheUser(responseData['user'] as Map<String, dynamic>?);
-
-      return Right(authResponse.token);
+      return Right(await _startSession(response));
     } on DioException catch (e) {
       return Left(_handleDioError(e));
     } catch (e) {

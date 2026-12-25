@@ -33,14 +33,24 @@ class ManualMealService {
 
   // â”€â”€ Create â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  Future<void> postManualLog({
+  /// The server's name for a meal type, if it is one the server knows.
+  static String? _mealType(String category) {
+    final type = category.toLowerCase();
+    return const ['breakfast', 'lunch', 'dinner', 'snack'].contains(type)
+        ? type
+        : null;
+  }
+
+  /// Returns the new MealLog id.
+  Future<String> postManualLog({
     required String mealName,
     required double calories,
     required double protein,
     required double carbs,
     required double fats,
+    required String category,
   }) async {
-    await _dio.post<dynamic>(
+    final res = await _dio.post<dynamic>(
       '/meals/manual',
       data: {
         'mealName': mealName.isEmpty ? 'Manual Entry' : mealName,
@@ -49,13 +59,14 @@ class ManualMealService {
         'carbs': carbs,
         'fats': fats,
         'loggedAt': DateTime.now().toIso8601String(),
+        if (_mealType(category) != null) 'mealType': _mealType(category),
       },
     );
+    return res.data['data']['logId'].toString();
   }
 
   /// Saves a scan the user confirmed with Done. Returns the new MealLog id.
   Future<String> saveScannedMeal(LlamaMealAnalysis a, String category) async {
-    final type = category.toLowerCase();
     final name = a.detectedFood.trim();
     final res = await _dio.post<dynamic>('/meals/manual', data: {
       if (name.isNotEmpty)
@@ -64,8 +75,7 @@ class ManualMealService {
       'protein': a.protein,
       'carbs': a.carbs,
       'fats': a.fats,
-      if (const ['breakfast', 'lunch', 'dinner', 'snack'].contains(type))
-        'mealType': type,
+      if (_mealType(category) != null) 'mealType': _mealType(category),
       'source': 'image',
     });
     return res.data['data']['logId'].toString();
@@ -80,7 +90,9 @@ class ManualMealService {
     required double protein,
     required double carbs,
     required double fats,
+    String? category,
   }) async {
+    final mealType = category == null ? null : _mealType(category);
     await _dio.put<dynamic>(
       '/meals/$id',
       data: {
@@ -89,14 +101,22 @@ class ManualMealService {
         'protein': protein,
         'carbs': carbs,
         'fats': fats,
+        if (mealType != null) 'mealType': mealType,
       },
     );
   }
 
   // â”€â”€ Update FoodLog (db-search entries â€” servings only) â”€â”€â”€â”€
 
-  Future<void> updateFoodLog(String id, {required double servings}) async {
-    await _dio.put<dynamic>('/food-logs/$id', data: {'servings': servings});
+  Future<void> updateFoodLog(
+    String id, {
+    required double servings,
+    required String category,
+  }) async {
+    await _dio.put<dynamic>('/food-logs/$id', data: {
+      'servings': servings,
+      if (_mealType(category) != null) 'mealType': _mealType(category),
+    });
   }
 
   // â”€â”€ Delete â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -130,13 +150,13 @@ class ManualMealService {
 class _ManualLogSheet extends StatefulWidget {
   final void Function(MealEntry entry) onSaved;
   final ManualMealService service;
-  final void Function(String) onError;
+  final VoidCallback? onDeleted;
   final MealEntry? initialEntry; // non-null â†’ edit mode
 
   const _ManualLogSheet({
     required this.onSaved,
     required this.service,
-    required this.onError,
+    this.onDeleted,
     this.initialEntry,
   });
 
@@ -154,13 +174,23 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
   String _selectedCategory = 'Breakfast';
   bool _isSaving = false;
   bool _isCalculating = false;
+  bool _isDeleting = false;
+  // Shown in the sheet, since a snackbar would be hidden behind it.
+  String? _error;
   bool get _isEdit => widget.initialEntry != null;
+
+  /// Foods from the database keep their own nutrition: only the amount changes.
+  bool get _isFood => widget.initialEntry?.source == 'food_db';
+  final _servingsCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     final e = widget.initialEntry;
     if (e != null) {
+      _servingsCtrl.text = e.servings % 1 == 0
+          ? e.servings.toInt().toString()
+          : e.servings.toString();
       _mealNameCtrl.text = e.foodName;
       _caloriesCtrl.text = e.calories.round().toString();
       _proteinCtrl.text = e.protein.round().toString();
@@ -180,18 +210,22 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
     _proteinCtrl.dispose();
     _carbsCtrl.dispose();
     _fatsCtrl.dispose();
+    _servingsCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _calculateWithAi() async {
     final description = _mealNameCtrl.text.trim();
     if (description.length < 2) {
-      widget.onError(
+      setState(() => _error =
           'Type what you ate first, e.g. "2 eggs, toast and a latte".');
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => _isCalculating = true);
+    setState(() {
+      _isCalculating = true;
+      _error = null;
+    });
     try {
       final data = await widget.service.estimateFromText(description);
       AnalyticsService.instance.scanCompleted(
@@ -216,121 +250,222 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
         PurchaseService.instance.presentPaywall(context, trigger: 'scan_limit');
         return;
       }
-      widget.onError(AppErrorHandler.getUserMessage(
-        e,
-        'Could not calculate this meal. Please try again or enter macros manually.',
-      ));
+      setState(() => _error = AppErrorHandler.getUserMessage(
+            e,
+            'Could not calculate this meal. Please try again or enter macros manually.',
+          ));
     }
   }
 
   Future<void> _handleSave() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _isSaving = true);
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
 
-    final calories = double.parse(_caloriesCtrl.text.trim());
-    final protein = double.parse(_proteinCtrl.text.trim());
-    final carbs = double.parse(_carbsCtrl.text.trim());
-    final fats = double.parse(_fatsCtrl.text.trim());
-    final name = _mealNameCtrl.text.trim();
+    final MealEntry entry;
+    try {
+      entry = _isFood ? await _saveFood() : await _saveMeal();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _error = AppErrorHandler.getUserMessage(
+            e,
+            _isEdit
+                ? 'Could not save meal changes. Please try again.'
+                : 'Could not log meal. Please try again.');
+      });
+      return;
+    }
 
-    if (_isEdit) {
-      final orig = widget.initialEntry!;
-      try {
-        if (orig.source == 'food_db') {
-          await widget.service.updateFoodLog(orig.id, servings: 1.0);
-        } else {
-          await widget.service.updateMealLog(
-            orig.id,
-            mealName: name.isEmpty ? orig.foodName : name,
-            calories: calories,
-            protein: protein,
-            carbs: carbs,
-            fats: fats,
-          );
-        }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('meal_cat_${entry.id}', _selectedCategory);
+      await prefs.setString(
+          'meal_cat_${entry.foodName.toLowerCase().trim()}', _selectedCategory);
+    } catch (_) {}
 
-        final updatedEntry = MealEntry(
-          id: orig.id,
-          foodName: name.isEmpty ? orig.foodName : name,
-          restaurantName: orig.restaurantName,
-          protein: protein,
-          carbs: carbs,
-          fat: fats,
-          calories: calories,
-          warnings: orig.warnings,
-          isHighlyNutritious: protein > 25 && calories < 400,
-          createdAt: orig.createdAt,
-          source: orig.source,
-          imagePath: orig.imagePath,
-          ingredientsBreakdown: orig.ingredientsBreakdown,
-          mealCategory: _selectedCategory,
-        );
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    widget.onSaved(entry);
+  }
 
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('meal_cat_${orig.id}', _selectedCategory);
-          if (updatedEntry.foodName.isNotEmpty) {
-            await prefs.setString(
-                'meal_cat_${updatedEntry.foodName.toLowerCase().trim()}',
-                _selectedCategory);
-          }
-        } catch (_) {}
+  /// Creates the meal, or updates the one being edited.
+  Future<MealEntry> _saveMeal() async {
+    final orig = widget.initialEntry;
+    final calories = parseDecimal(_caloriesCtrl.text)!;
+    final protein = parseDecimal(_proteinCtrl.text)!;
+    final carbs = parseDecimal(_carbsCtrl.text)!;
+    final fats = parseDecimal(_fatsCtrl.text)!;
+    final typedName = _mealNameCtrl.text.trim();
+    final name =
+        typedName.isNotEmpty ? typedName : orig?.foodName ?? 'Manual Entry';
+    final isHighlyNutritious = protein > 25 && calories < 400;
 
+    if (orig != null) {
+      await widget.service.updateMealLog(
+        orig.id,
+        mealName: name,
+        calories: calories,
+        protein: protein,
+        carbs: carbs,
+        fats: fats,
+        category: _selectedCategory,
+      );
+      return orig.copyWith(
+        foodName: name,
+        protein: protein,
+        carbs: carbs,
+        fat: fats,
+        calories: calories,
+        isHighlyNutritious: isHighlyNutritious,
+        mealCategory: _selectedCategory,
+      );
+    }
+
+    final id = await widget.service.postManualLog(
+      mealName: name,
+      calories: calories,
+      protein: protein,
+      carbs: carbs,
+      fats: fats,
+      category: _selectedCategory,
+    );
+    return MealEntry(
+      id: id,
+      foodName: name,
+      restaurantName: 'Manual Log',
+      protein: protein,
+      carbs: carbs,
+      fat: fats,
+      calories: calories,
+      warnings: const [],
+      isHighlyNutritious: isHighlyNutritious,
+      createdAt: DateTime.now(),
+      source: 'manual',
+      mealCategory: _selectedCategory,
+      ingredientsBreakdown: const [],
+    );
+  }
+
+  Future<MealEntry> _saveFood() async {
+    final updated = _foodWithTypedServings()!;
+    await widget.service.updateFoodLog(updated.id,
+        servings: updated.servings, category: _selectedCategory);
+    return updated.copyWith(mealCategory: _selectedCategory);
+  }
+
+  /// The food at the typed amount, or null if the amount isn't valid.
+  MealEntry? _foodWithTypedServings() {
+    final orig = widget.initialEntry!;
+    if (_servingsValidator(_servingsCtrl.text) != null) return null;
+    final servings = parseDecimal(_servingsCtrl.text)!;
+    final ratio = servings / orig.servings;
+    return orig.copyWith(
+      servings: servings,
+      calories: orig.calories * ratio,
+      protein: orig.protein * ratio,
+      carbs: orig.carbs * ratio,
+      fat: orig.fat * ratio,
+    );
+  }
+
+  Future<void> _handleDelete() async {
+    final theme = context.auraTheme;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: theme.card,
+        title: Text('Delete this meal?',
+            style: GoogleFonts.sora(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: theme.textPrimary)),
+        content: Text(
+            '"${widget.initialEntry!.foodName}" will be removed from today.',
+            style: GoogleFonts.inter(color: theme.textSecondary)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text('Cancel',
+                style: GoogleFonts.inter(color: theme.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text('Delete',
+                style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700, color: AppColors.error)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isDeleting = true;
+      _error = null;
+    });
+    final id = widget.initialEntry!.id;
+    try {
+      await (_isFood
+          ? widget.service.deleteFoodLog(id)
+          : widget.service.deleteMealLog(id));
+    } catch (e) {
+      final alreadyGone = e is DioException && e.response?.statusCode == 404;
+      if (!alreadyGone) {
         if (!mounted) return;
-        Navigator.of(context).pop();
-        widget.onSaved(updatedEntry);
-      } catch (e) {
-        if (!mounted) return;
-        setState(() => _isSaving = false);
-        widget.onError(AppErrorHandler.getUserMessage(
-            e, 'Could not save meal changes. Please try again.'));
-      }
-    } else {
-      try {
-        await widget.service.postManualLog(
-          mealName: name,
-          calories: calories,
-          protein: protein,
-          carbs: carbs,
-          fats: fats,
-        );
-
-        final entry = MealEntry(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          foodName: name.isEmpty ? 'Manual Entry' : name,
-          restaurantName: 'Manual Log',
-          protein: protein,
-          carbs: carbs,
-          fat: fats,
-          calories: calories,
-          warnings: const [],
-          isHighlyNutritious: protein > 25 && calories < 400,
-          createdAt: DateTime.now(),
-          source: 'manual',
-          mealCategory: _selectedCategory,
-          ingredientsBreakdown: const [],
-        );
-
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString('meal_cat_${entry.id}', _selectedCategory);
-          if (entry.foodName.isNotEmpty) {
-            await prefs.setString(
-                'meal_cat_${entry.foodName.toLowerCase().trim()}',
-                _selectedCategory);
-          }
-        } catch (_) {}
-
-        if (!mounted) return;
-        Navigator.of(context).pop();
-        widget.onSaved(entry);
-      } catch (e) {
-        if (!mounted) return;
-        setState(() => _isSaving = false);
-        widget.onError(AppErrorHandler.getUserMessage(
-            e, 'Could not log meal. Please try again.'));
+        setState(() {
+          _isDeleting = false;
+          _error = AppErrorHandler.getUserMessage(
+              e, 'Could not delete this meal. Please try again.');
+        });
+        return;
       }
     }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    widget.onDeleted?.call();
+  }
+
+  Widget _buildFoodFields(AuraThemeExtension theme) {
+    final food = _foodWithTypedServings();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.initialEntry!.foodName,
+          style: GoogleFonts.sora(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: theme.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        _MacroField(
+          controller: _servingsCtrl,
+          label: 'Servings',
+          hint: '1',
+          unit: '',
+          icon: Icons.scale_rounded,
+          iconColor: theme.primary,
+          validator: _servingsValidator,
+          onChanged: (_) => setState(() {}),
+          theme: theme,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          food == null
+              ? ' '
+              : '${food.calories.round()} kcal · ${food.protein.round()}g protein · '
+                  '${food.carbs.round()}g carbs · ${food.fat.round()}g fats',
+          style: GoogleFonts.inter(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: theme.textSecondary),
+        ),
+      ],
+    );
   }
 
   @override
@@ -352,7 +487,8 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
       padding: EdgeInsets.fromLTRB(24, 16, 24, 24 + bottomPadding),
       child: Form(
         key: _formKey,
-        child: Column(
+        child: SingleChildScrollView(
+            child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -399,9 +535,11 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _isEdit
-                            ? 'Update macros for this entry'
-                            : 'Describe your meal & let AI calculate, or enter macros',
+                        _isFood
+                            ? 'Change how much you had'
+                            : _isEdit
+                                ? 'Update macros for this entry'
+                                : 'Describe your meal & let AI calculate, or enter macros',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: theme.textSecondary,
@@ -421,66 +559,70 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
 
             const SizedBox(height: 22),
 
-            // ── Meal name ─────────────────────────────────────────
-            _MacroField(
-              controller: _mealNameCtrl,
-              label: 'Meal Name',
-              hint: 'e.g. 2 eggs, toast with butter & a latte',
-              unit: '',
-              icon: Icons.restaurant_menu_rounded,
-              iconColor: theme.primary,
-              isOptional: true,
-              validator: null,
-              theme: theme,
-            ),
+            if (_isFood)
+              _buildFoodFields(theme)
+            else ...[
+              // ── Meal name ─────────────────────────────────────────
+              _MacroField(
+                controller: _mealNameCtrl,
+                label: 'Meal Name',
+                hint: 'e.g. 2 eggs, toast with butter & a latte',
+                unit: '',
+                icon: Icons.restaurant_menu_rounded,
+                iconColor: theme.primary,
+                isOptional: true,
+                validator: null,
+                theme: theme,
+              ),
 
-            const SizedBox(height: 10),
+              const SizedBox(height: 10),
 
-            // ── AI Calculate button (fills macros from the meal text) ──
-            SizedBox(
-              width: double.infinity,
-              child: PressScale(
-                  scale: 0.97,
-                  child: OutlinedButton.icon(
-                    onPressed:
-                        (_isCalculating || _isSaving) ? null : _calculateWithAi,
-                    icon: _isCalculating
-                        ? SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: theme.primary),
-                          )
-                        : Icon(Icons.auto_awesome_rounded,
-                            size: 18, color: theme.primary),
-                    label: Text(
-                      _isCalculating ? 'Calculating...' : 'Calculate with AI',
-                      style: GoogleFonts.sora(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: theme.primary,
+              // ── AI Calculate button (fills macros from the meal text) ──
+              SizedBox(
+                width: double.infinity,
+                child: PressScale(
+                    scale: 0.97,
+                    child: OutlinedButton.icon(
+                      onPressed: (_isCalculating || _isSaving)
+                          ? null
+                          : _calculateWithAi,
+                      icon: _isCalculating
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: theme.primary),
+                            )
+                          : Icon(Icons.auto_awesome_rounded,
+                              size: 18, color: theme.primary),
+                      label: Text(
+                        _isCalculating ? 'Calculating...' : 'Calculate with AI',
+                        style: GoogleFonts.sora(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: theme.primary,
+                        ),
                       ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      side: BorderSide(
-                          color: theme.primary.withValues(alpha: 0.5)),
-                      backgroundColor: theme.primary.withValues(alpha: 0.06),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: BorderSide(
+                            color: theme.primary.withValues(alpha: 0.5)),
+                        backgroundColor: theme.primary.withValues(alpha: 0.06),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
-                    ),
-                  )),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Just type the meal and tap Calculate. You can still edit the numbers below.',
-              style:
-                  GoogleFonts.inter(fontSize: 11, color: theme.textSecondary),
-            ),
+                    )),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Just type the meal and tap Calculate. You can still edit the numbers below.',
+                style:
+                    GoogleFonts.inter(fontSize: 11, color: theme.textSecondary),
+              ),
+            ],
 
-            const SizedBox(height: 12),
-            const SizedBox(height: 14),
+            const SizedBox(height: 26),
 
             // ── Meal Category Selector ────────────────────────────
             Text(
@@ -536,68 +678,94 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
 
             const SizedBox(height: 14),
 
-            // ── Macro fields in 2×2 grid ──────────────────────────
-            Row(
-              children: [
-                Expanded(
-                  child: _MacroField(
-                    controller: _caloriesCtrl,
-                    label: 'Calories',
-                    hint: '0',
-                    unit: 'kcal',
-                    icon: Icons.local_fire_department_rounded,
-                    iconColor: AppColors.success,
-                    validator: _numValidator,
-                    theme: theme,
+            if (!_isFood) ...[
+              // ── Macro fields in 2×2 grid ──────────────────────────
+              Row(
+                children: [
+                  Expanded(
+                    child: _MacroField(
+                      controller: _caloriesCtrl,
+                      label: 'Calories',
+                      hint: '0',
+                      unit: 'kcal',
+                      icon: Icons.local_fire_department_rounded,
+                      iconColor: AppColors.success,
+                      validator: _numValidator,
+                      theme: theme,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MacroField(
-                    controller: _proteinCtrl,
-                    label: 'Protein',
-                    hint: '0',
-                    unit: 'g',
-                    icon: Icons.fitness_center_rounded,
-                    iconColor: AppColors.protein,
-                    validator: _numValidator,
-                    theme: theme,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MacroField(
+                      controller: _proteinCtrl,
+                      label: 'Protein',
+                      hint: '0',
+                      unit: 'g',
+                      icon: Icons.fitness_center_rounded,
+                      iconColor: AppColors.protein,
+                      validator: _numValidator,
+                      theme: theme,
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
 
-            const SizedBox(height: 12),
+              const SizedBox(height: 12),
 
-            Row(
-              children: [
-                Expanded(
-                  child: _MacroField(
-                    controller: _carbsCtrl,
-                    label: 'Carbs',
-                    hint: '0',
-                    unit: 'g',
-                    icon: Icons.grain_rounded,
-                    iconColor: AppColors.carbs,
-                    validator: _numValidator,
-                    theme: theme,
+              Row(
+                children: [
+                  Expanded(
+                    child: _MacroField(
+                      controller: _carbsCtrl,
+                      label: 'Carbs',
+                      hint: '0',
+                      unit: 'g',
+                      icon: Icons.grain_rounded,
+                      iconColor: AppColors.carbs,
+                      validator: _numValidator,
+                      theme: theme,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MacroField(
-                    controller: _fatsCtrl,
-                    label: 'Fats',
-                    hint: '0',
-                    unit: 'g',
-                    icon: Icons.opacity_rounded,
-                    iconColor: AppColors.fats,
-                    validator: _numValidator,
-                    theme: theme,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _MacroField(
+                      controller: _fatsCtrl,
+                      label: 'Fats',
+                      hint: '0',
+                      unit: 'g',
+                      icon: Icons.opacity_rounded,
+                      iconColor: AppColors.fats,
+                      validator: _numValidator,
+                      theme: theme,
+                    ),
                   ),
+                ],
+              ),
+            ],
+
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              Semantics(
+                liveRegion: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.error_outline_rounded,
+                        color: AppColors.error, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _error!,
+                        style: GoogleFonts.inter(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.error),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
 
             const SizedBox(height: 24),
 
@@ -607,7 +775,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
               child: PressScale(
                   scale: 0.97,
                   child: ElevatedButton.icon(
-                    onPressed: _isSaving ? null : _handleSave,
+                    onPressed: _isSaving || _isDeleting ? null : _handleSave,
                     icon: _isSaving
                         ? const SizedBox(
                             width: 18,
@@ -645,15 +813,32 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                     ),
                   )),
             ),
+
+            if (_isEdit)
+              Center(
+                child: TextButton.icon(
+                  onPressed: _isSaving || _isDeleting ? null : _handleDelete,
+                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  label: Text(_isDeleting ? 'Deleting...' : 'Delete Meal',
+                      style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                ),
+              ),
           ],
-        ),
+        )),
       ),
     );
   }
 
+  // The amounts the server accepts.
+  String? _servingsValidator(String? value) {
+    final n = parseDecimal(value);
+    return n == null || n < 0.1 || n > 50 ? '0.1 – 50' : null;
+  }
+
   String? _numValidator(String? value) {
     if (value == null || value.trim().isEmpty) return 'Required';
-    final n = double.tryParse(value.trim());
+    final n = parseDecimal(value);
     if (n == null) return 'Enter a number';
     if (n < 0) return 'Must be ≥ 0';
     return null;
@@ -671,6 +856,7 @@ class _MacroField extends StatelessWidget {
   final Color? iconColor;
   final bool isOptional;
   final String? Function(String?)? validator;
+  final ValueChanged<String>? onChanged;
   final AuraThemeExtension theme;
 
   const _MacroField({
@@ -682,6 +868,7 @@ class _MacroField extends StatelessWidget {
     this.iconColor,
     this.isOptional = false,
     this.validator,
+    this.onChanged,
     required this.theme,
   });
 
@@ -693,6 +880,7 @@ class _MacroField extends StatelessWidget {
           ? TextInputType.text
           : const TextInputType.numberWithOptions(decimal: true),
       validator: isOptional ? null : validator,
+      onChanged: onChanged,
       style: GoogleFonts.sora(
         fontSize: 15,
         fontWeight: FontWeight.w600,

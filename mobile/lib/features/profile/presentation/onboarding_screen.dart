@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/number_input.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../core/cubit/unit_cubit.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
@@ -283,17 +284,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     setState(() {
       if (newSystem == UnitSystem.imperial) {
         // Metric -> Imperial
-        final hCm = double.tryParse(_heightController.text.trim());
+        final hCm = parseDecimal(_heightController.text);
         if (hCm != null && hCm > 0) {
           final ftIn = UnitConverter.cmToFeetInches(hCm);
           _heightFtController.text = ftIn.feet.toString();
           _heightInController.text = ftIn.inches.toString();
         }
-        final wKg = double.tryParse(_weightController.text.trim());
+        final wKg = parseDecimal(_weightController.text);
         if (wKg != null && wKg > 0) {
           _weightController.text = UnitConverter.kgToLbs(wKg).toStringAsFixed(1);
         }
-        final twKg = double.tryParse(_targetWeightController.text.trim());
+        final twKg = parseDecimal(_targetWeightController.text);
         if (twKg != null && twKg > 0) {
           _targetWeightController.text = UnitConverter.kgToLbs(twKg).toStringAsFixed(1);
         }
@@ -305,11 +306,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           final cm = UnitConverter.feetInchesToCm(ft, inch);
           _heightController.text = cm.toStringAsFixed(0);
         }
-        final wLbs = double.tryParse(_weightController.text.trim());
+        final wLbs = parseDecimal(_weightController.text);
         if (wLbs != null && wLbs > 0) {
           _weightController.text = UnitConverter.lbsToKg(wLbs).toStringAsFixed(1);
         }
-        final twLbs = double.tryParse(_targetWeightController.text.trim());
+        final twLbs = parseDecimal(_targetWeightController.text);
         if (twLbs != null && twLbs > 0) {
           _targetWeightController.text = UnitConverter.lbsToKg(twLbs).toStringAsFixed(1);
         }
@@ -321,7 +322,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   }
 
   double _getWeightInKg() {
-    final val = double.tryParse(_weightController.text.trim());
+    final val = parseDecimal(_weightController.text);
     if (val == null) return 70.0;
     return _unitSystem == UnitSystem.imperial ? UnitConverter.lbsToKg(val) : val;
   }
@@ -333,11 +334,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       final cm = UnitConverter.feetInchesToCm(ft, inch);
       return cm > 0 ? cm : 170.0;
     }
-    return double.tryParse(_heightController.text.trim()) ?? 170.0;
+    return parseDecimal(_heightController.text) ?? 170.0;
   }
 
   double? _getTargetWeightInKg() {
-    final val = double.tryParse(_targetWeightController.text.trim());
+    final val = parseDecimal(_targetWeightController.text);
     if (val == null) return null;
     return _unitSystem == UnitSystem.imperial ? UnitConverter.lbsToKg(val) : val;
   }
@@ -389,14 +390,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             _showError('Please enter a valid height (e.g. 5 ft 10 in)');
             return false;
           }
-          final w = double.tryParse(_weightController.text.trim());
+          final w = parseDecimal(_weightController.text);
           if (w == null || w < 65 || w > 880) {
             _showError('Please enter a valid weight (65–880 lbs)');
             return false;
           }
         } else {
-          final h = double.tryParse(_heightController.text.trim());
-          final w = double.tryParse(_weightController.text.trim());
+          final h = parseDecimal(_heightController.text);
+          final w = parseDecimal(_weightController.text);
           if (h == null || h < 100 || h > 250) {
             _showError('Please enter a valid height (100–250 cm)');
             return false;

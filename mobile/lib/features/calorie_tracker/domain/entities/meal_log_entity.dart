@@ -29,6 +29,7 @@ class MealLogEntity extends Equatable {
   final String source; // "text" | "image"
   final DateTime createdAt;
   final bool isFromCache;
+  final double servings; // only food-database entries have more or less than 1
 
   const MealLogEntity({
     this.id,
@@ -43,6 +44,7 @@ class MealLogEntity extends Equatable {
     required this.source,
     required this.createdAt,
     this.isFromCache = false,
+    this.servings = 1,
   });
 
   double get totalMacroCalories =>
@@ -60,6 +62,6 @@ class MealLogEntity extends Equatable {
   @override
   List<Object?> get props => [
         id, restaurantName, mealName, calories,
-        protein, carbs, fats, source, createdAt,
+        protein, carbs, fats, source, createdAt, servings,
       ];
 }

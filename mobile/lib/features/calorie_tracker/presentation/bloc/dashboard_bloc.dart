@@ -153,7 +153,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
               final foodItem = item['foodItem'] as Map<String, dynamic>?;
               mealName = foodItem?['nameEn'] as String? ?? foodItem?['nameAr'] as String? ?? 'Food Item';
               restaurantName = 'Food Database';
-              source = 'db';
+              source = 'food_db';
             } else if (type == 'ai_scan') {
               mealName = item['mealName'] as String? ?? 'Meal Log';
               restaurantName = (item['restaurantName'] as String?)?.isNotEmpty == true
@@ -178,6 +178,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
               ingredientsBreakdown: const [],
               source: source,
               createdAt: createdAt,
+              servings: (item['servings'] as num?)?.toDouble() ?? 1,
             );
           }
         }

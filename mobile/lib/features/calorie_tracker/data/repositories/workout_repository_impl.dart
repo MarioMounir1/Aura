@@ -21,11 +21,12 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
   }
 
   @override
-  Future<Map<String, dynamic>> startSession(String name, {List<Map<String, dynamic>>? exercises}) async {
+  Future<Map<String, dynamic>> startSession(String id, String name, {List<Map<String, dynamic>>? exercises}) async {
     try {
       final response = await _apiClient.dio.post(
         '/workouts/session/start',
         data: {
+          'id': id,
           'name': name,
           if (exercises != null) 'exercises': exercises,
         },
@@ -81,21 +82,6 @@ class WorkoutRepositoryImpl implements WorkoutRepository {
       return response.data['data'] as Map<String, dynamic>;
     } catch (e) {
       throw Exception('Failed to log set: $e');
-    }
-  }
-
-  @override
-  Future<Map<String, dynamic>> finishSession(String sessionId, {String? notes}) async {
-    try {
-      final response = await _apiClient.dio.post(
-        '/workouts/session/$sessionId/finish',
-        data: {
-          if (notes != null) 'notes': notes,
-        },
-      );
-      return response.data['data'] as Map<String, dynamic>;
-    } catch (e) {
-      throw Exception('Failed to finish session: $e');
     }
   }
 

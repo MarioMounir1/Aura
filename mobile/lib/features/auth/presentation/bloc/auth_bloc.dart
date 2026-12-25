@@ -97,6 +97,15 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(Unauthenticated());
   }
 
+  /// Deletes the account and signs out. Returns what went wrong, or null.
+  Future<String?> deleteAccount() async {
+    final result = await _authRepository.deleteAccount();
+    return result.fold((failure) => failure.message, (_) {
+      add(LogoutRequested());
+      return null;
+    });
+  }
+
   Future<void> _onGoogleSignInSubmitted(
     GoogleSignInSubmitted event,
     Emitter<AuthState> emit,

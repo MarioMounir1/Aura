@@ -1,46 +1,146 @@
+import type { Prisma } from "@prisma/client";
 import prisma from "./prisma.service";
 
-export class WorkoutService {
-  /**
-   * Start a new gym workout session
-   */
-  static async startWorkoutSession(userId: string, name: string, exercises?: any[]) {
-    if (exercises && exercises.length > 0) {
-      for (const ex of exercises) {
-        if (!ex.id) {
-          let dbEx = await prisma.exercise.findFirst({ where: { name: ex.name } });
-          if (!dbEx) {
-            dbEx = await prisma.exercise.create({
-              data: {
-                name: ex.name,
-                muscleGroup: ex.muscleGroup || 'Other',
-              }
-            });
-          }
-          ex.id = dbEx.id;
-        }
-      }
-    }
+/**
+ * Sessions that count as a workout done. Abandoned sessions are closed
+ * automatically, and only count if a set was actually logged in them.
+ */
+export const COMPLETED_SESSION = {
+  endedAt: { not: null },
+  OR: [
+    { notes: null },
+    {
+      AND: [
+        { notes: { not: { startsWith: "Auto-closed" } } },
+        { notes: { not: { startsWith: "Closed via swap" } } },
+      ],
+    },
+    { exercises: { some: { sets: { some: { isCompleted: true } } } } },
+  ],
+} satisfies Prisma.WorkoutSessionWhereInput;
 
-    // Determine the data to create
+export interface FinishedWorkout {
+  name: string;
+  startedAt: Date;
+  endedAt: Date;
+  notes?: string;
+  exercises: Array<{
+    id?: string | null;
+    name: string;
+    muscleGroup?: string | null;
+    sets: Array<{ setNumber: number; reps: number; weightKg: number }>;
+  }>;
+}
+
+/** Catalogue id for each exercise, adding the ones the catalogue doesn't have. */
+async function resolveExerciseIds(
+  exercises: Array<{ id?: string | null; name: string; muscleGroup?: string | null }>
+): Promise<string[]> {
+  const givenIds = exercises.flatMap((ex) => (ex.id ? [ex.id] : []));
+  const known = new Set(
+    givenIds.length === 0
+      ? []
+      : (
+          await prisma.exercise.findMany({
+            where: { id: { in: givenIds } },
+            select: { id: true },
+          })
+        ).map((ex) => ex.id)
+  );
+
+  const ids: string[] = [];
+  for (const ex of exercises) {
+    if (ex.id && known.has(ex.id)) {
+      ids.push(ex.id);
+      continue;
+    }
+    const dbEx =
+      (await prisma.exercise.findFirst({ where: { name: ex.name } })) ??
+      (await prisma.exercise.create({
+        data: { name: ex.name, muscleGroup: ex.muscleGroup || "Other" },
+      }));
+    ids.push(dbEx.id);
+  }
+  return ids;
+}
+
+export class WorkoutService {
+  static async ownsSession(userId: string, sessionId: string): Promise<boolean> {
+    return (await prisma.workoutSession.count({ where: { id: sessionId, userId } })) > 0;
+  }
+
+  static async ownsWorkoutExercise(userId: string, workoutExerciseId: string): Promise<boolean> {
+    return (
+      (await prisma.workoutExercise.count({
+        where: { id: workoutExerciseId, session: { userId } },
+      })) > 0
+    );
+  }
+
+  /**
+   * Start a new gym workout session. The app may choose the id, so it can
+   * finish or discard the workout even if this response never reaches it.
+   */
+  static async startWorkoutSession(
+    userId: string,
+    name: string,
+    exercises: Array<{ id?: string | null; name: string; muscleGroup?: string | null }> = [],
+    id?: string
+  ) {
+    const exerciseIds = await resolveExerciseIds(exercises);
     return prisma.workoutSession.create({
       data: {
+        id,
         userId,
         name,
-        ...(exercises && exercises.length > 0 && {
-          exercises: {
-            create: exercises.map((ex, index) => ({
-              // if ex.id exists, it's the Exercise template DB id
-              exerciseId: ex.id,
-              order: index,
-            }))
-          }
-        })
+        exercises: {
+          create: exerciseIds.map((exerciseId, order) => ({ exerciseId, order })),
+        },
       },
       include: {
         exercises: true,
-      }
+      },
     });
+  }
+
+  /**
+   * Store a finished workout exactly as the phone has it, replacing whatever
+   * was logged for it so far. Returns null if the id is someone else's.
+   */
+  static async saveFinishedSession(userId: string, id: string, workout: FinishedWorkout) {
+    const existing = await prisma.workoutSession.findUnique({
+      where: { id },
+      select: { userId: true },
+    });
+    if (existing && existing.userId !== userId) return null;
+
+    const exerciseIds = await resolveExerciseIds(workout.exercises);
+    const data = {
+      name: workout.name,
+      startedAt: workout.startedAt,
+      endedAt: workout.endedAt,
+      notes: workout.notes,
+      exercises: {
+        create: workout.exercises.map((ex, order) => ({
+          exerciseId: exerciseIds[order],
+          order,
+          sets: { create: ex.sets.map((set) => ({ ...set, isCompleted: true })) },
+        })),
+      },
+    };
+
+    const [, session] = await prisma.$transaction([
+      prisma.workoutExercise.deleteMany({ where: { sessionId: id, session: { userId } } }),
+      existing
+        ? prisma.workoutSession.update({ where: { id, userId }, data })
+        : prisma.workoutSession.create({ data: { ...data, id, userId } }),
+    ]);
+    return session;
+  }
+
+  /** Remove a session and everything in it. Fine if it is already gone. */
+  static async discardSession(userId: string, id: string): Promise<void> {
+    await prisma.workoutSession.deleteMany({ where: { id, userId } });
   }
 
   /**

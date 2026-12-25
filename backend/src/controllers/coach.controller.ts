@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import prisma from "../services/prisma.service";
+import { COMPLETED_SESSION } from "../services/workout.service";
 import {
   generateDailyEcosystemBriefing,
   generateWeeklyInsightsReport,
@@ -178,7 +179,8 @@ export async function getDailyBriefingHandler(
     const recentSessions = await prisma.workoutSession.findMany({
       where: {
         userId,
-        endedAt: { not: null, gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
+        ...COMPLETED_SESSION,
+        endedAt: { gte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) },
       },
       orderBy: { endedAt: "desc" },
       select: { endedAt: true },
@@ -302,7 +304,7 @@ export async function getWeeklyInsightsHandler(
         include: { foodItem: { select: { calories: true, protein: true, carbs: true, fats: true } } },
       }),
       prisma.workoutSession.findMany({
-        where: { userId, endedAt: { not: null, gte: sevenDaysAgo } },
+        where: { userId, ...COMPLETED_SESSION, endedAt: { gte: sevenDaysAgo } },
         select: { id: true, endedAt: true, startedAt: true },
       }),
       prisma.weightLog.findMany({

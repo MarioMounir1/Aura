@@ -1,6 +1,7 @@
 // lib/features/calorie_tracker/presentation/weight_progress_screen.dart
 // The Teneen — Weight Progress Tracking with Line Charts
 
+import '../../../core/utils/number_input.dart';
 import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -522,7 +523,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                 scale: 0.97,
                 child: ElevatedButton(
                   onPressed: () {
-                    final input = double.tryParse(_weightInputController.text.trim());
+                    final input = parseDecimal(_weightInputController.text);
                     if (input != null && input > 0) {
                       final weightKg = unitSystem == UnitSystem.imperial ? UnitConverter.lbsToKg(input) : input;
                       context.read<WeightBloc>().add(LogWeightMeasurement(weightKg));
