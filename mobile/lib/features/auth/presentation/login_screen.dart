@@ -291,6 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     hintText: 'Enter your password',
                                     prefixIcon: Icons.lock_outline_rounded,
                                     controller: _passwordController,
+                                    keyboardType: TextInputType.visiblePassword,
                                     obscureText: _obscurePassword,
                                     textInputAction: TextInputAction.done,
                                     onFieldSubmitted: (_) => _submit(),

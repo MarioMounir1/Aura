@@ -101,6 +101,13 @@ export const barcodeLimiter = createRateLimiter({
   windowSeconds: 60,
 });
 
+// Creator codes are short words, so guessing them must be slow.
+export const creatorCodeLimiter = createRateLimiter({
+  keyPrefix: "creator-code",
+  maxRequests: 10,
+  windowSeconds: 60,
+});
+
 // AI Workout Coach limiter (Gemini conversational LLM calls)
 // Protects backend & Google Cloud billing against chat spam / abuse.
 export const aiCoachLimiter = createRateLimiter({

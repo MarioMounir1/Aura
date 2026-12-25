@@ -440,10 +440,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileGenderFemale => 'أنثى';
 
   @override
-  String get profileWeight => 'الوزن (كجم)';
+  String get profileWeight => 'الوزن';
 
   @override
-  String get profileHeight => 'الطول (سم)';
+  String get profileHeight => 'الطول';
 
   @override
   String get profileGoal => 'الهدف';

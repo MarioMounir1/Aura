@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../utils/constants.dart';
+import '../utils/local_day.dart';
 
 class ApiClient {
   static ApiClient? _instance;
@@ -32,6 +33,9 @@ class ApiClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
+          // Tells the server when this phone's day starts and ends.
+          options.headers['X-UTC-Offset'] =
+              utcOffsetName(DateTime.now().timeZoneOffset);
           if (_cachedToken != null && _cachedToken!.isNotEmpty) {
             options.headers['Authorization'] = 'Bearer $_cachedToken';
           } else {

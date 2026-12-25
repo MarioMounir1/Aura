@@ -10,6 +10,7 @@
 import { Response } from "express";
 import prisma from "./prisma.service";
 import { USAGE_LIMITS } from "../config";
+import { isValidTimeZone, localDate } from "./local-day";
 
 export type UsageKind = "scan" | "coach";
 
@@ -29,25 +30,10 @@ export interface UsageDecision {
   day: Date;
 }
 
-function isValidTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /** The user's local calendar date as a UTC-midnight Date. Falls back to UTC. */
 export function localDayFor(timezone: string | null | undefined, now: Date = new Date()): Date {
   const tz = timezone && isValidTimeZone(timezone) ? timezone : "UTC";
-  const ymd = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now); // "YYYY-MM-DD"
-  return new Date(`${ymd}T00:00:00.000Z`);
+  return new Date(`${localDate(now, tz)}T00:00:00.000Z`);
 }
 
 export async function getUserLocalDay(userId: string): Promise<Date> {

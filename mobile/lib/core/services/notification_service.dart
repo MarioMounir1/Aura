@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../network/api_client.dart';
+import '../utils/local_day.dart';
 
 @pragma('vm:entry-point')
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
@@ -224,12 +225,6 @@ class NotificationService {
   /// '+03:00' style offset. The platform's zone abbreviation ("EEST") is not
   /// something the server can parse, so it silently fell back to UTC.
   @visibleForTesting
-  static String utcOffsetName(Duration offset) {
-    final minutes = offset.inMinutes.abs();
-    String two(int n) => n.toString().padLeft(2, '0');
-    return '${offset.isNegative ? '-' : '+'}${two(minutes ~/ 60)}:${two(minutes % 60)}';
-  }
-
   /// Unregister device token from backend on logout
   Future<void> unregisterToken() async {
     if (_fcmToken == null || _fcmToken!.isEmpty) return;

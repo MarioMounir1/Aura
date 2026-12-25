@@ -130,11 +130,38 @@ model User {
   workoutSessions  WorkoutSession[]
   sessionOverrides SessionOverride[]
   deviceTokens     DeviceToken[]
+  creatorCodeUse   CreatorCodeUse?
 
   createdAt        DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
   @@index([email])
+}
+
+// -- Creator codes (audience discount) ------------------------
+
+/// A code a creator shares. It unlocks the store's discounted yearly offer.
+model CreatorCode {
+  id          String           @id @default(uuid())
+  code        String           @unique // upper case, letters and digits
+  creatorName String
+  isActive    Boolean          @default(true)
+  uses        CreatorCodeUse[]
+  createdAt   DateTime         @default(now())
+}
+
+/// Who came from which creator: at most one creator per user. The row outlives
+/// a deleted account, without the user, so a creator's totals never shrink.
+model CreatorCodeUse {
+  id        String      @id @default(uuid())
+  codeId    String
+  code      CreatorCode @relation(fields: [codeId], references: [id])
+  userId    String?     @unique
+  user      User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  paidAt    DateTime?   // first real payment, set by the RevenueCat webhook
+  createdAt DateTime    @default(now())
+
+  @@index([codeId])
 }
 
 // -- Device Token (Push Notifications) -----------------------

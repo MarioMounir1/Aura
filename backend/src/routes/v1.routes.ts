@@ -11,6 +11,7 @@ import { getDailyBriefingHandler, getWeeklyInsightsHandler } from "../controller
 import { scanLocalHandler, getAiUsageHandler } from "../controllers/local-llama.controller";
 import { scanBarcodeHandler, logBarcodeHandler, estimateBarcodeHandler } from "../controllers/barcode.controller";
 import { listFavorites, addFavorite, deleteFavorite, relogMeal, copyDay } from "../controllers/meal-shortcuts.controller";
+import { redeemCreatorCode } from "../controllers/creator-code.controller";
 import { getMealHistory, deleteMealLog, getNutritionHistory } from "../controllers/history.controller";
 import { getCalorieSuggestion } from "../controllers/calorie-suggestion.controller";
 import { getSuggestions } from "../controllers/suggestion.controller";
@@ -23,7 +24,7 @@ import { getTodayMealPlan, getWeekMealPlan, generateMealPlan, markAsEaten } from
 import { setupWorkoutRoutine, getWorkoutRoutine, startSession, addExercise, logSet, finishSession, saveSession, discardSession, getAvailableExercises, getExerciseAlternatives, swapSessionExercise, overrideSessionType, recommendWorkoutRoutine, interpretWorkoutSessionRequest, getWeeklyRecap, getExerciseFormGuide } from "../controllers/workout.controller";
 import { registerDeviceToken, unregisterDeviceToken, getNotificationPreferences, updateNotificationPreferences } from "../controllers/notification.controller";
 import { requireAuth } from "../middleware/auth.middleware";
-import { analyzeMealLimiter, authLimiter, barcodeLimiter, aiCoachLimiter } from "../middleware/rateLimit.middleware";
+import { analyzeMealLimiter, authLimiter, barcodeLimiter, aiCoachLimiter, creatorCodeLimiter } from "../middleware/rateLimit.middleware";
 
 const router = Router();
 
@@ -98,6 +99,13 @@ router.post("/users/sync-subscription", requireAuth, syncSubscription);
  * @access  Public (protected via webhook token check)
  */
 router.post("/revenuecat/webhook", revenueCatWebhook);
+
+/**
+ * @route   POST /api/v1/creator-codes/redeem
+ * @desc    Check a creator's discount code and remember who sent this user
+ * @access  Private
+ */
+router.post("/creator-codes/redeem", requireAuth, creatorCodeLimiter, redeemCreatorCode);
 
 /**
  * @route   PUT /api/v1/users/me/goals

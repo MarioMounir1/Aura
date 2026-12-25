@@ -16,6 +16,7 @@ import '../../../../core/widgets/ad_banner.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
 import '../../presentation/custom_paywall_sheet.dart';
+import '../creator_offer.dart';
 import '../../presentation/premium_upgrade_screen.dart';
 
 class PurchaseService {
@@ -143,18 +144,41 @@ class PurchaseService {
   }
 
   /// Purchase a package and return the updated premium entitlement status
-  Future<bool> purchaseSubPackage(Package package) async {
+  Future<bool> purchaseSubPackage(Package package) => _purchase(
+        () => Purchases.purchasePackage(package),
+        package.storeProduct,
+        package.storeProduct.price,
+      );
+
+  /// Purchase the yearly plan at the price a creator's code unlocked.
+  Future<bool> purchaseCreatorOffer(Package yearly, CreatorOffer offer) =>
+      _purchase(
+        () => Purchases.purchase(PurchaseParams.subscriptionOption(offer.option)),
+        yearly.storeProduct,
+        offer.option.introPhase!.price.amountMicros / 1000000,
+      );
+
+  /// Check a creator's code with the server, which remembers who sent this user.
+  Future<String> redeemCreatorCode(String code) async {
+    final response = await ApiClient()
+        .dio
+        .post('/creator-codes/redeem', data: {'code': code});
+    return response.data['data']['creatorName'] as String;
+  }
+
+  Future<bool> _purchase(Future<PurchaseResult> Function() buy,
+      StoreProduct product, double price) async {
     try {
       if (!_isConfigured) throw StateError('Purchases are not available right now.');
-      final purchaseResult = await Purchases.purchasePackage(package);
+      final purchaseResult = await buy();
       final entitlement = purchaseResult.customerInfo.entitlements.all['premium'];
       final isNowPremium = entitlement?.isActive ?? false;
       if (isNowPremium) {
         unawaited(AnalyticsService.instance.subscriptionStarted(
-          productId: package.storeProduct.identifier,
+          productId: product.identifier,
           isTrial: entitlement?.periodType == PeriodType.trial,
-          price: package.storeProduct.price,
-          currency: package.storeProduct.currencyCode,
+          price: price,
+          currency: product.currencyCode,
         ));
       }
       return isNowPremium;

@@ -7,6 +7,7 @@
 
 import { Request, Response } from "express";
 import { z } from "zod";
+import { addDays, localDate, startOfLocalDay } from "../services/local-day";
 import prisma from "../services/prisma.service";
 
 // ── Pagination Schema ──────────────────────────────────────
@@ -204,7 +205,7 @@ function calcNutrition(
 }
 
 export async function getNutritionHistory(req: Request, res: Response): Promise<void> {
-  const userId = req.user!.id;
+  const { id: userId, timeZone } = req.user!;
   
   const parsed = NutritionHistoryQuerySchema.safeParse(req.query);
   if (!parsed.success) {
@@ -218,9 +219,8 @@ export async function getNutritionHistory(req: Request, res: Response): Promise<
   
   const { days } = parsed.data;
   
-  const since = new Date();
-  since.setDate(since.getDate() - days + 1);
-  since.setUTCHours(0, 0, 0, 0);
+  const firstDay = addDays(localDate(new Date(), timeZone), 1 - days);
+  const since = startOfLocalDay(firstDay, timeZone);
 
   try {
     const [user, foodLogs, mealLogs] = await Promise.all([
@@ -244,14 +244,12 @@ export async function getNutritionHistory(req: Request, res: Response): Promise<
     const dailyTotals: Record<string, { calories: number; protein: number; carbs: number; fats: number; date: string }> = {};
     
     for (let i = 0; i < days; i++) {
-      const d = new Date(since);
-      d.setDate(d.getDate() + i);
-      const key = d.toISOString().split("T")[0];
+      const key = addDays(firstDay, i);
       dailyTotals[key] = { date: key, calories: 0, protein: 0, carbs: 0, fats: 0 };
     }
     
     for (const log of foodLogs) {
-      const key = log.loggedAt.toISOString().split("T")[0];
+      const key = localDate(log.loggedAt, timeZone);
       if (dailyTotals[key]) {
         const n = calcNutrition(log.foodItem, log.servings);
         dailyTotals[key].calories += n.calories;
@@ -262,7 +260,7 @@ export async function getNutritionHistory(req: Request, res: Response): Promise<
     }
     
     for (const log of mealLogs) {
-      const key = log.loggedAt.toISOString().split("T")[0];
+      const key = localDate(log.loggedAt, timeZone);
       if (dailyTotals[key]) {
         dailyTotals[key].calories += log.calories;
         dailyTotals[key].protein += log.protein;

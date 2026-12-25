@@ -25,6 +25,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/number_input.dart';
+import '../../../core/utils/unit_converter.dart';
+import '../../../core/cubit/unit_cubit.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
@@ -674,7 +676,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       final defaultWeight =
           (ex.lastWeekWeight != null && ex.lastWeekWeight! >= 0)
               ? ex.lastWeekWeight!
-              : (isBw ? 0.0 : 50.0);
+              : (isBw ? 0.0 : _firstTimeWeight);
       final defaultReps = (ex.lastWeekReps != null && ex.lastWeekReps! > 0)
           ? ex.lastWeekReps!
           : 10;
@@ -1019,12 +1021,19 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     }
   }
 
-  void _updateSetWeight(int exIndex, int setIndex, double delta) {
+  UnitSystem get _units => context.read<UnitCubit>().state;
+
+  /// Where a lift starts when there is no history: 50 kg or 110 lbs.
+  double get _firstTimeWeight =>
+      _units == UnitSystem.imperial ? UnitConverter.lbsToKg(110) : 50.0;
+
+  void _updateSetWeight(int exIndex, int setIndex, int steps) {
     final sets = _activeExerciseSets[exIndex];
     if (sets == null || setIndex >= sets.length) return;
     HapticFeedback.selectionClick();
     setState(() {
-      sets[setIndex].weight = (sets[setIndex].weight + delta).clamp(0.0, 999.0);
+      sets[setIndex].weight =
+          UnitConverter.stepWeight(sets[setIndex].weight, steps, _units);
     });
     _persistActiveWorkoutState();
   }
@@ -1051,7 +1060,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       setsList.add(_ActiveSetDraft(
         setIndex: newIndex,
         label: 'Set $newIndex',
-        weight: lastSet?.weight ?? (isBw ? 0.0 : 50.0),
+        weight: lastSet?.weight ?? (isBw ? 0.0 : _firstTimeWeight),
         reps: lastSet?.reps ?? 10,
         workoutExerciseId: lastSet?.workoutExerciseId,
       ));
@@ -1131,12 +1140,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   void _showEditWeightDialog(int exIndex, int setIndex) {
     final sets = _activeExerciseSets[exIndex];
     if (sets == null || setIndex >= sets.length) return;
-    double currentVal = sets[setIndex].weight;
-    final controller = TextEditingController(
-      text: currentVal % 1 == 0
-          ? currentVal.toInt().toString()
-          : currentVal.toString(),
-    );
+    final units = _units;
+    final shown = UnitConverter.editableWeight(sets[setIndex].weight, units);
+    final currentVal = double.parse(shown);
+    final controller = TextEditingController(text: shown);
 
     showDialog(
       context: context,
@@ -1171,11 +1178,11 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                       onPressed: () {
                         final val =
                             parseDecimal(controller.text) ?? currentVal;
-                        final newVal = (val - 2.5).clamp(0.0, 999.0);
                         setDialogState(() {
-                          controller.text = newVal % 1 == 0
-                              ? newVal.toInt().toString()
-                              : newVal.toString();
+                          controller.text = UnitConverter.editableWeight(
+                              UnitConverter.stepWeight(
+                                  UnitConverter.toKg(val, units), -1, units),
+                              units);
                         });
                       },
                     ),
@@ -1196,7 +1203,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               fontWeight: FontWeight.w800,
                               color: context.auraTheme.textPrimary),
                           decoration: InputDecoration(
-                            suffixText: 'kg',
+                            suffixText: UnitConverter.weightUnit(units),
                             suffixStyle: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -1226,11 +1233,11 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                       onPressed: () {
                         final val =
                             parseDecimal(controller.text) ?? currentVal;
-                        final newVal = (val + 2.5).clamp(0.0, 999.0);
                         setDialogState(() {
-                          controller.text = newVal % 1 == 0
-                              ? newVal.toInt().toString()
-                              : newVal.toString();
+                          controller.text = UnitConverter.editableWeight(
+                              UnitConverter.stepWeight(
+                                  UnitConverter.toKg(val, units), 1, units),
+                              units);
                         });
                       },
                     ),
@@ -1257,9 +1264,12 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                     ),
                     onPressed: () {
                       final parsed = parseDecimal(controller.text);
-                      if (parsed != null && parsed >= 0) {
+                      if (parsed != null &&
+                          parsed >= 0 &&
+                          controller.text != shown) {
                         setState(() {
-                          sets[setIndex].weight = parsed;
+                          sets[setIndex].weight =
+                              UnitConverter.toKg(parsed, units);
                         });
                         _persistActiveWorkoutState();
                       }
@@ -1851,7 +1861,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       final defaultWeight =
           (ex.lastWeekWeight != null && ex.lastWeekWeight! >= 0)
               ? ex.lastWeekWeight!
-              : (isBw ? 0.0 : 50.0);
+              : (isBw ? 0.0 : _firstTimeWeight);
       final defaultReps = (ex.lastWeekReps != null && ex.lastWeekReps! > 0)
           ? ex.lastWeekReps!
           : 10;
@@ -1868,7 +1878,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     }
     final setsList = _activeExerciseSets[_activeExerciseIndex] ?? [];
     final prText = (ex.lastWeekWeight != null && ex.lastWeekWeight! > 0)
-        ? 'Last: ${ex.lastWeekWeight!.toStringAsFixed(0)} kg × ${ex.lastWeekReps ?? 10}'
+        ? 'Last: ${UnitConverter.shortWeight(ex.lastWeekWeight!, _units)} × ${ex.lastWeekReps ?? 10}'
         : null;
 
     final isLastExercise = _activeExerciseIndex == exercises.length - 1;
@@ -2141,10 +2151,11 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   // Prev
                   SizedBox(
                     width: 36,
-                    child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
                       child: Text(
                         ex.lastWeekWeight != null && ex.lastWeekWeight! > 0
-                            ? '${ex.lastWeekWeight!.toStringAsFixed(0)}'
+                            ? UnitConverter.editableWeight(ex.lastWeekWeight!, _units)
                             : '—',
                         style: GoogleFonts.inter(
                           fontSize: 12.5,
@@ -2184,7 +2195,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: () => _updateSetWeight(
-                                    _activeExerciseIndex, sIdx, -2.5),
+                                    _activeExerciseIndex, sIdx, -1),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
                                   width: 26,
@@ -2225,7 +2236,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                       textBaseline: TextBaseline.alphabetic,
                                       children: [
                                         Text(
-                                          '${setDraft.weight % 1 == 0 ? setDraft.weight.toInt() : setDraft.weight}',
+                                          UnitConverter.editableWeight(
+                                              setDraft.weight, _units),
                                           style: GoogleFonts.inter(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
@@ -2235,7 +2247,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                         ),
                                         const SizedBox(width: 2),
                                         Text(
-                                          'kg',
+                                          UnitConverter.weightUnit(_units),
                                           style: GoogleFonts.inter(
                                             fontSize: 10,
                                             fontWeight: FontWeight.w600,
@@ -2254,7 +2266,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               color: Colors.transparent,
                               child: InkWell(
                                 onTap: () => _updateSetWeight(
-                                    _activeExerciseIndex, sIdx, 2.5),
+                                    _activeExerciseIndex, sIdx, 1),
                                 borderRadius: BorderRadius.circular(15),
                                 child: Container(
                                   width: 26,
@@ -2899,6 +2911,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
   @override
   Widget build(BuildContext context) {
+    context.watch<UnitCubit>(); // weights are drawn in the chosen unit
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return MultiBlocListener(
@@ -3914,7 +3927,9 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                             '${exercises[idx].targetSets} Sets · ${exercises[idx].muscleGroup.isNotEmpty ? exercises[idx].muscleGroup : "Target"}',
                         lastTime: (exercises[idx].lastWeekWeight != null &&
                                 exercises[idx].lastWeekWeight! > 0)
-                            ? '${exercises[idx].lastWeekWeight!.toStringAsFixed(0)} kg'
+                            ? UnitConverter.shortWeight(
+                                exercises[idx].lastWeekWeight!,
+                                _units)
                             : null,
                         onTap: () => _onExerciseTileTap(
                           exercises[idx].name,

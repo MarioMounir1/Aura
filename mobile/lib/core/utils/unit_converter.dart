@@ -39,6 +39,49 @@ class UnitConverter {
     return weightKg.toStringAsFixed(decimals);
   }
 
+  static String weightUnit(UnitSystem system) =>
+      system == UnitSystem.imperial ? 'lbs' : 'kg';
+
+  /// A stored weight as a number to show or edit, without a needless ".0".
+  static String editableWeight(double weightKg, UnitSystem system) =>
+      trimmed(system == UnitSystem.imperial
+          ? (kgToLbs(weightKg) * 10).round() / 10
+          : weightKg);
+
+  /// "60 kg" or "132.3 lbs".
+  static String shortWeight(double weightKg, UnitSystem system) =>
+      '${editableWeight(weightKg, system)} ${weightUnit(system)}';
+
+  /// Reads a weight typed in the user's unit, as kilograms.
+  static double toKg(double value, UnitSystem system) =>
+      system == UnitSystem.imperial ? lbsToKg(value) : value;
+
+  /// One tap on the plus of a set: 2.5 kg or 5 lbs, the usual smallest plates.
+  static double weightStep(UnitSystem system) =>
+      system == UnitSystem.imperial ? 5 : 2.5;
+
+  /// A set's weight after [steps] taps on plus or minus.
+  static double stepWeight(double weightKg, int steps, UnitSystem system) {
+    final shown = system == UnitSystem.imperial
+        ? (kgToLbs(weightKg) * 10).round() / 10
+        : weightKg;
+    return toKg(
+        (shown + steps * weightStep(system)).clamp(0.0, 999.0), system);
+  }
+
+  static final _kgInText = RegExp(r'(\d+(?:\.\d+)?)\s*kg\b', caseSensitive: false);
+
+  /// Coach texts and saved workouts are written in kg; shows them in [system].
+  static String textInUnits(String text, UnitSystem system) =>
+      system == UnitSystem.metric
+          ? text
+          : text.replaceAllMapped(
+              _kgInText, (m) => shortWeight(double.parse(m[1]!), system));
+
+  /// At most two decimals, and none that say nothing: "75", "75.5", "81.65".
+  static String trimmed(double value) =>
+      value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+
   // ── Height ───────────────────────────────────────────────────
 
   /// Converts centimeters to feet and inches record

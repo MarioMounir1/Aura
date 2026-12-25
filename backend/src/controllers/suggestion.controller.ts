@@ -4,6 +4,7 @@
 // ============================================================
 
 import { Request, Response } from "express";
+import { localDate, localDayBounds } from "../services/local-day";
 import prisma from "../services/prisma.service";
 
 /**
@@ -14,11 +15,9 @@ export async function getSuggestions(req: Request, res: Response): Promise<void>
   const userId = req.user!.id;
 
   try {
-    // 1. Get today's start and end timestamps (Server local time matching User Profile)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    // 1. Get today's start and end timestamps (the user's own day)
+    const { timeZone } = req.user!;
+    const { start: today, end: tomorrow } = localDayBounds(localDate(new Date(), timeZone), timeZone);
 
     // 2. Fetch User goals and today's meal logs
     const [user, todayLogs] = await Promise.all([

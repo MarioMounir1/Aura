@@ -32,12 +32,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _formKey = GlobalKey<FormState>();
 
   // Form field controllers
-  late TextEditingController _nameController;
-  late TextEditingController _ageController;
-  late TextEditingController _weightController;
-  late TextEditingController _heightController;
-  late TextEditingController _calorieGoalController;
-  late TextEditingController _waterGoalController;
+  final _nameController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _weightController = TextEditingController();
+  final _heightController = TextEditingController();
+  final _inchesController = TextEditingController();
+  final _calorieGoalController = TextEditingController();
+  final _waterGoalController = TextEditingController();
+
+  // The profile the form shows, and the text that was put in each field for it.
+  Map<String, dynamic> _user = const {};
+  UnitSystem _units = UnitSystem.metric;
+  final Map<TextEditingController, String> _filled = {};
+  bool _isFilling = false;
 
   String _gender = 'male';
   String _activityLevel = 'moderate';
@@ -58,6 +65,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    for (final controller in [
+      _nameController,
+      _ageController,
+      _weightController,
+      _heightController,
+      _inchesController,
+      _calorieGoalController,
+    ]) {
+      controller.addListener(_onFieldChanged);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<ProfileBloc>().add(LoadProfile());
@@ -143,25 +160,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    if (_isInitialized) {
-      _nameController.dispose();
-      _ageController.dispose();
-      _weightController.dispose();
-      _heightController.dispose();
-      _calorieGoalController.dispose();
-      _waterGoalController.dispose();
-    }
+    _nameController.dispose();
+    _ageController.dispose();
+    _weightController.dispose();
+    _heightController.dispose();
+    _inchesController.dispose();
+    _calorieGoalController.dispose();
+    _waterGoalController.dispose();
     super.dispose();
   }
 
-  void _initializeValues(Map<String, dynamic> user) {
-    if (_isInitialized) return;
+  /// Puts [user] in the form, in [units]. Runs again whenever the profile
+  /// changes elsewhere (a new diet plan, a weigh-in), so that saving never sends
+  /// old values back. What the user is still editing stays as they typed it.
+  void _showProfile(Map<String, dynamic> user, UnitSystem units) {
+    final weightKg = _isEdited(_weightController) ? _typedWeightKg() : null;
+    final heightCm = _isEdited(_heightController) || _isEdited(_inchesController)
+        ? _typedHeightCm()
+        : null;
+    String or(Object? value, String other) => (value ?? other).toString();
 
-    _nameController = TextEditingController(text: user['name'] ?? '');
-    _ageController = TextEditingController(text: (user['age'] ?? '').toString());
-    _weightController = TextEditingController(text: (user['weightKg'] ?? '').toString());
-    _heightController = TextEditingController(text: (user['heightCm'] ?? '').toString());
+    if (!_hasUnsavedChanges || _gender == or(_user['gender'], 'male')) {
+      _gender = or(user['gender'], 'male');
+    }
+    if (!_hasUnsavedChanges ||
+        _activityLevel == or(_user['activityLevel'], 'moderate')) {
+      _activityLevel = or(user['activityLevel'], 'moderate');
+    }
+    if (!_hasUnsavedChanges || _goal == or(_user['goal'], 'maintain')) {
+      _goal = or(user['goal'], 'maintain');
+    }
 
+    final unitsChanged = units != _units;
+    _user = user;
+    _units = units;
+    _isFilling = true;
+    _fill(_nameController, or(user['name'], ''));
+    _fill(_ageController, or(user['age'], ''));
+    _fill(_calorieGoalController, _calorieGoalOf(user).toString());
+    _fill(_waterGoalController, or(user['dailyWaterGoalMl'], '2500'));
+    _fill(_weightController, _weightText(_number(user['weightKg'])));
+    final (height, inches) = _heightText(_number(user['heightCm']));
+    _fill(_heightController, height);
+    _fill(_inchesController, inches);
+    // An unsaved weight or height moves to the new unit with everything else.
+    if (unitsChanged && weightKg != null) {
+      _weightController.text = _weightText(weightKg);
+    }
+    if (unitsChanged && heightCm != null) {
+      final (editedHeight, editedInches) = _heightText(heightCm);
+      _heightController.text = editedHeight;
+      _inchesController.text = editedInches;
+    }
+    _isFilling = false;
+    _isInitialized = true;
+  }
+
+  void _fill(TextEditingController controller, String text) {
+    if (!_isEdited(controller)) controller.text = text;
+    _filled[controller] = text;
+  }
+
+  bool _isEdited(TextEditingController controller) =>
+      _hasUnsavedChanges && controller.text != _filled[controller];
+
+  static double? _number(Object? value) => double.tryParse('$value');
+
+  String _weightText(double? kg) =>
+      kg == null ? '' : UnitConverter.editableWeight(kg, _units);
+
+  /// The height field and the inches field, which only shows with feet.
+  (String, String) _heightText(double? cm) {
+    if (cm == null) return ('', '');
+    if (_units == UnitSystem.metric) {
+      return (UnitConverter.trimmed(cm), '');
+    }
+    final height = UnitConverter.cmToFeetInches(cm);
+    return ('${height.feet}', '${height.inches}');
+  }
+
+  /// The saved value while the field is untouched, so that showing it in
+  /// another unit never changes it.
+  double? _typedWeightKg() {
+    if (_weightController.text == _filled[_weightController]) {
+      return _number(_user['weightKg']);
+    }
+    final typed = parseDecimal(_weightController.text);
+    return typed == null ? null : UnitConverter.toKg(typed, _units);
+  }
+
+  double? _typedHeightCm() {
+    if (_heightController.text == _filled[_heightController] &&
+        _inchesController.text == _filled[_inchesController]) {
+      return _number(_user['heightCm']);
+    }
+    if (_units == UnitSystem.metric) return parseDecimal(_heightController.text);
+    final feet = parseWhole(_heightController.text);
+    final inches =
+        _inchesController.text.trim().isEmpty ? 0 : parseWhole(_inchesController.text);
+    if (feet == null || inches == null || inches < 0 || inches > 11) return null;
+    return UnitConverter.feetInchesToCm(feet, inches);
+  }
+
+  int _calorieGoalOf(Map<String, dynamic> user) {
     final initialCalories = user['dailyCalorieGoal'];
     int calGoal = (initialCalories is int && initialCalories > 0)
         ? initialCalories
@@ -191,23 +292,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       calGoal = (bmr * mult + adj).round().clamp(1200, 5000);
     }
 
-    _calorieGoalController = TextEditingController(text: calGoal.toString());
-    _waterGoalController = TextEditingController(text: (user['dailyWaterGoalMl'] ?? '2500').toString());
-
-    _nameController.addListener(_onFieldChanged);
-    _ageController.addListener(_onFieldChanged);
-    _weightController.addListener(_onFieldChanged);
-    _heightController.addListener(_onFieldChanged);
-    _calorieGoalController.addListener(_onFieldChanged);
-
-    _gender = user['gender'] ?? 'male';
-    _activityLevel = user['activityLevel'] ?? 'moderate';
-    _goal = user['goal'] ?? 'maintain';
-    _isInitialized = true;
+    return calGoal;
   }
 
   void _onFieldChanged() {
-    if (!_hasUnsavedChanges && mounted) {
+    if (!_isFilling && !_hasUnsavedChanges && mounted) {
       setState(() => _hasUnsavedChanges = true);
     }
   }
@@ -225,8 +314,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final name = _nameController.text.trim();
     final age = parseWhole(_ageController.text)!;
-    final weight = parseDecimal(_weightController.text)!;
-    final height = parseDecimal(_heightController.text)!;
+    final weight = _typedWeightKg()!;
+    final height = _typedHeightCm()!;
     final calories = parseWhole(_calorieGoalController.text)!;
     final water = int.tryParse(_waterGoalController.text.trim()) ?? 2500;
 
@@ -266,6 +355,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: SafeArea(
         child: BlocConsumer<ProfileBloc, ProfileState>(
           listener: (context, state) {
+            if (state is ProfileLoaded && _isInitialized) {
+              setState(() => _showProfile(state.user, _units));
+            }
             if (state is ProfileUpdateSuccess) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -298,7 +390,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               );
             }
             if (state is ProfileLoaded) {
-              _initializeValues(state.user);
+              if (!_isInitialized) {
+                _showProfile(state.user, context.read<UnitCubit>().state);
+              }
               // Rebuilds when the keyboard opens or closes, as that resizes it.
               return LayoutBuilder(builder: (context, _) {
                 final keyboardOpen = View.of(context).viewInsets.bottom > 0;
@@ -559,22 +653,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  UnitSystem _getUnitSystem(BuildContext context) {
-    try {
-      return context.watch<UnitCubit>().state;
-    } catch (_) {
-      return UnitSystem.metric;
-    }
+  void _setUnits(UnitSystem units) {
+    context.read<UnitCubit>().setUnitSystem(units);
+    setState(() => _showProfile(_user, units));
   }
 
   // ── Key Metrics Horizontal Summary Row ────────────────────────────
   Widget _buildKeyMetricsSummaryRow(BuildContext context, AppLocalizations l10n) {
-    final unitSystem = _getUnitSystem(context);
-    final wKg = parseDecimal(_weightController.text);
-    final hCm = parseDecimal(_heightController.text);
+    final wKg = _typedWeightKg();
+    final hCm = _typedHeightCm();
 
-    final weightStr = wKg != null ? UnitConverter.formatWeight(wKg, unitSystem) : '--';
-    final heightStr = hCm != null ? UnitConverter.formatHeight(hCm, unitSystem) : '--';
+    final weightStr = wKg != null ? UnitConverter.formatWeight(wKg, _units) : '--';
+    final heightStr = hCm != null ? UnitConverter.formatHeight(hCm, _units) : '--';
     final goalStr = _goal == 'lose'
         ? l10n.onboardingGoalLose
         : _goal == 'gain'
@@ -775,8 +865,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     final name = _nameController.text.trim();
     final age = _ageController.text.trim();
-    final weight = _weightController.text.trim();
-    final height = _heightController.text.trim();
+    final weight = _typedWeightKg();
+    final height = _typedHeightCm();
     final goalStr = _goal == 'lose'
         ? l10n.onboardingGoalLose
         : _goal == 'gain'
@@ -785,8 +875,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final summaryParts = [
       if (name.isNotEmpty) name,
       if (age.isNotEmpty) '${age}y',
-      if (weight.isNotEmpty) '${weight}kg',
-      if (height.isNotEmpty) '${height}cm',
+      if (weight != null) UnitConverter.shortWeight(weight, _units),
+      if (height != null) UnitConverter.formatHeight(height, _units),
       goalStr,
     ];
     final summary = summaryParts.join(' · ');
@@ -944,9 +1034,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   TextFormField(
                     controller: _weightController,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _buildInputDecoration(hint: 'kg', icon: Icons.scale_rounded),
+                    decoration: _buildInputDecoration(
+                        hint: UnitConverter.weightUnit(_units),
+                        icon: Icons.scale_rounded,
+                        suffix: UnitConverter.weightUnit(_units)),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-                    validator: _numberBetween(20, 400),
+                    validator: _units == UnitSystem.metric
+                        ? _numberBetween(20, 400)
+                        : _numberBetween(45, 880),
                   ),
                 ],
               ),
@@ -957,13 +1052,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildFieldLabel(context, l10n.profileHeight),
-                  TextFormField(
-                    controller: _heightController,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: _buildInputDecoration(hint: 'cm', icon: Icons.height_rounded),
-                    style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-                    validator: _numberBetween(50, 300),
-                  ),
+                  if (_units == UnitSystem.metric)
+                    TextFormField(
+                      controller: _heightController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: _buildInputDecoration(
+                          hint: 'cm', icon: Icons.height_rounded, suffix: 'cm'),
+                      style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
+                      validator: _numberBetween(50, 300),
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _buildFeetOrInches(_heightController, 'ft', 2, 9)),
+                        const SizedBox(width: 6),
+                        Expanded(child: _buildFeetOrInches(_inchesController, 'in', 0, 11)),
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -1020,8 +1126,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // ── Group 2: Preferences (Units) ─────────────────────────────────
   Widget _buildPreferencesGroup(BuildContext context, bool isArabic) {
     final theme = Theme.of(context);
-    final unitSystem = _getUnitSystem(context);
-    final isMetric = unitSystem == UnitSystem.metric;
+    final isMetric = _units == UnitSystem.metric;
 
     return Container(
       width: double.infinity,
@@ -1082,7 +1187,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   isSelected: isMetric,
                   onTap: () {
                     if (!isMetric) {
-                      context.read<UnitCubit>().setUnitSystem(UnitSystem.metric);
+                      _setUnits(UnitSystem.metric);
                     }
                   },
                 ),
@@ -1096,7 +1201,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   isSelected: !isMetric,
                   onTap: () {
                     if (isMetric) {
-                      context.read<UnitCubit>().setUnitSystem(UnitSystem.imperial);
+                      _setUnits(UnitSystem.imperial);
                     }
                   },
                 ),
@@ -1456,10 +1561,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   // ── Input Styling Helpers ─────────────────────────────────────────
-  InputDecoration _buildInputDecoration({required String hint, required IconData icon}) {
+  Widget _buildFeetOrInches(
+      TextEditingController controller, String unit, int min, int max) {
+    return TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      decoration: _buildInputDecoration(hint: unit, suffix: unit),
+      style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
+      validator: _numberBetween(min, max, whole: true),
+    );
+  }
+
+  InputDecoration _buildInputDecoration(
+      {required String hint, IconData? icon, String? suffix}) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: context.auraTheme.textSecondary, size: 18),
+      suffixText: suffix,
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, color: context.auraTheme.textSecondary, size: 18),
       filled: true,
       fillColor: context.auraTheme.surface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

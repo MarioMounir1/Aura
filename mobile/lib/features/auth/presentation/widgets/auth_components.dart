@@ -268,6 +268,10 @@ class AuraInputField extends StatelessWidget {
     this.inputFormatters,
   });
 
+  bool get _isExact =>
+      keyboardType == TextInputType.emailAddress ||
+      keyboardType == TextInputType.visiblePassword;
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -299,6 +303,10 @@ class AuraInputField extends StatelessWidget {
         TextFormField(
           controller: controller,
           obscureText: obscureText,
+          // An email or a password is never a word to correct. That includes a
+          // password the user chose to show.
+          autocorrect: !_isExact,
+          enableSuggestions: !_isExact,
           keyboardType: keyboardType,
           textInputAction: textInputAction,
           inputFormatters: inputFormatters,

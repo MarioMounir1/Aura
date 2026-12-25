@@ -3,6 +3,7 @@
 //  Aura — Automated Push Notification Scheduler & Dispatcher
 // ============================================================
 
+import { localDayBounds } from "./local-day";
 import prisma from "./prisma.service";
 import { COMPLETED_SESSION } from "./workout.service";
 import {
@@ -146,8 +147,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
         .split(":")
         .map((v) => parseInt(v, 10));
 
-      const todayStart = new Date(localDateStr + "T00:00:00Z");
-      const todayEnd = new Date(localDateStr + "T23:59:59Z");
+      const { start: todayStart, end: todayEnd } = localDayBounds(localDateStr, tz);
 
       // ── 1. Morning Workout Briefing ─────────────────────────
       if (
@@ -162,7 +162,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
           const completedToday = await prisma.workoutSession.findFirst({
             where: {
               userId: user.id,
-              startedAt: { gte: todayStart, lte: todayEnd },
+              startedAt: { gte: todayStart, lt: todayEnd },
               ...COMPLETED_SESSION,
             },
           });
@@ -209,7 +209,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
             where: {
               userId: user.id,
               mealType: "lunch",
-              loggedAt: { gte: todayStart, lte: todayEnd },
+              loggedAt: { gte: todayStart, lt: todayEnd },
             },
           });
 
@@ -236,7 +236,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
           const meals = await prisma.mealLog.findMany({
             where: {
               userId: user.id,
-              loggedAt: { gte: todayStart, lte: todayEnd },
+              loggedAt: { gte: todayStart, lt: todayEnd },
             },
             select: { calories: true, protein: true },
           });
@@ -266,7 +266,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
           const meals = await prisma.mealLog.findMany({
             where: {
               userId: user.id,
-              loggedAt: { gte: todayStart, lte: todayEnd },
+              loggedAt: { gte: todayStart, lt: todayEnd },
             },
             select: { protein: true },
           });
@@ -286,7 +286,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
           const mealsToday = await prisma.mealLog.count({
             where: {
               userId: user.id,
-              loggedAt: { gte: todayStart, lte: todayEnd },
+              loggedAt: { gte: todayStart, lt: todayEnd },
             },
           });
 
