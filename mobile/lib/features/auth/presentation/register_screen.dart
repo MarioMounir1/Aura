@@ -329,6 +329,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     hintText: '8 characters or more',
                                     prefixIcon: Icons.lock_outline_rounded,
                                     controller: _passwordController,
+                                    keyboardType: TextInputType.visiblePassword,
                                     obscureText: _obscurePassword,
                                     textInputAction: TextInputAction.done,
                                     onFieldSubmitted: (_) => _submit(),

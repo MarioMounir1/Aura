@@ -441,10 +441,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileGenderFemale => 'Female';
 
   @override
-  String get profileWeight => 'Weight (kg)';
+  String get profileWeight => 'Weight';
 
   @override
-  String get profileHeight => 'Height (cm)';
+  String get profileHeight => 'Height';
 
   @override
   String get profileGoal => 'Goal';

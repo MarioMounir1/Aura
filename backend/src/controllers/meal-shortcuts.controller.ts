@@ -169,7 +169,7 @@ const CopyDaySchema = z.object({
 });
 
 /**
- * Copy every meal logged in [from, to) to now. The app sends the exact
+ * Copy everything logged in [from, to) to now, foods added from Search included. The app sends the exact
  * start and end of the user's local day, so no timezone math is needed here.
  */
 export async function copyDay(req: Request, res: Response): Promise<void> {
@@ -185,16 +185,21 @@ export async function copyDay(req: Request, res: Response): Promise<void> {
   }
 
   try {
-    const meals = await prisma.mealLog.findMany({
+    const thatDay = {
       where: { userId, loggedAt: { gte: from, lt: to } },
-      orderBy: { loggedAt: "asc" },
+      orderBy: { loggedAt: "asc" as const },
       take: MAX_COPIED_MEALS,
-      select: MEAL_FIELDS,
-    });
-    if (meals.length > 0) {
-      await prisma.mealLog.createMany({ data: meals.map((m) => ({ ...forWrite(m), userId })) });
-    }
-    res.json({ success: true, data: { copied: meals.length } });
+    };
+    const [meals, foods] = await Promise.all([
+      prisma.mealLog.findMany({ ...thatDay, select: MEAL_FIELDS }),
+      prisma.foodLog.findMany({ ...thatDay, select: { foodItemId: true, servings: true, mealType: true } }),
+    ]);
+    // Together, so a failure never leaves half a day that a retry would double.
+    await prisma.$transaction([
+      prisma.mealLog.createMany({ data: meals.map((m) => ({ ...forWrite(m), userId })) }),
+      prisma.foodLog.createMany({ data: foods.map((f) => ({ ...f, userId })) }),
+    ]);
+    res.json({ success: true, data: { copied: meals.length + foods.length } });
   } catch (err) {
     serverError(res, "copyDay", err);
   }

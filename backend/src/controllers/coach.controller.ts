@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import prisma from "../services/prisma.service";
 import { COMPLETED_SESSION } from "../services/workout.service";
+import { addDays, localDate, localDayBounds, startOfLocalDay } from "../services/local-day";
 import {
   generateDailyEcosystemBriefing,
   generateWeeklyInsightsReport,
@@ -26,14 +27,15 @@ export async function getDailyBriefingHandler(
   res: Response
 ): Promise<void> {
   try {
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
+    const today = localDate(new Date(), timeZone);
     const qCalTarget = Number(req.query.calorieTarget);
     const qCalConsumed = Number(req.query.caloriesConsumed);
     const qProteinTarget = Number(req.query.proteinTarget);
     const qProteinConsumed = Number(req.query.proteinConsumed);
 
     // Check fast cache (keyed by userId, calorie target, and protein target)
-    const cacheKey = `${userId}:${!isNaN(qCalTarget) && qCalTarget > 0 ? qCalTarget : "default"}:${!isNaN(qProteinTarget) && qProteinTarget > 0 ? qProteinTarget : "default"}`;
+    const cacheKey = `${userId}:${today}:${!isNaN(qCalTarget) && qCalTarget > 0 ? qCalTarget : "default"}:${!isNaN(qProteinTarget) && qProteinTarget > 0 ? qProteinTarget : "default"}`;
     const cached = briefingCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       res.status(200).json({ success: true, data: cached.data });
@@ -77,28 +79,21 @@ export async function getDailyBriefingHandler(
               : (user?.proteinGoal ?? 150)));
 
     // 2. Fetch today's & yesterday's nutrition logs
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const todayEnd = new Date();
-    todayEnd.setUTCHours(23, 59, 59, 999);
-
-    const yesterdayStart = new Date(todayStart);
-    yesterdayStart.setUTCDate(yesterdayStart.getUTCDate() - 1);
-    const yesterdayEnd = new Date(todayEnd);
-    yesterdayEnd.setUTCDate(yesterdayEnd.getUTCDate() - 1);
+    const { start: todayStart, end: todayEnd } = localDayBounds(today, timeZone);
+    const yesterdayStart = startOfLocalDay(addDays(today, -1), timeZone);
 
     const [mealLogs, foodLogs, yesterdayMealLogs, yesterdayFoodLogs] = await Promise.all([
       prisma.mealLog.findMany({
         where: {
           userId,
-          createdAt: { gte: todayStart, lte: todayEnd },
+          createdAt: { gte: todayStart, lt: todayEnd },
         },
         select: { calories: true, protein: true },
       }),
       prisma.foodLog.findMany({
         where: {
           userId,
-          loggedAt: { gte: todayStart, lte: todayEnd },
+          loggedAt: { gte: todayStart, lt: todayEnd },
         },
         include: {
           foodItem: { select: { calories: true, protein: true } },
@@ -107,14 +102,14 @@ export async function getDailyBriefingHandler(
       prisma.mealLog.findMany({
         where: {
           userId,
-          createdAt: { gte: yesterdayStart, lte: yesterdayEnd },
+          createdAt: { gte: yesterdayStart, lt: todayStart },
         },
         select: { calories: true, protein: true, carbs: true, fats: true },
       }),
       prisma.foodLog.findMany({
         where: {
           userId,
-          loggedAt: { gte: yesterdayStart, lte: yesterdayEnd },
+          loggedAt: { gte: yesterdayStart, lt: todayStart },
         },
         include: {
           foodItem: { select: { calories: true, protein: true, carbs: true, fats: true } },
@@ -189,7 +184,7 @@ export async function getDailyBriefingHandler(
     const uniqueDates = new Set<string>();
     recentSessions.forEach((s) => {
       if (s.endedAt) {
-        uniqueDates.add(s.endedAt.toISOString().slice(0, 10));
+        uniqueDates.add(localDate(s.endedAt, timeZone));
       }
     });
 
@@ -243,12 +238,13 @@ export async function getWeeklyInsightsHandler(
   res: Response
 ): Promise<void> {
   try {
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
+    const today = localDate(new Date(), timeZone);
     const qCalTarget = Number(req.query.calorieTarget);
 
     // Check fast cache (can force-refresh when logging in real-time)
     const forceRefresh = req.query.refresh === "true" || req.query.refresh === "1";
-    const weeklyCacheKey = `${userId}:${!isNaN(qCalTarget) && qCalTarget > 0 ? qCalTarget : "default"}`;
+    const weeklyCacheKey = `${userId}:${today}:${!isNaN(qCalTarget) && qCalTarget > 0 ? qCalTarget : "default"}`;
     if (!forceRefresh) {
       const cached = weeklyCache.get(weeklyCacheKey);
       if (cached && cached.expiresAt > Date.now()) {
@@ -257,8 +253,7 @@ export async function getWeeklyInsightsHandler(
       }
     }
 
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    sevenDaysAgo.setUTCHours(0, 0, 0, 0);
+    const sevenDaysAgo = startOfLocalDay(addDays(today, -7), timeZone);
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -286,12 +281,7 @@ export async function getWeeklyInsightsHandler(
       calorieTarget = Math.round(Math.min(5000, Math.max(1200, bmr * mult + adj)));
     }
 
-    const todayStart = new Date();
-    todayStart.setUTCHours(0, 0, 0, 0);
-    const yesterdayStart = new Date(todayStart);
-    yesterdayStart.setUTCDate(yesterdayStart.getUTCDate() - 1);
-    const yesterdayEnd = new Date(todayStart);
-    yesterdayEnd.setUTCMilliseconds(-1);
+    const { start: yesterdayStart, end: yesterdayEnd } = localDayBounds(addDays(today, -1), timeZone);
 
     // 1. Fetch 7-day nutrition logs & activity
     const [mealLogs, foodLogs, completedWorkouts, weightLogs] = await Promise.all([
@@ -325,9 +315,9 @@ export async function getWeeklyInsightsHandler(
 
     mealLogs.forEach((m) => {
       totalCaloriesLogged += m.calories ?? 0;
-      foodDaysSet.add(m.createdAt.toISOString().slice(0, 10));
+      foodDaysSet.add(localDate(m.createdAt, timeZone));
 
-      if (m.createdAt >= yesterdayStart && m.createdAt <= yesterdayEnd) {
+      if (m.createdAt >= yesterdayStart && m.createdAt < yesterdayEnd) {
         yCals += m.calories ?? 0;
         yProt += m.protein ?? 0;
         yCarb += m.carbs ?? 0;
@@ -340,9 +330,9 @@ export async function getWeeklyInsightsHandler(
       const servings = f.servings ?? 1;
       const c = Math.round((f.foodItem?.calories ?? 0) * servings);
       totalCaloriesLogged += c;
-      foodDaysSet.add(f.loggedAt.toISOString().slice(0, 10));
+      foodDaysSet.add(localDate(f.loggedAt, timeZone));
 
-      if (f.loggedAt >= yesterdayStart && f.loggedAt <= yesterdayEnd) {
+      if (f.loggedAt >= yesterdayStart && f.loggedAt < yesterdayEnd) {
         yCals += c;
         yProt += Math.round((f.foodItem?.protein ?? 0) * servings);
         yCarb += Math.round((f.foodItem?.carbs ?? 0) * servings);
@@ -367,11 +357,11 @@ export async function getWeeklyInsightsHandler(
     completedWorkouts.forEach((w) => {
       const d = w.endedAt || w.startedAt;
       if (d) {
-        activeDaysSet.add(new Date(d).toISOString().slice(0, 10));
+        activeDaysSet.add(localDate(d, timeZone));
       }
     });
     weightLogs.forEach((wl) => {
-      activeDaysSet.add(new Date(wl.loggedAt).toISOString().slice(0, 10));
+      activeDaysSet.add(localDate(wl.loggedAt, timeZone));
     });
 
     const avgDailyCalories = foodDaysSet.size > 0

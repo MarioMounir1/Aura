@@ -15,6 +15,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/utils/local_day.dart';
+import '../../../../core/utils/unit_converter.dart';
+import '../../../../core/cubit/unit_cubit.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class WeeklyInsightsSheet extends StatefulWidget {
   final Map<String, dynamic>? yesterdayData;
@@ -139,12 +143,15 @@ class _WeeklyInsightsSheetState extends State<WeeklyInsightsSheet> {
       final cached = prefs.getString(_cacheKey);
       if (cached != null) {
         final root = jsonDecode(cached) as Map<String, dynamic>;
+        // "Yesterday" only holds for the day it was fetched on.
+        if (root['forDay'] != todayKey()) root.remove('yesterday');
         _applyInsightsData(root);
       }
       final cachedY = prefs.getString('cached_yesterday_stats');
       if (cachedY != null && _yesterdayStats == null) {
         try {
-          _yesterdayStats = jsonDecode(cachedY) as Map<String, dynamic>;
+          final parsed = jsonDecode(cachedY) as Map<String, dynamic>;
+          if (parsed['forDay'] == todayKey()) _yesterdayStats = parsed;
         } catch (_) {}
       }
     } catch (_) {}
@@ -166,7 +173,8 @@ class _WeeklyInsightsSheetState extends State<WeeklyInsightsSheet> {
 
         try {
           final prefs = await SharedPreferences.getInstance();
-          await prefs.setString(_cacheKey, jsonEncode(data));
+          await prefs.setString(
+              _cacheKey, jsonEncode({...data, 'forDay': todayKey()}));
         } catch (_) {}
       } else {
         if (mounted) setState(() => _isLoading = false);
@@ -187,9 +195,14 @@ class _WeeklyInsightsSheetState extends State<WeeklyInsightsSheet> {
     }
   }
 
+  String _weightDeltaText() {
+    final units = context.read<UnitCubit>().state;
+    return '${_weightDelta! > 0 ? "+" : ""}${UnitConverter.formatWeight(_weightDelta, units)}';
+  }
+
   String _generateShareText() {
     final weightStr = _weightDelta != null
-        ? '\n• Weight Change: ${_weightDelta! >= 0 ? "+" : ""}${_weightDelta!.toStringAsFixed(1)} kg'
+        ? '\n• Weight Change: ${_weightDeltaText()}'
         : '';
     final winStr = _keyWin.isNotEmpty ? '\n🏆 Key Win: $_keyWin' : '';
     return '''✨ My Weekly Progress on Aura ✨
@@ -815,7 +828,8 @@ https://aura-fit.com''';
                         if (_summary.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Text(
-                            _summary,
+                            UnitConverter.textInUnits(
+                                _summary, context.read<UnitCubit>().state),
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               color: AppColors.textSecondary,
@@ -867,7 +881,7 @@ https://aura-fit.com''';
                         child: _buildMetricCard(
                           title: 'Weight Delta',
                           value: _weightDelta != null
-                              ? '${_weightDelta! > 0 ? "+" : ""}${_weightDelta!.toStringAsFixed(1)} kg'
+                              ? _weightDeltaText()
                               : 'Steady',
                           subtitle: '7-day trend',
                           icon: Icons.monitor_weight_outlined,
@@ -906,7 +920,8 @@ https://aura-fit.com''';
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  _keyWin,
+                                  UnitConverter.textInUnits(
+                                      _keyWin, context.read<UnitCubit>().state),
                                   style: GoogleFonts.inter(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
@@ -951,7 +966,8 @@ https://aura-fit.com''';
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  _nextWeekFocus,
+                                  UnitConverter.textInUnits(_nextWeekFocus,
+                                      context.read<UnitCubit>().state),
                                   style: GoogleFonts.inter(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w600,

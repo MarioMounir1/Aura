@@ -248,7 +248,8 @@ class _CoachChatCardState extends State<CoachChatCard> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        coachNote,
+                        UnitConverter.textInUnits(
+                            coachNote, context.watch<UnitCubit>().state),
                         style: GoogleFonts.inter(
                           fontSize: 13,
                           color: context.auraTheme.textPrimary,
@@ -455,7 +456,8 @@ class _CoachChatCardState extends State<CoachChatCard> {
                           ],
                         )
                       : Text(
-                          message.text,
+                          UnitConverter.textInUnits(message.text,
+                              context.watch<UnitCubit>().state),
                           style: GoogleFonts.inter(
                             fontSize: 12.5,
                             color: message.isError

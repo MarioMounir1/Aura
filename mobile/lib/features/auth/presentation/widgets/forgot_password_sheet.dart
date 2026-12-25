@@ -353,6 +353,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           hintText: 'At least 6 characters',
           prefixIcon: Icons.lock_outline_rounded,
           controller: _newPasswordController,
+          keyboardType: TextInputType.visiblePassword,
           obscureText: _obscureNewPass,
           textInputAction: TextInputAction.next,
           suffixIcon: IconButton(
@@ -372,6 +373,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           hintText: 'Repeat new password',
           prefixIcon: Icons.lock_reset_rounded,
           controller: _confirmPasswordController,
+          keyboardType: TextInputType.visiblePassword,
           obscureText: _obscureConfirmPass,
           textInputAction: TextInputAction.done,
           onFieldSubmitted: (_) => _handleResetPassword(),

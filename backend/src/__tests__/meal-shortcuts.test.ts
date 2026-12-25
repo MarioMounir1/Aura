@@ -5,6 +5,8 @@ const mealFindFirst = jest.fn();
 const mealFindMany = jest.fn();
 const mealCreate = jest.fn();
 const mealCreateMany = jest.fn();
+const foodFindMany = jest.fn();
+const foodCreateMany = jest.fn();
 const favFindFirst = jest.fn();
 const favFindMany = jest.fn();
 const favCount = jest.fn();
@@ -20,6 +22,11 @@ jest.mock('../services/prisma.service', () => ({
       create: (...a: unknown[]) => mealCreate(...a),
       createMany: (...a: unknown[]) => mealCreateMany(...a),
     },
+    foodLog: {
+      findMany: (...a: unknown[]) => foodFindMany(...a),
+      createMany: (...a: unknown[]) => foodCreateMany(...a),
+    },
+    $transaction: (ops: Promise<unknown>[]) => Promise.all(ops),
     favoriteMeal: {
       findFirst: (...a: unknown[]) => favFindFirst(...a),
       findMany: (...a: unknown[]) => favFindMany(...a),
@@ -52,6 +59,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(console, 'log').mockImplementation(() => undefined);
   favCount.mockResolvedValue(0);
+  foodFindMany.mockResolvedValue([]);
   mealCreate.mockResolvedValue({ id: 'new1' });
 });
 afterEach(() => jest.restoreAllMocks());
@@ -146,8 +154,20 @@ describe('copyDay', () => {
   it('copies nothing when the day is empty', async () => {
     mealFindMany.mockResolvedValue([]);
     const res = await call(copyDay, { body: day });
-    expect(mealCreateMany).not.toHaveBeenCalled();
+    expect(mealCreateMany.mock.calls[0][0].data).toEqual([]);
+    expect(foodCreateMany.mock.calls[0][0].data).toEqual([]);
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: { copied: 0 } }));
+  });
+
+  it('copies foods added from Search too', async () => {
+    mealFindMany.mockResolvedValue([meal]);
+    foodFindMany.mockResolvedValue([{ foodItemId: 'f1', servings: 1.5, mealType: 'dinner' }]);
+    const res = await call(copyDay, { body: day });
+    expect(foodFindMany.mock.calls[0][0].where).toMatchObject({ userId: 'u1' });
+    expect(foodCreateMany.mock.calls[0][0].data).toEqual([
+      { foodItemId: 'f1', servings: 1.5, mealType: 'dinner', userId: 'u1' },
+    ]);
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ data: { copied: 2 } }));
   });
 
   it.each([

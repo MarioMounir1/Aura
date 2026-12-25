@@ -9,6 +9,8 @@ import { Request, Response } from "express";
 import prisma from "../services/prisma.service";
 import { computeCalorieSuggestion, Goal } from "../services/calorie-trend.service";
 
+import { addDays, localDate, startOfLocalDay } from "../services/local-day";
+
 const WINDOW_DAYS = 28;
 
 export async function getCalorieSuggestion(req: Request, res: Response): Promise<void> {
@@ -16,9 +18,8 @@ export async function getCalorieSuggestion(req: Request, res: Response): Promise
     const userId = req.user?.id;
     if (!userId) { res.status(401).json({ error: "Unauthorized" }); return; }
 
-    const since = new Date();
-    since.setDate(since.getDate() - WINDOW_DAYS);
-    since.setUTCHours(0, 0, 0, 0);
+    const { timeZone } = req.user!;
+    const since = startOfLocalDay(addDays(localDate(new Date(), timeZone), -WINDOW_DAYS), timeZone);
 
     const [user, weighIns, mealLogs, foodLogs] = await Promise.all([
       prisma.user.findUnique({
@@ -44,7 +45,7 @@ export async function getCalorieSuggestion(req: Request, res: Response): Promise
 
     const perDay = new Map<string, number>();
     const add = (when: Date, kcal: number) => {
-      const key = when.toISOString().slice(0, 10);
+      const key = localDate(when, timeZone);
       perDay.set(key, (perDay.get(key) ?? 0) + kcal);
     };
     mealLogs.forEach((m) => add(m.loggedAt, m.calories));

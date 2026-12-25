@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../../../core/utils/local_day.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_state.dart';
@@ -45,13 +46,10 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
   late String _headline;
   late String _message;
   late String _focusArea;
-  Map<String, dynamic>? _yesterdayStats = _cachedYesterday;
+  // "Yesterday" only holds for the day it was fetched on.
+  Map<String, dynamic>? _yesterdayStats =
+      _cachedYesterday?['forDay'] == todayKey() ? _cachedYesterday : null;
   bool _initializedLocal = false;
-
-  String _todayDateKey() {
-    final now = DateTime.now();
-    return '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
-  }
 
   @override
   void initState() {
@@ -257,7 +255,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
   Future<void> _loadFromPreferences() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final todayKey = _todayDateKey();
+      final today = todayKey();
       final cachedDate = prefs.getString('cached_coach_date');
       var h = prefs.getString('cached_coach_headline');
       final m = prefs.getString('cached_coach_message');
@@ -267,15 +265,17 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
       if (cachedY != null) {
         try {
           final parsed = jsonDecode(cachedY) as Map<String, dynamic>;
-          _cachedYesterday = parsed;
-          _yesterdayStats = parsed;
+          if (parsed['forDay'] == today) {
+            _cachedYesterday = parsed;
+            _yesterdayStats = parsed;
+          }
         } catch (_) {}
       }
 
       // Purge and delete any outdated workout split cache or stale day cache from disk
       final isOutdatedWorkout = h != null &&
           (h.contains('Split') || h.contains('Day 🔥') || (m != null && m.contains("Today's session is")));
-      final isStaleDay = cachedDate != null && cachedDate != todayKey;
+      final isStaleDay = cachedDate != null && cachedDate != today;
 
       if (isOutdatedWorkout || isStaleDay) {
         await prefs.remove('cached_coach_headline');
@@ -356,7 +356,10 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
         final newFocus = (data['focusArea'] as String?)?.trim();
 
         if (data['yesterday'] is Map<String, dynamic>) {
-          final yMap = data['yesterday'] as Map<String, dynamic>;
+          final yMap = {
+            ...data['yesterday'] as Map<String, dynamic>,
+            'forDay': todayKey(),
+          };
           _cachedYesterday = yMap;
           _yesterdayStats = yMap;
           try {
@@ -400,7 +403,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
           _resolveLocalData();
           try {
             final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('cached_coach_date', _todayDateKey());
+            await prefs.setString('cached_coach_date', todayKey());
             await prefs.setString('cached_coach_headline', _headline);
             await prefs.setString('cached_coach_message', _message);
             await prefs.setString('cached_coach_focus', _focusArea);
@@ -441,7 +444,7 @@ class _AiCoachBriefingCardState extends State<AiCoachBriefingCard> {
 
           try {
             final prefs = await SharedPreferences.getInstance();
-            await prefs.setString('cached_coach_date', _todayDateKey());
+            await prefs.setString('cached_coach_date', todayKey());
             await prefs.setString('cached_coach_headline', validHeadline);
             await prefs.setString('cached_coach_message', validMessage);
             if (newFocus != null && newFocus.isNotEmpty) {

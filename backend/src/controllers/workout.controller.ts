@@ -8,6 +8,7 @@
 
 import { checkUsage, recordUsage, sendLimitResponse, COACH_USAGE_TYPE } from "../services/usage.service";
 import { Request, Response } from "express";
+import { addDays, localDate, localDayBounds, startOfLocalDay, weekdayIndex } from "../services/local-day";
 import { z } from "zod";
 import type { WorkoutSession } from "@prisma/client";
 import prisma from "../services/prisma.service";
@@ -424,18 +425,31 @@ async function getRecentPerformanceTrend(
   return { isPlateaued, history };
 }
 
+// ── Days in a row with a workout, up to today or yesterday ────
+function countStreak(sessions: { startedAt: Date }[], today: string, timeZone: string): number {
+  const trained = new Set(sessions.map((s) => localDate(s.startedAt, timeZone)));
+  let day = trained.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (trained.has(day)) {
+    streak++;
+    day = addDays(day, -1);
+  }
+  return streak;
+}
+
 // ── Fetch Session Data with historical context & overrides ────
 async function fetchSessionData(
   userId: string,
   splitType: string,
   splitName: string,
+  timeZone: string,
   dateStr?: string,
   configuredAt?: Date | null
 ): Promise<CurrentSession> {
   const meta = ROUTINE_CATALOGUE[splitType];
   const days = meta?.days ?? [];
 
-  const targetDateStr = dateStr ?? new Date().toISOString().split("T")[0];
+  const targetDateStr = dateStr ?? localDate(new Date(), timeZone);
 
   const override = await prisma.sessionOverride.findUnique({
     where: {
@@ -446,12 +460,11 @@ async function fetchSessionData(
     },
   });
 
-  const todayStart = new Date(targetDateStr + "T00:00:00Z");
-  const todayEnd = new Date(targetDateStr + "T23:59:59Z");
+  const { start: todayStart, end: todayEnd } = localDayBounds(targetDateStr, timeZone);
   const completedToday = await prisma.workoutSession.findFirst({
     where: {
       userId,
-      startedAt: { gte: todayStart, lte: todayEnd },
+      startedAt: { gte: todayStart, lt: todayEnd },
       endedAt: { not: null },
       notes: { not: { contains: "Auto-closed" } },
       exercises: {
@@ -477,13 +490,12 @@ async function fetchSessionData(
     }
   } else if (configuredAt && days.length > 0) {
     const targetDate = new Date(targetDateStr + "T00:00:00Z");
-    const configDateStr = configuredAt.toISOString().split("T")[0];
+    const configDateStr = localDate(configuredAt, timeZone);
     const configDate = new Date(configDateStr + "T00:00:00Z");
     const diffDays = Math.max(0, Math.floor((targetDate.getTime() - configDate.getTime()) / 86400000));
     todayDayName = days[diffDays % days.length] ?? "Rest";
   } else {
-    const targetDate = new Date(targetDateStr + "T00:00:00Z");
-    const todayIndex = (targetDate.getUTCDay() + 6) % 7;
+    const todayIndex = weekdayIndex(targetDateStr);
     todayDayName = days[todayIndex % days.length] ?? "Rest";
   }
 
@@ -517,7 +529,7 @@ async function fetchSessionData(
       where: {
         userId,
         name: { equals: todayDayName, mode: "insensitive" },
-        startedAt: { gte: todayStart, lte: todayEnd },
+        startedAt: { gte: todayStart, lt: todayEnd },
         notes: { contains: "Auto-closed" },
       },
       include: {
@@ -547,7 +559,7 @@ async function fetchSessionData(
 
   let useActiveSession = false;
   if (activeSession) {
-    const sessionDateStr = new Date(activeSession.startedAt).toISOString().split("T")[0];
+    const sessionDateStr = localDate(new Date(activeSession.startedAt), timeZone);
     const sessionAgeHours = (Date.now() - new Date(activeSession.startedAt).getTime()) / (1000 * 60 * 60);
     const isStale = sessionAgeHours > 16 || sessionDateStr !== targetDateStr;
 
@@ -718,12 +730,13 @@ export async function buildCurrentSession(
   userId: string,
   splitType: string,
   splitName: string,
+  timeZone: string,
   dateStr?: string,
   configuredAt?: Date | null,
   streakDays?: number,
   skipAiCoachNotes: boolean = false
 ): Promise<CurrentSession> {
-  const data = await fetchSessionData(userId, splitType, splitName, dateStr, configuredAt);
+  const data = await fetchSessionData(userId, splitType, splitName, timeZone, dateStr, configuredAt);
   if (skipAiCoachNotes) {
     let coachNote = "Your workout routine is configured and today's session is ready! Let's get to work.";
     if (data.todayDayName === "Rest") {
@@ -758,7 +771,7 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
   }
 
   const { daysPerWeek, splitType, splitName } = parsed.data;
-  const userId = req.user!.id;
+  const { id: userId, timeZone } = req.user!;
 
   const meta = ROUTINE_CATALOGUE[splitType] ?? {
     description: `${daysPerWeek}-day custom split`,
@@ -779,7 +792,7 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
     });
 
     // Clear stale session overrides from today onward for a fresh plan baseline
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = localDate(configuredAt, timeZone);
     await prisma.sessionOverride.deleteMany({
       where: { userId, date: { gte: todayStr } },
     });
@@ -787,7 +800,7 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
     console.log(`✅ [Workout] Routine setup by user ${userId}: ${splitName} (${daysPerWeek}d/${splitType})`);
 
     // Instant return without blocking on external LLM calls during setup
-    const currentSession = await buildCurrentSession(userId, splitType, splitName, undefined, configuredAt, 0, true);
+    const currentSession = await buildCurrentSession(userId, splitType, splitName, timeZone, undefined, configuredAt, 0, true);
 
     res.status(200).json({
       success: true,
@@ -814,7 +827,7 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
 
 export async function getWorkoutRoutine(req: Request, res: Response): Promise<void> {
   try {
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.workoutSplitType || !user.workoutDays) {
       res.status(200).json({
@@ -824,7 +837,7 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
       return;
     }
 
-    const targetDateStr = (req.query.date as string) || new Date().toISOString().split("T")[0];
+    const targetDateStr = (req.query.date as string) || localDate(new Date(), timeZone);
     const splitType = user.workoutSplitType;
     const splitName = user.workoutSplitName ?? user.workoutSplitType;
     const daysPerWeek = user.workoutDays;
@@ -839,37 +852,16 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
     });
 
     if (allSessions.length > 0) {
-      const sessionDates = new Set(
-        allSessions.map((s) => new Date(s.startedAt).toISOString().split('T')[0])
-      );
-      
-      let checkDate = new Date(targetDateStr + "T12:00:00Z");
-      let checkStr = checkDate.toISOString().split('T')[0];
-
-      if (!sessionDates.has(checkStr)) {
-        checkDate = new Date(checkDate.getTime() - 86400000);
-        checkStr = checkDate.toISOString().split('T')[0];
-      }
-
-      while (sessionDates.has(checkStr)) {
-        streakDays++;
-        checkDate = new Date(checkDate.getTime() - 86400000);
-        checkStr = checkDate.toISOString().split('T')[0];
-      }
+      streakDays = countStreak(allSessions, targetDateStr, timeZone);
     }
 
-    const currentSession = await buildCurrentSession(userId, splitType, splitName, targetDateStr, user.workoutConfiguredAt, streakDays, true);
+    const currentSession = await buildCurrentSession(userId, splitType, splitName, timeZone, targetDateStr, user.workoutConfiguredAt, streakDays, true);
 
     // Compute real weekly completion from DB (ONLY completed sessions with endedAt != null)
-    // Pure UTC calculation so local timezone offset (e.g. GMT+3) does not shift dates backward
-    const [y, m, dNum] = targetDateStr.split("-").map(Number);
-    const nowUtc = new Date(Date.UTC(y, m - 1, dNum, 12, 0, 0));
-    const dayOfWeek = (nowUtc.getUTCDay() + 6) % 7; // Mon = 0, Sun = 6
-    const startOfWeek = new Date(Date.UTC(y, m - 1, dNum - dayOfWeek, 0, 0, 0));
-    const endOfWeek = new Date(Date.UTC(y, m - 1, dNum - dayOfWeek + 7, 0, 0, 0));
-
-    const startOfWeekStr = startOfWeek.toISOString().split("T")[0];
-    const endOfWeekMinus1Str = new Date(Date.UTC(y, m - 1, dNum - dayOfWeek + 6, 0, 0, 0)).toISOString().split("T")[0];
+    const startOfWeekStr = addDays(targetDateStr, -weekdayIndex(targetDateStr));
+    const endOfWeekMinus1Str = addDays(startOfWeekStr, 6);
+    const startOfWeek = startOfLocalDay(startOfWeekStr, timeZone);
+    const endOfWeek = startOfLocalDay(addDays(startOfWeekStr, 7), timeZone);
 
     const [thisWeekSessions, weekOverrides] = await Promise.all([
       prisma.workoutSession.findMany({
@@ -896,15 +888,12 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
 
     const overrideMap = new Map(weekOverrides.map((o) => [o.date, o.dayType]));
     const completedDateStrs = new Set(
-      thisWeekSessions.map((s) => new Date(s.startedAt).toISOString().split("T")[0])
+      thisWeekSessions.map((s) => localDate(new Date(s.startedAt), timeZone))
     );
 
     const completedDaysThisWeek = [false, false, false, false, false, false, false];
-    thisWeekSessions.forEach((session) => {
-      const sessDay = (new Date(session.startedAt).getDay() + 6) % 7;
-      if (sessDay >= 0 && sessDay < 7) {
-        completedDaysThisWeek[sessDay] = true;
-      }
+    completedDateStrs.forEach((date) => {
+      completedDaysThisWeek[weekdayIndex(date)] = true;
     });
 
     const todayStr = targetDateStr;
@@ -916,12 +905,11 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
       console.warn(`⚠️ [Workout] workoutConfiguredAt is null for user ${userId} — defaulting isBeforePlan baseline to today to prevent false missed-day flags.`);
     }
     const configDateStr = user.workoutConfiguredAt
-      ? user.workoutConfiguredAt.toISOString().split("T")[0]
+      ? localDate(user.workoutConfiguredAt, timeZone)
       : targetDateStr;  // treat "configured right now" as the safe default
 
     const weekScheduleDetails = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(Date.UTC(y, m - 1, (dNum - dayOfWeek) + i, 0, 0, 0));
-      const dateStr = d.toISOString().split("T")[0];
+      const dateStr = addDays(startOfWeekStr, i);
 
       const overrideType = overrideMap.get(dateStr);
       let dayType: string;
@@ -1358,7 +1346,7 @@ export async function swapSessionExercise(req: Request, res: Response): Promise<
 // ── GET /api/v1/workouts/session/recommendations ──────────────────
 export async function getSessionRecommendations(req: Request, res: Response): Promise<void> {
   try {
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.workoutSplitType) {
       res.status(400).json({ success: false, error: "No active routine found" });
@@ -1366,9 +1354,9 @@ export async function getSessionRecommendations(req: Request, res: Response): Pr
     }
     const splitType = user.workoutSplitType;
     const splitName = user.workoutSplitName ?? user.workoutSplitType;
-    const targetDateStr = new Date().toISOString().split("T")[0];
+    const targetDateStr = localDate(new Date(), timeZone);
 
-    const currentSession = await fetchSessionData(userId, splitType, splitName, targetDateStr, user.workoutConfiguredAt);
+    const currentSession = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, user.workoutConfiguredAt);
     const exerciseNames = currentSession.exercises.map((e) => e.name);
 
     const recommendations = await generateSessionRecommendations({
@@ -1407,7 +1395,8 @@ export async function overrideSessionType(req: Request, res: Response): Promise<
       return;
     }
 
-    const targetDate = parsed.data.date ?? new Date().toISOString().split("T")[0];
+    const { timeZone } = req.user!;
+    const targetDate = parsed.data.date ?? localDate(new Date(), timeZone);
     const dayType = parsed.data.dayType;
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -1431,7 +1420,7 @@ export async function overrideSessionType(req: Request, res: Response): Promise<
       create: { userId, date: targetDate, dayType },
     });
 
-    const currentSession = await buildCurrentSession(userId, splitType, splitName, targetDate);
+    const currentSession = await buildCurrentSession(userId, splitType, splitName, timeZone, targetDate);
 
     res.status(200).json({
       success: true,
@@ -1644,7 +1633,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
       return;
     }
 
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) {
       res.status(401).json({ success: false, error: "User not found." });
@@ -1671,7 +1660,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
       isFirstTimeUser || coachDecision.remaining === null ? null : coachDecision.remaining - 1;
     res.setHeader("X-Coach-Remaining", coachRemaining === null ? "unlimited" : String(coachRemaining));
 
-    const targetDateStr = new Date().toISOString().split("T")[0];
+    const targetDateStr = localDate(new Date(), timeZone);
 
     // ── First-time users: route to onboarding mode in interpretSessionRequest ──
     if (isFirstTimeUser) {
@@ -1707,7 +1696,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
           confirmationMessage = interpretation.reply?.trim()
             || `Your routine is set to ${resolved.splitName} (${resolved.daysPerWeek} days/week). Let's get started — today's session is ready!`;
 
-          const updatedSession = await fetchSessionData(userId, resolved.splitType, resolved.splitName, targetDateStr, configuredAt);
+          const updatedSession = await fetchSessionData(userId, resolved.splitType, resolved.splitName, timeZone, targetDateStr, configuredAt);
           res.status(200).json({
             success: true,
             data: {
@@ -1741,7 +1730,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
     const splitType = user.workoutSplitType!;
     const splitName = user.workoutSplitName ?? user.workoutSplitType!;
 
-    const currentSession = await fetchSessionData(userId, splitType, splitName, targetDateStr, user.workoutConfiguredAt);
+    const currentSession = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, user.workoutConfiguredAt);
     const meta = ROUTINE_CATALOGUE[splitType];
     const availableDayTypes = meta?.days ?? [];
 
@@ -1946,13 +1935,12 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
           });
 
           if (!activeSession) {
-            const todayStart = new Date(targetDateStr + "T00:00:00Z");
-            const todayEnd = new Date(targetDateStr + "T23:59:59Z");
+            const { start: todayStart, end: todayEnd } = localDayBounds(targetDateStr, timeZone);
             const recentlyClosed = await prisma.workoutSession.findFirst({
               where: {
                 userId,
                 name: { equals: currentSession.todayDayName, mode: "insensitive" },
-                startedAt: { gte: todayStart, lte: todayEnd },
+                startedAt: { gte: todayStart, lt: todayEnd },
                 notes: { contains: "Auto-closed" },
               },
               include: { exercises: true },
@@ -2111,7 +2099,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
     }
 
     // Fetch updated session data using effective split type
-    const updatedSession = await fetchSessionData(userId, activeSplitType, activeSplitName, targetDateStr, activeConfiguredAt);
+    const updatedSession = await fetchSessionData(userId, activeSplitType, activeSplitName, timeZone, targetDateStr, activeConfiguredAt);
 
     res.status(200).json({
       success: true,
@@ -2133,7 +2121,7 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
 
 export async function getWeeklyRecap(req: Request, res: Response): Promise<void> {
   try {
-    const userId = req.user!.id;
+    const { id: userId, timeZone } = req.user!;
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || !user.workoutSplitType) {
       res.status(200).json({
@@ -2143,12 +2131,10 @@ export async function getWeeklyRecap(req: Request, res: Response): Promise<void>
       return;
     }
 
-    const todayStr = new Date().toISOString().split("T")[0];
-    const [ry, rm, rd] = todayStr.split("-").map(Number);
-    const recapNow = new Date(Date.UTC(ry, rm - 1, rd, 12, 0, 0));
-    const dayOfWeek = (recapNow.getUTCDay() + 6) % 7;
-    const startOfWeek = new Date(Date.UTC(ry, rm - 1, rd - dayOfWeek, 0, 0, 0));
-    const endOfWeek = new Date(Date.UTC(ry, rm - 1, rd - dayOfWeek + 7, 0, 0, 0));
+    const todayStr = localDate(new Date(), timeZone);
+    const dayOfWeek = weekdayIndex(todayStr);
+    const startOfWeek = startOfLocalDay(addDays(todayStr, -dayOfWeek), timeZone);
+    const endOfWeek = startOfLocalDay(addDays(todayStr, 7 - dayOfWeek), timeZone);
 
     const sessions = await prisma.workoutSession.findMany({
       where: {
@@ -2163,7 +2149,7 @@ export async function getWeeklyRecap(req: Request, res: Response): Promise<void>
       },
     });
 
-    const completedDaysCount = new Set(sessions.map((s) => new Date(s.startedAt).toISOString().split("T")[0])).size;
+    const completedDaysCount = new Set(sessions.map((s) => localDate(new Date(s.startedAt), timeZone))).size;
     const splitType = user.workoutSplitType;
     const splitName = user.workoutSplitName ?? user.workoutSplitType;
     const meta = ROUTINE_CATALOGUE[splitType];
@@ -2211,18 +2197,7 @@ export async function getWeeklyRecap(req: Request, res: Response): Promise<void>
     });
 
     if (allSessions.length > 0) {
-      const sessionDates = new Set(allSessions.map((s) => new Date(s.startedAt).toISOString().split("T")[0]));
-      let checkDate = new Date(Date.UTC(ry, rm - 1, rd, 12, 0, 0));
-      let checkStr = checkDate.toISOString().split("T")[0];
-      if (!sessionDates.has(checkStr)) {
-        checkDate = new Date(checkDate.getTime() - 86400000);
-        checkStr = checkDate.toISOString().split("T")[0];
-      }
-      while (sessionDates.has(checkStr)) {
-        streakDays++;
-        checkDate = new Date(checkDate.getTime() - 86400000);
-        checkStr = checkDate.toISOString().split("T")[0];
-      }
+      streakDays = countStreak(allSessions, todayStr, timeZone);
     }
 
     const recapNote = await generateWeeklyRecapNote({

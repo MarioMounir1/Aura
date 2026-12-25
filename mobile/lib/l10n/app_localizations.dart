@@ -923,13 +923,13 @@ abstract class AppLocalizations {
   /// No description provided for @profileWeight.
   ///
   /// In en, this message translates to:
-  /// **'Weight (kg)'**
+  /// **'Weight'**
   String get profileWeight;
 
   /// No description provided for @profileHeight.
   ///
   /// In en, this message translates to:
-  /// **'Height (cm)'**
+  /// **'Height'**
   String get profileHeight;
 
   /// No description provided for @profileGoal.

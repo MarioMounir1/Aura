@@ -101,6 +101,18 @@ function calculateTDEE(
   };
 }
 
+/** The standard protein/carbs/fat split for a calorie goal and body weight. */
+function standardMacros(calories: number, weightKg: number) {
+  const proteinFromWeight = Math.round(weightKg * 2.0);
+  const proteinFromCal = Math.round((calories * 0.25) / 4);
+  const proteinGoal = Math.max(80, Math.min(250, Math.max(proteinFromWeight, proteinFromCal)));
+  const fatsGoal = Math.round((calories * 0.25) / 9);
+  const carbsGoal = Math.max(50, Math.round((calories - (proteinGoal * 4 + fatsGoal * 9)) / 4));
+  return { proteinGoal, carbsGoal, fatsGoal };
+}
+
+const BODY_FIELDS = ["weightKg", "heightCm", "age", "gender", "activityLevel", "goal", "targetWeightKg"] as const;
+
 // ── PUT /api/v1/users/profile ────────────────────────────────
 
 export async function updateProfile(req: Request, res: Response): Promise<void> {
@@ -156,20 +168,34 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 
     if (weightKg && heightCm && age && gender) {
       const tdee = calculateTDEE(weightKg, heightCm, age, gender, activityLevel, goal, targetWeightKg);
-      const effectiveCalories = data.dailyCalorieGoal ?? tdee.recommendedCalories;
+      const { dailyCalorieGoal: currentCalories, proteinGoal, carbsGoal, fatsGoal } = currentUser;
+      const current = { proteinGoal, carbsGoal, fatsGoal };
+      const wasComplete = !!(currentUser.weightKg && currentUser.heightCm && currentUser.age && currentUser.gender);
+      const bodyChanged = BODY_FIELDS.some((f) => data[f] !== undefined && data[f] !== currentUser[f]);
+      const effectiveCalories =
+        data.dailyCalorieGoal ?? (wasComplete && !bodyChanged ? currentCalories : tdee.recommendedCalories);
 
-      // Dynamic Macro Calculation based on calories & weight
-      const proteinFromWeight = Math.round(weightKg * 2.0);
-      const proteinFromCal = Math.round((effectiveCalories * 0.25) / 4);
-      const calculatedProtein = Math.max(80, Math.min(250, Math.max(proteinFromWeight, proteinFromCal)));
-      const calculatedFats = Math.round((effectiveCalories * 0.25) / 9);
-      const calculatedCarbs = Math.max(50, Math.round((effectiveCalories - (calculatedProtein * 4 + calculatedFats * 9)) / 4));
+      // A split the user picked (a diet plan) stays theirs: it is only scaled to
+      // the new calories. Everyone else gets the standard split recalculated.
+      let macros = standardMacros(effectiveCalories, weightKg);
+      if (wasComplete) {
+        const standard = standardMacros(currentCalories, currentUser.weightKg!);
+        const pickedOwnSplit = (Object.keys(standard) as (keyof typeof standard)[]).some((k) => standard[k] !== current[k]);
+        if (pickedOwnSplit) {
+          const scale = effectiveCalories / currentCalories;
+          macros = {
+            proteinGoal: Math.round(proteinGoal * scale),
+            carbsGoal: Math.round(carbsGoal * scale),
+            fatsGoal: Math.round(fatsGoal * scale),
+          };
+        }
+      }
 
       autoGoals = {
         dailyCalorieGoal: effectiveCalories,
-        proteinGoal:      data.proteinGoal ?? calculatedProtein,
-        carbsGoal:        data.carbsGoal ?? calculatedCarbs,
-        fatsGoal:         data.fatsGoal ?? calculatedFats,
+        proteinGoal:      data.proteinGoal ?? macros.proteinGoal,
+        carbsGoal:        data.carbsGoal ?? macros.carbsGoal,
+        fatsGoal:         data.fatsGoal ?? macros.fatsGoal,
       };
     } else if (data.proteinGoal !== undefined || data.carbsGoal !== undefined || data.fatsGoal !== undefined) {
       autoGoals = {

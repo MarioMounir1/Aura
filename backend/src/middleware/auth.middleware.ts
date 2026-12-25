@@ -7,6 +7,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import prisma from "../services/prisma.service";
 import { syncUserPremiumStatus } from "../services/subscription.service";
+import { resolveTimeZone } from "../services/local-day";
 
 export interface JwtPayload {
   userId: string;
@@ -24,6 +25,8 @@ declare global {
         email: string;
         name: string;
         isPremium: boolean;
+        /** Whose midnight counts as "today" for this request. */
+        timeZone: string;
       };
       // existing field from company auth middleware
       company?: {
@@ -74,7 +77,7 @@ export async function requireAuth(
   try {
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, email: true, name: true, isActive: true, isPremium: true },
+      select: { id: true, email: true, name: true, isActive: true, isPremium: true, timezone: true },
     });
 
     if (!user || !user.isActive) {
@@ -87,7 +90,13 @@ export async function requireAuth(
     }
 
     const isPremium = await syncUserPremiumStatus(user.id, user.isPremium);
-    req.user = { id: user.id, email: user.email, name: user.name, isPremium };
+    req.user = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      isPremium,
+      timeZone: resolveTimeZone(req.get("X-UTC-Offset"), user.timezone),
+    };
     next();
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unknown error";
@@ -126,11 +135,17 @@ export async function optionalAuth(
     const payload = jwt.verify(token, JWT_SECRET) as JwtPayload;
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, email: true, name: true, isActive: true, isPremium: true },
+      select: { id: true, email: true, name: true, isActive: true, isPremium: true, timezone: true },
     });
     if (user && user.isActive) {
       const isPremium = await syncUserPremiumStatus(user.id, user.isPremium);
-      req.user = { id: user.id, email: user.email, name: user.name, isPremium };
+      req.user = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      isPremium,
+      timeZone: resolveTimeZone(req.get("X-UTC-Offset"), user.timezone),
+    };
     }
   } catch {
     // Silently ignore invalid tokens in optional auth
