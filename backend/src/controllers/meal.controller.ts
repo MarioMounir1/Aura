@@ -268,6 +268,7 @@ const UpdateMealLogSchema = z.object({
   protein:  z.number().min(0).max(1000).optional(),
   carbs:    z.number().min(0).max(1000).optional(),
   fats:     z.number().min(0).max(1000).optional(),
+  mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
 });
 
 /**

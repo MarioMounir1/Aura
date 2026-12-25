@@ -39,6 +39,7 @@ import path from 'path';
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import v1Router from './routes/v1.routes';
+import { convertPer100gFoods } from "./controllers/food.controller";
 import { errorHandler } from "./middleware/validation";
 import prisma from "./services/prisma.service";
 import { execSync } from "child_process";
@@ -173,9 +174,9 @@ app.get("/delete-account", (_req: Request, res: Response) => {
     <h3>Method 1: In-App Deletion (Instant)</h3>
     <ol>
       <li>Open the <strong>Aura</strong> app on your device.</li>
-      <li>Go to your <strong>Profile</strong> screen (bottom navigation bar).</li>
-      <li>Tap <strong>Account Settings</strong>.</li>
-      <li>Tap <strong>Delete Account</strong> and confirm. Your account will be closed immediately.</li>
+      <li>Open the <strong>Me</strong> tab (bottom navigation bar).</li>
+      <li>Scroll down to <strong>Account Actions</strong>.</li>
+      <li>Tap <strong>Delete Account</strong> and confirm. Your account and data are deleted immediately.</li>
     </ol>
 
     <h3>Method 2: Email Request (Web)</h3>
@@ -268,6 +269,10 @@ if (process.env.NODE_ENV !== "test") {
 
     // ── Start Automated Push Notification Scheduler ─────────
     startNotificationScheduler();
+
+    convertPer100gFoods().catch((err) =>
+      console.error("❌ [FoodSearch] Converting per-100g foods failed:", err)
+    );
   });
 }
 

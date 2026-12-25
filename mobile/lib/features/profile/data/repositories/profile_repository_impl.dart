@@ -144,16 +144,6 @@ class ProfileRepositoryImpl implements ProfileRepository {
       if (genericJson != null && genericJson.isNotEmpty) {
         return jsonDecode(genericJson) as Map<String, dynamic>;
       }
-
-      final allKeys = prefs.getKeys();
-      for (final k in allKeys) {
-        if (k.startsWith(_profileCacheKey)) {
-          final val = prefs.getString(k);
-          if (val != null && val.isNotEmpty) {
-            return jsonDecode(val) as Map<String, dynamic>;
-          }
-        }
-      }
     } catch (e) {
       print('Failed to read cached user profile: $e');
     }

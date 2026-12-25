@@ -1,4 +1,3 @@
-import '../../../../core/services/analytics_service.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../domain/repositories/workout_repository.dart';
@@ -14,7 +13,8 @@ class WorkoutBloc extends Bloc<WorkoutEvent, WorkoutState> {
     on<FetchAvailableExercises>(_onFetchAvailableExercises);
     on<AddExerciseToSessionEvent>(_onAddExerciseToSessionEvent);
     on<LogSetEvent>(_onLogSetEvent);
-    on<FinishWorkoutSession>(_onFinishWorkoutSession);
+    on<FinishWorkoutSession>(
+        (event, emit) => emit(WorkoutSessionFinished(event.message)));
     on<SwapWorkoutExercise>(_onSwapWorkoutExercise);
     on<ResetWorkoutEvent>((event, emit) => emit(WorkoutInitial()));
   }
@@ -38,6 +38,7 @@ class WorkoutBloc extends Bloc<WorkoutEvent, WorkoutState> {
       }
 
       final sessionData = await repository.startSession(
+        event.sessionId,
         event.sessionName,
         exercises: payloadExercises,
       );
@@ -196,28 +197,6 @@ class WorkoutBloc extends Bloc<WorkoutEvent, WorkoutState> {
       emit(currentState.copyWith(
         isSubmitting: false,
         error: AppErrorHandler.getUserMessage(e, 'Unable to log set.'),
-      ));
-    }
-  }
-
-  Future<void> _onFinishWorkoutSession(
-    FinishWorkoutSession event,
-    Emitter<WorkoutState> emit,
-  ) async {
-    final currentState = state;
-    if (currentState is! WorkoutSessionActive) return;
-
-    emit(currentState.copyWith(isSubmitting: true));
-
-    try {
-      final res = await repository.finishSession(currentState.sessionId, notes: 'Great workout!');
-      final summaryNote = res['summaryNote'] as String? ?? 'Workout successfully completed!';
-      AnalyticsService.instance.workoutSessionCompleted();
-      emit(WorkoutSessionFinished(summaryNote));
-    } catch (e) {
-      emit(currentState.copyWith(
-        isSubmitting: false,
-        error: AppErrorHandler.getUserMessage(e, 'Unable to complete workout session.'),
       ));
     }
   }

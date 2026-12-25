@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/cubit/unit_cubit.dart';
+import '../../../core/utils/number_input.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
@@ -212,13 +213,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _saveProfile(BuildContext context, AppLocalizations l10n) {
+    // Closed, the section has no fields to check or to show an error on.
+    if (!_isPersonalInfoExpanded) {
+      setState(() => _isPersonalInfoExpanded = true);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _saveProfile(this.context, l10n);
+      });
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     final name = _nameController.text.trim();
-    final age = int.tryParse(_ageController.text.trim()) ?? 25;
-    final weight = double.tryParse(_weightController.text.trim()) ?? 70.0;
-    final height = double.tryParse(_heightController.text.trim()) ?? 170.0;
-    final calories = int.tryParse(_calorieGoalController.text.trim()) ?? 2000;
+    final age = parseWhole(_ageController.text)!;
+    final weight = parseDecimal(_weightController.text)!;
+    final height = parseDecimal(_heightController.text)!;
+    final calories = parseWhole(_calorieGoalController.text)!;
     final water = int.tryParse(_waterGoalController.text.trim()) ?? 2500;
 
     context.read<ProfileBloc>().add(
@@ -236,6 +245,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
 
     setState(() => _hasUnsavedChanges = false);
+  }
+
+  /// Shows the allowed range (the server's limits) when the number is missing,
+  /// unreadable or outside it.
+  String? Function(String?) _numberBetween(int min, int max, {bool whole = false}) {
+    return (text) {
+      final num? value = whole ? parseWhole(text) : parseDecimal(text);
+      return value == null || value < min || value > max ? '$min – $max' : null;
+    };
   }
 
   @override
@@ -281,18 +299,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }
             if (state is ProfileLoaded) {
               _initializeValues(state.user);
-              return Stack(
-                children: [
-                  _buildForm(context, state.user, l10n, isArabic),
-                  if (_hasUnsavedChanges)
-                    Positioned(
-                      left: 20,
-                      right: 20,
-                      bottom: 20,
-                      child: _buildFloatingSaveBar(context, l10n),
-                    ),
-                ],
-              );
+              // Rebuilds when the keyboard opens or closes, as that resizes it.
+              return LayoutBuilder(builder: (context, _) {
+                final keyboardOpen = View.of(context).viewInsets.bottom > 0;
+                return Stack(
+                  children: [
+                    _buildForm(context, state.user, l10n, isArabic),
+                    if (_hasUnsavedChanges)
+                      Positioned(
+                        left: 20,
+                        right: 20,
+                        // Clear of the shell's tab bar, which the keyboard hides.
+                        bottom: keyboardOpen ? 12 : 92,
+                        child: _buildFloatingSaveBar(context, l10n),
+                      ),
+                  ],
+                );
+              });
             }
             return const SizedBox.shrink();
           },
@@ -318,7 +341,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           constraints: const BoxConstraints(maxWidth: 460),
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
+            padding: EdgeInsets.fromLTRB(20, 8, 20, _hasUnsavedChanges ? 180 : 140),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -547,8 +570,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   // ── Key Metrics Horizontal Summary Row ────────────────────────────
   Widget _buildKeyMetricsSummaryRow(BuildContext context, AppLocalizations l10n) {
     final unitSystem = _getUnitSystem(context);
-    final wKg = double.tryParse(_weightController.text.trim());
-    final hCm = double.tryParse(_heightController.text.trim());
+    final wKg = parseDecimal(_weightController.text);
+    final hCm = parseDecimal(_heightController.text);
 
     final weightStr = wKg != null ? UnitConverter.formatWeight(wKg, unitSystem) : '--';
     final heightStr = hCm != null ? UnitConverter.formatHeight(hCm, unitSystem) : '--';
@@ -867,6 +890,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -878,7 +902,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     keyboardType: TextInputType.number,
                     decoration: _buildInputDecoration(hint: 'Years', icon: Icons.cake_rounded),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-                    validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
+                    validator: _numberBetween(5, 120, whole: true),
                   ),
                 ],
               ),
@@ -910,6 +934,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         const SizedBox(height: 16),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
@@ -921,7 +946,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _buildInputDecoration(hint: 'kg', icon: Icons.scale_rounded),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-                    validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
+                    validator: _numberBetween(20, 400),
                   ),
                 ],
               ),
@@ -937,7 +962,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: _buildInputDecoration(hint: 'cm', icon: Icons.height_rounded),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-                    validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
+                    validator: _numberBetween(50, 300),
                   ),
                 ],
               ),
@@ -986,7 +1011,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           keyboardType: TextInputType.number,
           decoration: _buildInputDecoration(hint: 'kcal', icon: Icons.local_fire_department_rounded),
           style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
-          validator: (val) => val == null || val.trim().isEmpty ? l10n.errorGeneric : null,
+          validator: _numberBetween(500, 10000, whole: true),
         ),
       ],
     );
@@ -1300,46 +1325,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   // ── Group 3: Account Actions (Logout) ────────────────────────────
   Widget _buildAccountActionsGroup(BuildContext context, AppLocalizations l10n) {
-    final theme = Theme.of(context);
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Container(
       decoration: BoxDecoration(
         color: context.auraTheme.error.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: context.auraTheme.error.withValues(alpha: 0.25), width: 1.2),
       ),
+      clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
-        child: ListTile(
-          onTap: () => _showLogoutConfirmDialog(context, l10n),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          leading: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: context.auraTheme.error.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+        child: Column(
+          children: [
+            _buildAccountActionTile(
+              context,
+              icon: Icons.logout_rounded,
+              title: l10n.profileLogout,
+              subtitle: l10n.profileLogoutConfirm,
+              onTap: () => _showLogoutConfirmDialog(context, l10n),
             ),
-            child: const Icon(Icons.logout_rounded, color: Color(0xFFE53935), size: 18),
-          ),
-          title: Text(
-            l10n.profileLogout,
-            style: GoogleFonts.sora(
-              textStyle: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFFE53935),
+            Divider(height: 1, color: context.auraTheme.error.withValues(alpha: 0.2)),
+            _buildAccountActionTile(
+              context,
+              icon: Icons.delete_forever_rounded,
+              title: isArabic ? 'حذف الحساب' : 'Delete Account',
+              subtitle: isArabic ? 'حذف حسابك وكل بياناتك نهائيًا' : 'Permanently remove your account and data',
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => _DeleteAccountDialog(authBloc: context.read<AuthBloc>()),
               ),
             ),
-          ),
-          subtitle: Text(
-            l10n.profileLogoutConfirm,
-            style: GoogleFonts.inter(
-              textStyle: theme.textTheme.bodySmall?.copyWith(
-                color: context.auraTheme.textSecondary,
-              ),
-            ),
-          ),
-          trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFE53935), size: 14),
+          ],
         ),
       ),
+    );
+  }
+
+  Widget _buildAccountActionTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    return ListTile(
+      onTap: onTap,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: context.auraTheme.error.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: const Color(0xFFE53935), size: 18),
+      ),
+      title: Text(
+        title,
+        style: GoogleFonts.sora(
+          textStyle: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFFE53935),
+          ),
+        ),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: GoogleFonts.inter(
+          textStyle: theme.textTheme.bodySmall?.copyWith(
+            color: context.auraTheme.textSecondary,
+          ),
+        ),
+      ),
+      trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFE53935), size: 14),
     );
   }
 
@@ -1499,6 +1557,97 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         );
       },
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  final AuthBloc authBloc;
+  const _DeleteAccountDialog({required this.authBloc});
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  bool _isDeleting = false;
+  String? _error;
+
+  Future<void> _delete() async {
+    setState(() {
+      _isDeleting = true;
+      _error = null;
+    });
+    final navigator = Navigator.of(context);
+    final error = await widget.authBloc.deleteAccount();
+    if (error == null) {
+      navigator.popUntil((route) => route.isFirst);
+    } else if (mounted) {
+      setState(() {
+        _isDeleting = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.auraTheme;
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    return PopScope(
+      canPop: !_isDeleting,
+      child: AlertDialog(
+        backgroundColor: t.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isArabic ? 'حذف حسابك؟' : 'Delete your account?',
+          style: GoogleFonts.sora(fontSize: 18, fontWeight: FontWeight.w700, color: t.textPrimary),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isArabic
+                  ? 'سيتم حذف وجباتك وتمارينك ووزنك وملفك الشخصي نهائيًا. لا يمكن التراجع عن ذلك.\n\nحذف الحساب لا يلغي اشتراك Aura Pro. ألغِه من متجر التطبيقات أولًا.'
+                  : "Your meals, workouts, weight and profile will be deleted for good. This can't be undone.\n\nThis doesn't cancel an Aura Pro subscription. Cancel it in your app store first.",
+              style: GoogleFonts.inter(fontSize: 14, height: 1.4, color: t.textSecondary),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: GoogleFonts.inter(fontSize: 13, color: t.error)),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: _isDeleting ? null : () => Navigator.pop(context),
+            child: Text(
+              AppLocalizations.of(context)!.cancelButton,
+              style: GoogleFonts.inter(color: t.textSecondary),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: _isDeleting ? null : _delete,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFE53935),
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: _isDeleting
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                  )
+                : Text(
+                    isArabic ? 'حذف نهائي' : 'Delete Forever',
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

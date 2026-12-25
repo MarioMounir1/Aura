@@ -5,13 +5,13 @@
 //  POST /api/v1/auth/login
 //  GET  /api/v1/users/me
 //  PUT  /api/v1/users/me/goals
+//  DELETE /api/v1/users/me
 // ============================================================
 
 import { Request, Response } from "express";
 import { randomInt } from "crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import jwt from "jsonwebtoken";
 import prisma from "../services/prisma.service";
 import { generateToken } from "../middleware/auth.middleware";
 import { sendPasswordResetEmail } from "../services/email.service";
@@ -19,6 +19,13 @@ import {
   invalidatePremiumCache,
   syncUserPremiumStatus,
 } from "../services/subscription.service";
+import {
+  InvalidSocialTokenError,
+  SocialIdentity,
+  SocialKeysUnavailableError,
+  verifyAppleToken,
+  verifyGoogleToken,
+} from "../services/social-token.service";
 
 // ── User Controller ──────────────────────────────────────────
 
@@ -691,173 +698,90 @@ export async function updateGoals(req: Request, res: Response): Promise<void> {
 
 // ── Social Auth Controllers ────────────────────────────────
 
+// The id and email also arrive in the body, but anyone can write those, so
+// they are ignored: the account is chosen from the signed token alone.
 const GoogleLoginSchema = z.object({
   idToken: z.string().optional(),
-  email: z.string().email("Invalid email address").toLowerCase(),
-  name: z.string().optional(),
-  googleId: z.string().min(1, "Google ID is required"),
+  name: z.string().max(100).optional(),
 });
 
 const AppleLoginSchema = z.object({
   identityToken: z.string().optional(),
-  email: z.string().email("Invalid email address").toLowerCase(),
-  name: z.string().min(2, "Name must be at least 2 characters").max(100),
-  appleId: z.string().min(1, "Apple ID is required"),
+  name: z.string().max(100).optional(),
 });
 
 export async function googleLogin(req: Request, res: Response): Promise<void> {
   const parsed = GoogleLoginSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({
-      success: false,
-      error: "Validation failed",
-      details: parsed.error.flatten().fieldErrors,
-    });
+    sendValidationError(res, parsed.error);
     return;
   }
-
-  const { idToken, email, name, googleId } = parsed.data;
-  let verifiedEmail = email;
-  let verifiedGoogleId = googleId;
-
-  if (idToken) {
-    try {
-      const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`);
-      if (response.ok) {
-        const ticket = (await response.json()) as any;
-        if (ticket.email) {
-          verifiedEmail = ticket.email.toLowerCase();
-        }
-        if (ticket.sub) {
-          verifiedGoogleId = ticket.sub;
-        }
-      } else {
-        console.warn("⚠️ [Auth] Google Token verification returned status:", response.status);
-      }
-    } catch (err) {
-      console.error("❌ [Auth] Google token verification error:", err);
-    }
-  }
-
-  try {
-    let user = await prisma.user.findUnique({
-      where: { googleId: verifiedGoogleId },
-    });
-
-    if (!user) {
-      user = await prisma.user.findUnique({
-        where: { email: verifiedEmail },
-      });
-
-      if (user) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { googleId: verifiedGoogleId },
-        });
-        console.log(`🔗 [Auth] Linked Google account to existing user: ${verifiedEmail}`);
-      } else {
-        const displayName = (name && name.trim().length > 0) ? name : verifiedEmail.split('@')[0];
-        user = await prisma.user.create({
-          data: {
-            name: displayName,
-            email: verifiedEmail,
-            googleId: verifiedGoogleId,
-            dailyCalorieGoal: 2000,
-          },
-        });
-        console.log(`✅ [Auth] Created new user via Google: ${verifiedEmail}`);
-      }
-    }
-
-    if (!user.isActive) {
-      res.status(401).json({
-        success: false,
-        error: "This account has been deactivated.",
-        code: "USER_DEACTIVATED",
-      });
-      return;
-    }
-
-    const liveIsPremium = user.isPremium
-      ? await syncUserPremiumStatus(user.id, user.isPremium, { force: true })
-      : false;
-    const token = generateToken(user.id, user.email);
-
-    res.json({
-      success: true,
-      data: {
-        user: userPublicProfile({ ...user, isPremium: liveIsPremium }),
-        token,
-      },
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "Unknown error";
-    console.error("❌ [Auth] Google login error:", err);
-    res.status(500).json({
-      success: false,
-      error: `Google login failed: ${msg}`,
-      code: "GOOGLE_LOGIN_ERROR",
-    });
-  }
+  await socialLogin(res, "Google", "googleId", parsed.data.name, () =>
+    verifyGoogleToken(parsed.data.idToken)
+  );
 }
 
 export async function appleLogin(req: Request, res: Response): Promise<void> {
   const parsed = AppleLoginSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({
-      success: false,
-      error: "Validation failed",
-      details: parsed.error.flatten().fieldErrors,
-    });
+    sendValidationError(res, parsed.error);
     return;
   }
+  await socialLogin(res, "Apple", "appleId", parsed.data.name, () =>
+    verifyAppleToken(parsed.data.identityToken)
+  );
+}
 
-  const { identityToken, email, name, appleId } = parsed.data;
-  let verifiedEmail = email;
-  let verifiedAppleId = appleId;
+function sendValidationError(res: Response, error: z.ZodError): void {
+  res.status(400).json({
+    success: false,
+    error: "Validation failed",
+    details: error.flatten().fieldErrors,
+  });
+}
 
-  if (identityToken) {
-    try {
-      const decoded = jwt.decode(identityToken) as any;
-      if (decoded) {
-        if (decoded.email) {
-          verifiedEmail = decoded.email.toLowerCase();
-        }
-        if (decoded.sub) {
-          verifiedAppleId = decoded.sub;
-        }
-      }
-    } catch (err) {
-      console.error("❌ [Auth] Apple token decoding failed:", err);
-    }
-  }
-
+async function socialLogin(
+  res: Response,
+  provider: "Google" | "Apple",
+  idField: "googleId" | "appleId",
+  name: string | undefined,
+  verifyToken: () => Promise<SocialIdentity>
+): Promise<void> {
+  const code = provider.toUpperCase();
   try {
-    let user = await prisma.user.findUnique({
-      where: { appleId: verifiedAppleId },
-    });
+    const { id, email } = await verifyToken();
+    const byProviderId =
+      idField === "googleId" ? { googleId: id } : { appleId: id };
+
+    let user = await prisma.user.findUnique({ where: byProviderId });
 
     if (!user) {
-      user = await prisma.user.findUnique({
-        where: { email: verifiedEmail },
-      });
-
-      if (user) {
-        user = await prisma.user.update({
-          where: { id: user.id },
-          data: { appleId: verifiedAppleId },
+      if (!email) {
+        res.status(400).json({
+          success: false,
+          error: `${provider} did not share a verified email address, so an account can't be created. Please sign in with your email instead.`,
+          code: `${code}_EMAIL_MISSING`,
         });
-        console.log(`🔗 [Auth] Linked Apple account to existing user: ${verifiedEmail}`);
+        return;
+      }
+
+      const existing = await prisma.user.findUnique({ where: { email } });
+      if (existing) {
+        user = await prisma.user.update({
+          where: { id: existing.id },
+          data: byProviderId,
+        });
+        console.log(`🔗 [Auth] Linked ${provider} account to existing user ${user.id}`);
       } else {
         user = await prisma.user.create({
           data: {
-            name,
-            email: verifiedEmail,
-            appleId: verifiedAppleId,
+            name: name?.trim() || email.split("@")[0],
+            email,
+            ...byProviderId,
             dailyCalorieGoal: 2000,
           },
         });
-        console.log(`✅ [Auth] Created new user via Apple: ${verifiedEmail}`);
+        console.log(`✅ [Auth] Created new user via ${provider}: ${user.id}`);
       }
     }
 
@@ -884,11 +808,44 @@ export async function appleLogin(req: Request, res: Response): Promise<void> {
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unknown error";
-    console.error("❌ [Auth] Apple login error:", msg);
+    if (err instanceof InvalidSocialTokenError) {
+      console.warn(`⚠️ [Auth] Rejected ${provider} token: ${msg}`);
+      res.status(401).json({
+        success: false,
+        error: `${provider} sign-in could not be verified. Please try again.`,
+        code: `${code}_TOKEN_INVALID`,
+      });
+      return;
+    }
+    console.error(`❌ [Auth] ${provider} login error:`, msg);
+    res.status(err instanceof SocialKeysUnavailableError ? 503 : 500).json({
+      success: false,
+      error: `${provider} sign-in is temporarily unavailable. Please try again.`,
+      code: `${code}_LOGIN_ERROR`,
+    });
+  }
+}
+
+// ── Delete Account ─────────────────────────────────────────
+
+/** Deletes the signed-in user. Everything they logged goes with them (cascade). */
+export async function deleteAccount(req: Request, res: Response): Promise<void> {
+  const { id, email } = req.user!;
+  try {
+    await prisma.$transaction([
+      prisma.passwordResetOtp.deleteMany({ where: { email } }),
+      prisma.user.delete({ where: { id } }),
+    ]);
+    invalidatePremiumCache(id);
+    console.log(`🗑️ [User] Deleted account ${id}`);
+    res.json({ success: true, message: "Your account has been deleted." });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unknown error";
+    console.error("❌ [User] deleteAccount error:", msg);
     res.status(500).json({
       success: false,
-      error: "Apple login service temporarily unavailable.",
-      code: "APPLE_LOGIN_ERROR",
+      error: "Your account could not be deleted. Please try again.",
+      code: "DELETE_ACCOUNT_ERROR",
     });
   }
 }

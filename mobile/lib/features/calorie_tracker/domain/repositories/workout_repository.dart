@@ -5,8 +5,8 @@ abstract class WorkoutRepository {
   /// Fetch all available exercises from the database
   Future<List<Map<String, dynamic>>> getAvailableExercises();
 
-  /// Start a new gym workout session
-  Future<Map<String, dynamic>> startSession(String name, {List<Map<String, dynamic>>? exercises});
+  /// Start a new gym workout session under an id made on this phone
+  Future<Map<String, dynamic>> startSession(String id, String name, {List<Map<String, dynamic>>? exercises});
 
   /// Add an exercise to an ongoing session
   Future<Map<String, dynamic>> addExercise(
@@ -24,9 +24,6 @@ abstract class WorkoutRepository {
     double? weightKg,
     int? rpe,
   });
-
-  /// Finish the workout session
-  Future<Map<String, dynamic>> finishSession(String sessionId, {String? notes});
 
   /// Fetch alternative exercises for a given exercise
   Future<List<Map<String, dynamic>>> getAlternatives(String exerciseId);

@@ -4,6 +4,7 @@
 // ============================================================
 
 import prisma from "./prisma.service";
+import { COMPLETED_SESSION } from "./workout.service";
 import {
   sendWorkoutBriefingNotification,
   sendRestDayNotification,
@@ -162,7 +163,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
             where: {
               userId: user.id,
               startedAt: { gte: todayStart, lte: todayEnd },
-              endedAt: { not: null },
+              ...COMPLETED_SESSION,
             },
           });
 
@@ -306,7 +307,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
             where: {
               userId: user.id,
               startedAt: { gte: sevenDaysAgo },
-              endedAt: { not: null },
+              ...COMPLETED_SESSION,
             },
           });
 
@@ -325,7 +326,7 @@ export async function evaluateScheduledNotifications(): Promise<void> {
             where: {
               userId: user.id,
               startedAt: { gte: fiveDaysAgo },
-              endedAt: { not: null },
+              ...COMPLETED_SESSION,
             },
             select: { startedAt: true },
             orderBy: { startedAt: "desc" },

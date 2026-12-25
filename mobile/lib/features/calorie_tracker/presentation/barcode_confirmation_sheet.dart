@@ -12,6 +12,7 @@
 // On successful log, pops with a BarcodeServing (so the caller
 // can add it to the feed immediately without a page refresh).
 
+import '../../../core/utils/number_input.dart';
 import '../../../core/widgets/press_scale.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -51,7 +52,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
   }
 
   void _onServingChanged(String value) {
-    final parsed = double.tryParse(value);
+    final parsed = parseDecimal(value);
     if (parsed != null && parsed > 0) {
       setState(() => _servingGrams = parsed);
     }
@@ -234,11 +235,11 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                         controller: _servingController,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,1}')),
+                          FilteringTextInputFormatter.allow(RegExp(r'^\d+[.,]?\d{0,1}')),
                         ],
                         onChanged: _onServingChanged,
                         validator: (v) {
-                          final n = double.tryParse(v ?? '');
+                          final n = parseDecimal(v);
                           if (n == null || n <= 0) return 'Enter a valid amount';
                           if (n > 10000) return 'Max 10,000 g';
                           return null;

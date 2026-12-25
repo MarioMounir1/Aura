@@ -24,6 +24,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/number_input.dart';
 import '../../../core/services/analytics_service.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
@@ -41,6 +42,7 @@ import 'widgets/home_today.dart' show SectionTitle, PrimaryActionButton;
 import '../../../core/theme/app_tokens.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../data/services/exercise_media_service.dart';
+import '../data/services/workout_outbox.dart';
 
 part 'workout_coach_chat.dart';
 part 'workout_exercise_row.dart';
@@ -134,6 +136,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   final Map<int, List<_ActiveSetDraft>> _activeExerciseSets = {};
 
   late final Dio _dio;
+  final _outbox = WorkoutOutbox();
   String _lastLoadedDate = DateTime.now().toIso8601String().split("T")[0];
 
   @override
@@ -163,6 +166,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         _persistActiveWorkoutState();
       }
     } else if (state == AppLifecycleState.resumed) {
+      unawaited(_outbox.flush());
       final currentTodayStr = DateTime.now().toIso8601String().split('T')[0];
       if (_lastLoadedDate != currentTodayStr) {
         _lastLoadedDate = currentTodayStr;
@@ -551,6 +555,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     try {
       final todayStr = DateTime.now().toIso8601String().split('T')[0];
       _lastLoadedDate = todayStr;
+      // First, so the plan counts workouts that were finished offline.
+      await _outbox.flush();
       final resp = await _dio.get('/workouts/routine?date=$todayStr');
       if (!mounted) return;
       final rootData =
@@ -652,6 +658,12 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   }
 
   void _startWorkout() {
+    // A workout kept running in the background goes on where it was.
+    if (_sessionStartTimeMs != null) {
+      setState(() => _state = WorkoutHubState.activeWorkout);
+      return;
+    }
+
     final exercises = _getEffectiveExercises();
 
     _activeExerciseSets.clear();
@@ -683,15 +695,13 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     _sessionElapsedSeconds = 0;
     _startSessionTimer();
 
-    final workoutState = context.read<WorkoutBloc>().state;
-    if (workoutState is! WorkoutSessionActive) {
-      context.read<WorkoutBloc>().add(StartWorkoutSession(
-            _currentSession != null
-                ? _currentSession!.routineName
-                : 'Live Workout',
-            initialExercises: exercises,
-          ));
-    }
+    final sessionId = WorkoutOutbox.newId();
+    _activeSessionId = sessionId;
+    context.read<WorkoutBloc>().add(StartWorkoutSession(
+          sessionId,
+          _workoutName,
+          initialExercises: exercises,
+        ));
 
     setState(() {
       _state = WorkoutHubState.activeWorkout;
@@ -699,6 +709,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
     _persistActiveWorkoutState();
   }
+
+  String get _workoutName => _currentSession?.routineName ?? 'Live Workout';
 
   void _startSessionTimer() {
     _sessionTimer?.cancel();
@@ -718,7 +730,12 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   }
 
   Future<void> _finishWorkout() async {
-    final currentSessionId = _activeSessionId;
+    // Finished from the dialog and the last set at once: only the first counts.
+    if (_sessionStartTimeMs == null) return;
+    // Missing only for a workout started before the phone made the ids.
+    final sessionId = _activeSessionId ?? WorkoutOutbox.newId();
+    final startedAt =
+        DateTime.fromMillisecondsSinceEpoch(_sessionStartTimeMs!);
     final durationSeconds = _sessionElapsedSeconds > 0
         ? _sessionElapsedSeconds
         : (_sessionStartTimeMs != null
@@ -729,7 +746,6 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
     _sessionTimer?.cancel();
     _restTimer?.cancel();
-    await _clearActiveWorkoutPersistedState();
     _sessionStartTimeMs = null;
     _activeSessionId = null;
 
@@ -738,6 +754,34 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     final todayDayName = DateFormat('EEEE').format(now);
 
     final exercises = _getEffectiveExercises();
+    // Stored before the running workout is cleared, so it can't get lost.
+    await _outbox.save(sessionId, {
+      'name': _workoutName,
+      'startedAt': startedAt.toUtc().toIso8601String(),
+      'endedAt': (now.isBefore(startedAt) ? startedAt : now)
+          .toUtc()
+          .toIso8601String(),
+      'notes': 'Great workout!',
+      'exercises': [
+        for (var i = 0; i < exercises.length; i++)
+          {
+            if (exercises[i].id != null) 'id': exercises[i].id,
+            'name': exercises[i].name,
+            'muscleGroup': exercises[i].muscleGroup,
+            'sets': [
+              for (final s in _activeExerciseSets[i] ?? const <_ActiveSetDraft>[])
+                if (s.isCompleted)
+                  {
+                    'setNumber': s.setIndex,
+                    'reps': s.reps,
+                    'weightKg': s.weight,
+                  },
+            ],
+          },
+      ],
+    });
+    await _clearActiveWorkoutPersistedState();
+
     int totalSets = 0;
     int totalReps = 0;
     double totalVol = 0;
@@ -820,12 +864,11 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       exercises: loggedSummary.length,
     );
 
-    if (currentSessionId != null && currentSessionId.isNotEmpty) {
-      try {
-        await _dio.post('/workouts/session/$currentSessionId/finish',
-            data: {'notes': 'Great workout!'});
-      } catch (_) {}
-    }
+    // Offline or slow: the summary shows anyway and the workout is sent later.
+    final sent = (await _outbox
+            .flush()
+            .timeout(const Duration(seconds: 8), onTimeout: () => {}))
+        [sessionId];
 
     final dayIdx = now.weekday - 1;
     if (dayIdx >= 0 && dayIdx < _completedDaysThisWeek.length) {
@@ -855,10 +898,6 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       }
     } catch (_) {}
 
-    try {
-      context.read<WorkoutBloc>().add(const FinishWorkoutSession());
-    } catch (_) {}
-
     if (mounted) {
       setState(() {
         _state = WorkoutHubState.ready;
@@ -867,7 +906,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       final completionMsg = totalSets > 0
           ? 'Workout successfully completed! Logged $totalSets sets across ${loggedSummary.length} exercise${loggedSummary.length == 1 ? "" : "s"}.'
           : 'Workout session completed! Duration: ${_formatDuration(durationSeconds)} ($estCal kcal burned).';
-      _showPostWorkoutSummarySheet(completionMsg);
+      final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+      context.read<WorkoutBloc>().add(FinishWorkoutSession(sent == null
+          ? '$completionMsg\n\n${isArabic ? 'محفوظ على هاتفك وسيُرسل عند عودة الاتصال.' : "Saved on this phone. It will be sent when you're back online."}'
+          : sent['summaryNote'] as String? ?? completionMsg));
     }
   }
 
@@ -1128,7 +1170,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                           color: context.auraTheme.primary),
                       onPressed: () {
                         final val =
-                            double.tryParse(controller.text) ?? currentVal;
+                            parseDecimal(controller.text) ?? currentVal;
                         final newVal = (val - 2.5).clamp(0.0, 999.0);
                         setDialogState(() {
                           controller.text = newVal % 1 == 0
@@ -1183,7 +1225,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                           color: context.auraTheme.primary),
                       onPressed: () {
                         final val =
-                            double.tryParse(controller.text) ?? currentVal;
+                            parseDecimal(controller.text) ?? currentVal;
                         final newVal = (val + 2.5).clamp(0.0, 999.0);
                         setDialogState(() {
                           controller.text = newVal % 1 == 0
@@ -1214,7 +1256,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                           borderRadius: BorderRadius.circular(10)),
                     ),
                     onPressed: () {
-                      final parsed = double.tryParse(controller.text);
+                      final parsed = parseDecimal(controller.text);
                       if (parsed != null && parsed >= 0) {
                         setState(() {
                           sets[setIndex].weight = parsed;
@@ -2863,8 +2905,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       listeners: [
         BlocListener<WorkoutBloc, WorkoutState>(
           listener: (context, workoutState) {
+            // An answer about a workout that is already finished or discarded.
+            final isCurrent = _activeSessionId != null;
             if (workoutState is WorkoutSessionActive) {
-              _activeSessionId = workoutState.sessionId;
+              if (workoutState.sessionId != _activeSessionId) return;
               for (int i = 0; i < workoutState.currentLogs.length; i++) {
                 final log = workoutState.currentLogs[i];
                 if (_activeExerciseSets.containsKey(i) && log.sets.isNotEmpty) {
@@ -2877,17 +2921,18 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                 }
               }
               _persistActiveWorkoutState();
-            } else if (workoutState is WorkoutError) {
+            } else if (workoutState is WorkoutError && isCurrent) {
+              // Not a problem: the whole workout is sent when it is finished.
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(workoutState.message,
-                      style: const TextStyle(color: Colors.white)),
-                  backgroundColor: _C.error,
+                  content: Text(isArabic
+                      ? 'لا يوجد اتصال. تمرينك محفوظ على هذا الهاتف وسيُرسل لاحقًا.'
+                      : "Can't reach the server. Your workout is kept on this phone and sent later."),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
             } else if (workoutState is WorkoutSessionFinished) {
-              _loadRoutine();
+              _loadRoutine(silent: true);
               _showPostWorkoutSummarySheet(workoutState.message);
             }
           },
@@ -2912,9 +2957,17 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     );
   }
 
+  Future<void> _discardOnServer() async {
+    final sessionId = _activeSessionId;
+    if (sessionId == null) return;
+    await _outbox.discard(sessionId);
+    unawaited(_outbox.flush());
+  }
+
   void _exitWorkoutWithoutFinishing() async {
     _sessionTimer?.cancel();
     _restTimer?.cancel();
+    await _discardOnServer();
     await _clearActiveWorkoutPersistedState();
     _sessionStartTimeMs = null;
     _activeSessionId = null;
@@ -3906,6 +3959,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
     try {
       final todayStr = DateTime.now().toIso8601String().split('T')[0];
       _lastLoadedDate = todayStr;
+      _sessionTimer?.cancel();
+      await _discardOnServer();
       await _clearActiveWorkoutPersistedState();
       _activeSessionId = null;
       _sessionStartTimeMs = null;

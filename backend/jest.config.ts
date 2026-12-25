@@ -13,7 +13,7 @@ const config: Config = {
   transform: {
     '^.+\\.tsx?$': ['ts-jest', {
       tsconfig: {
-        strict: false,
+        strict: true,
         esModuleInterop: true,
       },
     }],

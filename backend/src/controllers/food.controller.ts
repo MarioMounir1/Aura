@@ -112,6 +112,26 @@ async function autoPersistFoodItems(items: Array<any>): Promise<void> {
   }
 }
 
+/**
+ * Foods saved as "external" hold nutrients per 100 g next to a serving size
+ * that is often something else. Converts them to per serving, once: the new
+ * dataSource marks them as done, so running this again changes nothing.
+ */
+export async function convertPer100gFoods(): Promise<void> {
+  const converted = await prisma.$executeRaw`
+    UPDATE "FoodItem"
+    SET "calories"   = ROUND(("calories" * "servingSize" / 100)::numeric, 1),
+        "protein"    = ROUND(("protein"  * "servingSize" / 100)::numeric, 1),
+        "carbs"      = ROUND(("carbs"    * "servingSize" / 100)::numeric, 1),
+        "fats"       = ROUND(("fats"     * "servingSize" / 100)::numeric, 1),
+        "fiber"      = ROUND(("fiber"    * "servingSize" / 100)::numeric, 1),
+        "dataSource" = 'open_food_facts'
+    WHERE "dataSource" = 'external'`;
+  if (converted > 0) {
+    console.log(`🥫 [FoodSearch] Converted ${converted} foods to per-serving values`);
+  }
+}
+
 // ── GET /api/v1/foods/search ─────────────────────────────────
 
 export async function searchFoods(req: Request, res: Response): Promise<void> {
@@ -220,30 +240,31 @@ export async function searchFoods(req: Request, res: Response): Promise<void> {
               const rawNameAr =
                 (product.product_name_ar as string | undefined)?.trim() || rawNameEn;
 
-              const calories = safeNum(
-                nutriments["energy-kcal_100g"] ??
-                  (nutriments["energy-kj_100g"] != null
-                    ? Number(nutriments["energy-kj_100g"]) / 4.184
-                    : nutriments["energy_100g"])
-              );
+              // Open Food Facts gives nutrients per 100 g/ml, but the app
+              // counts them per serving.
+              const servingSize = safeNum(product.serving_quantity) || 100;
+              const perServing = (per100: unknown) =>
+                safeNum((Number(per100) * servingSize) / 100);
 
-              const servingQuantity = safeNum(product.serving_quantity);
+              const kcalPer100 =
+                nutriments["energy-kcal_100g"] ??
+                Number(nutriments["energy-kj_100g"] ?? nutriments["energy_100g"]) / 4.184;
 
               return {
                 id:          `off_${code}`,
                 nameEn:      rawNameEn,
                 nameAr:      rawNameAr,
-                calories,
-                protein:     safeNum(nutriments["proteins_100g"]),
-                carbs:       safeNum(nutriments["carbohydrates_100g"]),
-                fats:        safeNum(nutriments["fat_100g"]),
-                fiber:       safeNum(nutriments["fiber_100g"]),
-                servingSize: servingQuantity > 0 ? servingQuantity : 100,
+                calories:    perServing(kcalPer100),
+                protein:     perServing(nutriments["proteins_100g"]),
+                carbs:       perServing(nutriments["carbohydrates_100g"]),
+                fats:        perServing(nutriments["fat_100g"]),
+                fiber:       perServing(nutriments["fiber_100g"]),
+                servingSize,
                 servingUnit: (product.serving_quantity_unit as string | undefined)?.trim() || "g",
                 category:    category || "General",
                 isVerified:  false,
                 source:      "external",
-                dataSource:  "external",
+                dataSource:  "open_food_facts",
               };
             });
 
