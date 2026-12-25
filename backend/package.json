@@ -12,6 +12,7 @@
     "test:coverage": "jest --coverage --runInBand --forceExit",
     "db:push": "npx prisma db push",
     "db:migrate": "npx prisma migrate dev",
+    "creator-codes": "NODE_ENV=cli ts-node scripts/creator-codes.ts",
     "db:seed": "npx ts-node prisma/seed.ts",
     "db:reset": "npx prisma db push --force-reset && npm run db:seed",
     "db:studio": "npx prisma studio",

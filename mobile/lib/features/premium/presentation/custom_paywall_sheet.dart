@@ -12,7 +12,9 @@ import '../../../core/network/api_client.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
 import '../../profile/presentation/bloc/profile_event.dart';
 import '../../../../core/error/error_handler.dart';
+import '../data/creator_offer.dart';
 import '../data/services/purchase_service.dart';
+import 'creator_code_field.dart';
 
 class CustomPaywallSheet extends StatefulWidget {
   const CustomPaywallSheet({super.key, this.trigger = 'other'});
@@ -30,6 +32,10 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
   String? _offeringsError;
   bool _isUpgrading = false;
   bool _isAnnualSelected = true;
+
+  // Set once a creator's code was accepted.
+  CreatorOffer? _creatorOffer;
+  String _creatorName = '';
 
   @override
   void initState() {
@@ -56,6 +62,27 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     }
   }
 
+  /// Returns what to tell the user when the code cannot be used.
+  Future<String?> _applyCreatorCode(String code) async {
+    final annual = _offerings?.current?.annual;
+    if (annual == null) {
+      return 'Prices haven\'t loaded yet. Please try again in a moment.';
+    }
+    final creatorName = await PurchaseService.instance.redeemCreatorCode(code);
+    final offer = CreatorOffer.of(annual.storeProduct);
+    if (offer == null) {
+      return 'This discount is only for people new to Premium.';
+    }
+    if (mounted) {
+      setState(() {
+        _creatorOffer = offer;
+        _creatorName = creatorName;
+        _isAnnualSelected = true;
+      });
+    }
+    return null;
+  }
+
   Future<void> _handleSubscribe(Package? package) async {
     if (package == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -74,7 +101,10 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     );
     setState(() => _isUpgrading = true);
     try {
-      final bool success = await PurchaseService.instance.purchasePackage(package);
+      final offer = _creatorOffer;
+      final bool success = offer != null && package.packageType == PackageType.annual
+          ? await PurchaseService.instance.purchaseCreatorOffer(package, offer)
+          : await PurchaseService.instance.purchasePackage(package);
 
       if (!success) {
         if (mounted) {
@@ -189,15 +219,23 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     }
 
     final selected = _isAnnualSelected ? (annual ?? monthly) : monthly;
-    final trialDays = _trialDays(selected);
-    final annualTrial = _trialDays(annual);
+    final offer = _creatorOffer;
+    final offerSelected = offer != null && _isAnnualSelected;
+    // The discounted year replaces the free trial.
+    final trialDays = offerSelected ? null : _trialDays(selected);
+    final annualTrial = offer != null ? null : _trialDays(annual);
     final monthlyTrial = _trialDays(monthly);
 
-    final ctaText = trialDays != null
+    final ctaText = offerSelected
+        ? 'Get ${offer.percentOff}% off: ${offer.firstYearPrice}'
+        : trialDays != null
         ? 'Start ${_trialLabel(trialDays)}'
         : (_isAnnualSelected ? 'Get Premium — $annualPrice/year' : 'Get Premium — $monthlyPrice/month');
 
-    final finePrint = trialDays != null
+    final finePrint = offerSelected
+        ? '${offer.firstYearPrice} for the first year, then ${offer.fullPrice}/year. '
+            'Renews automatically. Cancel anytime in $_storeName.'
+        : trialDays != null
         ? '$trialDays days free, then ${_isAnnualSelected ? '$annualPrice/year' : '$monthlyPrice/month'}. '
             'Cancel anytime in $_storeName before the trial ends and you won\'t be charged.'
         : (_isAnnualSelected
@@ -208,6 +246,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
       constraints: BoxConstraints(
         maxHeight: mediaQuery.size.height * 0.90,
       ),
+      padding: EdgeInsets.only(bottom: mediaQuery.viewInsets.bottom),
       decoration: BoxDecoration(
         color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -310,12 +349,16 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     _buildPlanOptionTile(
                       isAnnual: true,
                       isSelected: _isAnnualSelected,
-                      badgeText: savePct != null ? 'BEST VALUE · SAVE $savePct%' : 'BEST VALUE',
+                      badgeText: offer != null
+                          ? '${_creatorName.toUpperCase()} · ${offer.percentOff}% OFF'
+                          : savePct != null ? 'BEST VALUE · SAVE $savePct%' : 'BEST VALUE',
                       title: 'Yearly',
-                      subtitle: annualTrial != null
+                      subtitle: offer != null
+                          ? 'First year, then ${offer.fullPrice}/year'
+                          : annualTrial != null
                           ? '${_trialLabel(annualTrial)}, then $annualPrice/year'
                           : (annualPerMonth != null ? 'Just $annualPerMonth/month, billed yearly' : 'Billed yearly'),
-                      priceText: annualPrice,
+                      priceText: offer?.firstYearPrice ?? annualPrice,
                       periodText: '/year',
                       comparisonText:
                           annualPerMonth != null && annualTrial != null ? 'Only $annualPerMonth/month' : null,
@@ -335,7 +378,13 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       comparisonText: null,
                       onTap: () => setState(() => _isAnnualSelected = false),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 12),
+                    // The offer is a Google Play one; iPhone has no codes yet.
+                    if (Platform.isAndroid && offer == null) ...[
+                      CreatorCodeField(onApply: _applyCreatorCode),
+                      const SizedBox(height: 12),
+                    ] else
+                      const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       height: 52,

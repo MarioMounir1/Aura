@@ -12,6 +12,8 @@ import { Request, Response } from "express";
 import { randomInt } from "crypto";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { localDate, localDayBounds } from "../services/local-day";
+import { isFirstPayment, markCreatorSale } from "../services/creator-code.service";
 import prisma from "../services/prisma.service";
 import { generateToken } from "../middleware/auth.middleware";
 import { sendPasswordResetEmail } from "../services/email.service";
@@ -568,10 +570,8 @@ export async function getMe(req: Request, res: Response): Promise<void> {
 
   try {
     // Get user + today's meal logs for daily summary
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    const { timeZone } = req.user!;
+    const { start: today, end: tomorrow } = localDayBounds(localDate(new Date(), timeZone), timeZone);
 
     const [user, todayLogs] = await Promise.all([
       prisma.user.findUnique({
@@ -907,6 +907,8 @@ export async function revenueCatWebhook(req: Request, res: Response): Promise<vo
       res.json({ success: true, message: "Ignored: User not found." });
       return;
     }
+
+    if (isFirstPayment(event)) await markCreatorSale(targetUser.id);
 
     const expirationAtMs = event.expiration_at_ms ? Number(event.expiration_at_ms) : null;
     const isAlreadyExpired = expirationAtMs !== null && !Number.isNaN(expirationAtMs) && expirationAtMs <= Date.now();
