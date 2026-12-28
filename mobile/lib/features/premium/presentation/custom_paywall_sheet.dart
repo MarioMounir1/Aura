@@ -86,9 +86,9 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
   Future<void> _handleSubscribe(Package? package) async {
     if (package == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Subscription plans are currently unavailable. Please try again shortly.'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.auraTheme.error,
           duration: Duration(seconds: 3),
         ),
       );
@@ -109,9 +109,9 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
       if (!success) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Purchase was not completed.'),
-              backgroundColor: AppColors.warning,
+              backgroundColor: context.auraTheme.warning,
               duration: Duration(seconds: 3),
             ),
           );
@@ -131,9 +131,9 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
         if (mounted) {
           context.read<ProfileBloc>().add(const UpdatePremiumStatus(true));
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text('Welcome to Aura Premium!'),
-              backgroundColor: AppColors.success,
+              backgroundColor: context.auraTheme.success,
               duration: Duration(seconds: 2),
             ),
           );
@@ -148,7 +148,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(cleanMsg),
-            backgroundColor: AppColors.error,
+            backgroundColor: context.auraTheme.error,
           ),
         );
       }
@@ -385,9 +385,8 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       const SizedBox(height: 12),
                     ] else
                       const SizedBox(height: 12),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 52),
                       child: _loadingOfferings
                           ? Center(child: CircularProgressIndicator(color: context.auraTheme.primary))
                           : PressScale(
@@ -396,15 +395,15 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                                 onPressed: _isUpgrading ? null : () => _handleSubscribe(selected),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: context.auraTheme.primary,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: context.auraTheme.onPrimary,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                 ),
                                 child: _isUpgrading
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 22,
                                         height: 22,
-                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: context.auraTheme.onPrimary),
                                       )
                                     : FittedBox(
                                         fit: BoxFit.scaleDown,
@@ -413,7 +412,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                                           style: GoogleFonts.inter(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w800,
-                                            color: Colors.white,
+                                            color: context.auraTheme.onPrimary,
                                           ),
                                         ),
                                       ),
@@ -429,7 +428,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       const SizedBox(height: 8),
                       Text(
                         'Couldn\'t load prices from $_storeName. Check your connection and try again.',
-                        style: GoogleFonts.inter(color: AppColors.error, fontSize: 12),
+                        style: GoogleFonts.inter(color: context.auraTheme.error, fontSize: 12),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -548,7 +547,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                 child: Text(
                   badgeText,
                   style: GoogleFonts.inter(
-                    color: Colors.white,
+                    color: context.auraTheme.onPrimary,
                     fontSize: 10.5,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,

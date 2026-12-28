@@ -211,26 +211,25 @@ class _BarcodeNamePromptSheetState extends State<_BarcodeNamePromptSheet> {
               ),
             ),
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 50,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
               child: PressScale(
                   scale: 0.97,
                   child: ElevatedButton(
                     onPressed: _isEstimating ? null : _submit,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14)),
                       elevation: 0,
                     ),
                     child: _isEstimating
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 22,
                             height: 22,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2.5, color: Colors.white),
+                                strokeWidth: 2.5, color: context.auraTheme.onPrimary),
                           )
                         : Text(
                             'Estimate Nutrition with AI',
@@ -246,249 +245,77 @@ class _BarcodeNamePromptSheetState extends State<_BarcodeNamePromptSheet> {
   }
 }
 
-// ══════════════════════════════════════════════════════════════
-// REDESIGNED TIMELINE DASHBOARD WIDGETS
-// ══════════════════════════════════════════════════════════════
-
-class _MealTimelineTile extends StatelessWidget {
+/// One logged meal in the Today list. Opens the editor.
+class _MealRow extends StatelessWidget {
   final MealEntry meal;
-  final bool isLast;
   final VoidCallback onTap;
   final bool isFavorite;
-  final VoidCallback? onToggleFavorite;
+  final VoidCallback onToggleFavorite;
 
-  const _MealTimelineTile({
+  const _MealRow({
     super.key,
     required this.meal,
-    required this.isLast,
     required this.onTap,
-    this.isFavorite = false,
-    this.onToggleFavorite,
+    required this.isFavorite,
+    required this.onToggleFavorite,
   });
-
-  String _getMealCategory(DateTime time) {
-    if (meal.mealCategory != null && meal.mealCategory!.isNotEmpty) {
-      return meal.mealCategory!;
-    }
-    return MealCategoryHelper.detectCategory(meal.foodName, time);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final category = _getMealCategory(meal.createdAt);
-    final timeStr = DateFormat('HH:mm').format(meal.createdAt);
-    final calStr = '${meal.calories.round()} kcal';
+    final t = context.auraTheme;
+    final saved = meal.mealCategory;
+    final category = saved != null && saved.isNotEmpty
+        ? saved
+        : MealCategoryHelper.detectCategory(meal.foodName, meal.createdAt);
+    final kcal = Text.rich(
+      TextSpan(children: [
+        TextSpan(
+            text: NumberFormat.decimalPattern().format(meal.calories.round()),
+            style: AppType.body.copyWith(color: t.textPrimary)),
+        TextSpan(
+            text: ' kcal',
+            style: AppType.caption.copyWith(color: t.textSecondary)),
+      ]),
+    );
+    final large = isAccessibilityTextSize(context);
 
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 32,
-            child: Stack(
-              alignment: Alignment.topCenter,
-              children: [
-                if (!isLast)
-                  Positioned(
-                    top: 24,
-                    bottom: 0,
-                    left: 15,
-                    child: Container(
-                      width: 2,
-                      color: context.auraTheme.border,
-                    ),
-                  ),
-                Positioned(
-                  top: 24,
-                  left: 9,
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: context.auraTheme.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: context.auraTheme.textPrimary,
-                        width: 2.5,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTap,
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: context.auraTheme.card,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x0A000000),
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        _buildMealThumbnail(meal.imagePath),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    category,
-                                    style: GoogleFonts.sora(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: context.auraTheme.textPrimary,
-                                    ),
-                                  ),
-                                  const Spacer(),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.access_time_rounded,
-                                        size: 12,
-                                        color: context.auraTheme.textSecondary,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        timeStr,
-                                        style: GoogleFonts.inter(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color:
-                                              context.auraTheme.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                meal.foodName,
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.inter(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                  color: context.auraTheme.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Text(
-                                    '🔥 $calStr',
-                                    style: GoogleFonts.inter(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: const Color(0xFFE07A5F),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        if (onToggleFavorite != null)
-                          IconButton(
-                            tooltip: isFavorite
-                                ? 'Remove from favorites'
-                                : 'Save to favorites',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: onToggleFavorite,
-                            icon: Icon(
-                              isFavorite
-                                  ? Icons.star_rounded
-                                  : Icons.star_outline_rounded,
-                              color: isFavorite
-                                  ? context.auraTheme.carbs
-                                  : context.auraTheme.textSecondary,
-                              size: 22,
-                            ),
-                          )
-                        else
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: context.auraTheme.border,
-                            size: 18,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            AppSpace.lg, AppSpace.md, AppSpace.xs, AppSpace.md),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(meal.foodName,
+                      maxLines: large ? 4 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.bodyStrong.copyWith(color: t.textPrimary)),
+                  const SizedBox(height: 2),
+                  Text(
+                      '$category · ${DateFormat('HH:mm').format(meal.createdAt)}',
+                      style: AppType.caption.copyWith(color: t.textSecondary)),
+                  if (large) kcal,
+                ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMealThumbnail(String? imagePath) {
-    if (imagePath != null && imagePath.trim().isNotEmpty) {
-      if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-        return ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Image.network(
-            imagePath,
-            width: 60,
-            height: 60,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) =>
-                _buildPlaceholderEmoji(),
-          ),
-        );
-      } else {
-        final file = File(imagePath);
-        if (file.existsSync()) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.file(
-              file,
-              width: 60,
-              height: 60,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) =>
-                  _buildPlaceholderEmoji(),
+            if (!large) ...[const SizedBox(width: AppSpace.md), kcal],
+            IconButton(
+              tooltip:
+                  isFavorite ? 'Remove from favorites' : 'Save to favorites',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              onPressed: onToggleFavorite,
+              icon: Icon(
+                isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+                color: isFavorite ? t.carbs : t.textMuted,
+                size: 22,
+              ),
             ),
-          );
-        }
-      }
-    }
-    return _buildPlaceholderEmoji();
-  }
-
-  Widget _buildPlaceholderEmoji() {
-    final emoji = MealCategoryHelper.getPlaceholderEmoji(
-        meal.foodName, meal.mealCategory);
-    return Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Center(
-        child: Text(emoji, style: const TextStyle(fontSize: 28)),
+          ],
+        ),
       ),
     );
   }
@@ -517,7 +344,7 @@ class _NutrientsBottomSheet extends StatelessWidget {
     this.onChangeDietPlan,
   });
 
-  Widget _buildNutrientRow(String label, double consumed, double target,
+  Widget _buildNutrientRow(BuildContext context, String label, double consumed, double target,
       Color accentColor, String unit) {
     final double pct = target > 0 ? (consumed / target).clamp(0.0, 1.0) : 0.0;
     return Column(
@@ -531,14 +358,14 @@ class _NutrientsBottomSheet extends StatelessWidget {
               style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary),
+                  color: context.auraTheme.textPrimary),
             ),
             Text(
               '${consumed.round()} / ${target.round()} $unit',
               style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary),
+                  color: context.auraTheme.textSecondary),
             ),
           ],
         ),
@@ -548,7 +375,7 @@ class _NutrientsBottomSheet extends StatelessWidget {
           child: LinearProgressIndicator(
             value: pct,
             minHeight: 8,
-            backgroundColor: AppColors.border,
+            backgroundColor: context.auraTheme.border,
             valueColor: AlwaysStoppedAnimation<Color>(accentColor),
           ),
         ),
@@ -614,13 +441,13 @@ class _NutrientsBottomSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          _buildNutrientRow('Calories', caloriesConsumed, caloriesTarget,
+          _buildNutrientRow(context, 'Calories', caloriesConsumed, caloriesTarget,
               const Color(0xFFE07A5F), 'kcal'),
-          _buildNutrientRow('Protein', proteinConsumed, proteinTarget,
+          _buildNutrientRow(context, 'Protein', proteinConsumed, proteinTarget,
               const Color(0xFF2563EB), 'g'),
-          _buildNutrientRow('Carbs', carbsConsumed, carbsTarget,
+          _buildNutrientRow(context, 'Carbs', carbsConsumed, carbsTarget,
               const Color(0xFFF59E0B), 'g'),
-          _buildNutrientRow(
+          _buildNutrientRow(context, 
               'Fats', fatsConsumed, fatsTarget, const Color(0xFF10B981), 'g'),
         ],
       ),

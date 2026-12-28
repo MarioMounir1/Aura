@@ -1462,7 +1462,10 @@ class _MealsDashboardState extends State<MealsDashboard> {
         // A snackbar with an action stays up forever unless told otherwise.
         persist: false,
         action: showSettings
-            ? const SnackBarAction(label: 'Settings', onPressed: openAppSettings)
+            ? const SnackBarAction(
+                label: 'Settings',
+                textColor: AppColors.primaryAccent,
+                onPressed: openAppSettings)
             : null,
         content: Row(
           children: [
@@ -1596,8 +1599,8 @@ class _MealsDashboardState extends State<MealsDashboard> {
                     borderRadius: BorderRadius.circular(12)),
                 content: Row(
                   children: [
-                    const Icon(Icons.check_circle_rounded,
-                        color: Colors.white, size: 18),
+                    Icon(Icons.check_circle_rounded,
+                        color: context.auraTheme.onPrimary, size: 18),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -1605,7 +1608,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
                         style: GoogleFonts.inter(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white),
+                            color: context.auraTheme.onPrimary),
                       ),
                     ),
                   ],
@@ -1884,13 +1887,65 @@ class _MealsDashboardState extends State<MealsDashboard> {
                 icon: Icons.add_rounded,
                 onPressed: _showQuickLogChoiceSheet,
               ),
+              const SizedBox(height: AppSpace.xl),
+
+              // 5. Today's meals
+              SectionTitle(
+                "Today's Meals",
+                trailing: logs.isEmpty
+                    ? null
+                    : Text(
+                        '${NumberFormat.decimalPattern().format(caloriesConsumed.round())} kcal',
+                        style: AppType.body
+                            .copyWith(color: context.auraTheme.textSecondary)),
+              ),
+              const SizedBox(height: AppSpace.md),
+              Material(
+                color: context.auraTheme.card,
+                borderRadius: AppRadius.card,
+                clipBehavior: Clip.antiAlias,
+                child: logs.isEmpty
+                    ? SizedBox(
+                        width: double.infinity,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpace.lg),
+                          child: Text(
+                              'Nothing logged yet. Tap Log ${_nextMealName()} to add your first meal.',
+                              style: AppType.body.copyWith(
+                                  color: context.auraTheme.textSecondary)),
+                        ),
+                      )
+                    : Column(
+                        children: [
+                          for (final (i, meal) in logs.indexed) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 0.5,
+                                thickness: 0.5,
+                                indent: AppSpace.lg,
+                                endIndent: AppSpace.lg,
+                                color: context.auraTheme.borderMid,
+                              ),
+                            _MealRow(
+                              key: ValueKey(meal.id),
+                              meal: meal,
+                              onTap: () => _showEditSheet(meal),
+                              isFavorite:
+                                  _favoriteIdsByName.containsKey(meal.foodName),
+                              onToggleFavorite: () => _toggleFavorite(meal),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
+              const SizedBox(height: AppSpace.sm),
               Center(
                   child: PlanChip(
                       label: _activeDietPlanLabel, onTap: _showDietPlanSheet)),
               const HealthTodayLine(),
               const SizedBox(height: AppSpace.xl),
 
-              // 5. Up next
+              // 6. Up next
               const SectionTitle('Up Next'),
               const SizedBox(height: AppSpace.md),
               UpNextCard(
@@ -1909,49 +1964,6 @@ class _MealsDashboardState extends State<MealsDashboard> {
                 proteinTarget: proteinTarget,
                 proteinConsumed: proteinConsumed,
               ),
-              const SizedBox(height: AppSpace.xxl),
-
-              // 6. Today's meals
-              SectionTitle(
-                "Today's Meals",
-                trailing: TextButton.icon(
-                  onPressed: _showManualLogSheet,
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Manual Log'),
-                  style: TextButton.styleFrom(
-                      foregroundColor: context.auraTheme.primary),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // 4. Meal Timeline Items
-              if (logs.isNotEmpty)
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: logs.length,
-                  itemBuilder: (ctx, index) {
-                    final meal = logs[index];
-                    return _MealTimelineTile(
-                      key: ValueKey(meal.id),
-                      meal: meal,
-                      isLast: index == logs.length - 1,
-                      onTap: () => _showEditSheet(meal),
-                      isFavorite: _favoriteIdsByName.containsKey(meal.foodName),
-                      onToggleFavorite: () => _toggleFavorite(meal),
-                    );
-                  },
-                ),
-
-              const SizedBox(height: 4),
-
-              if (logs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
-                  child: Text('Nothing logged yet today.',
-                      style: AppType.caption
-                          .copyWith(color: context.auraTheme.textSecondary)),
-                ),
 
               const SizedBox(height: 120),
             ],

@@ -16,6 +16,9 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
   final Color textSecondary;
   final Color textMuted;
   final Color primary;
+
+  /// Text and icons drawn on [primary] and the other bright accents.
+  final Color onPrimary;
   final Color accentCyan;
   final Color success;
   final Color warning;
@@ -38,6 +41,7 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
     required this.textSecondary,
     required this.textMuted,
     required this.primary,
+    required this.onPrimary,
     required this.accentCyan,
     required this.success,
     required this.warning,
@@ -59,8 +63,9 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
     borderMid: Color(0xFF3A3430),
     textPrimary: Color(0xFFF4EFEA),
     textSecondary: Color(0xFFA89E95),
-    textMuted: Color(0xFF7D746C),
+    textMuted: Color(0xFF958B82),
     primary: Color(0xFFFF8A5B),
+    onPrimary: Color(0xFF100E0D),
     accentCyan: Color(0xFF7FB7FF),
     success: Color(0xFF8BD17C),
     warning: Color(0xFFFFC857),
@@ -94,15 +99,16 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
     borderMid: Color(0xFFD3C9BE),
     textPrimary: Color(0xFF1B1714),
     textSecondary: Color(0xFF5F574F),
-    textMuted: Color(0xFF7A7068),
+    textMuted: Color(0xFF6B625A),
     primary: Color(0xFFA9461F),
-    accentCyan: Color(0xFF2F6FC2),
-    success: Color(0xFF3E8A3A),
-    warning: Color(0xFFB7861A),
-    error: Color(0xFFC93C3C),
-    protein: Color(0xFF2F6FC2),
-    carbs: Color(0xFFB7861A),
-    fats: Color(0xFFC2557F),
+    onPrimary: Color(0xFFFFFFFF),
+    accentCyan: Color(0xFF2A65B3),
+    success: Color(0xFF2F7030),
+    warning: Color(0xFF8A6208),
+    error: Color(0xFFB83232),
+    protein: Color(0xFF2A65B3),
+    carbs: Color(0xFFA87812),
+    fats: Color(0xFFA8406A),
     snapMealGradient: LinearGradient(
       colors: [Color(0xFFC2552B), Color(0xFFE0703F)],
       begin: Alignment.topLeft,
@@ -132,6 +138,7 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
     Color? textSecondary,
     Color? textMuted,
     Color? primary,
+    Color? onPrimary,
     Color? accentCyan,
     Color? success,
     Color? warning,
@@ -154,6 +161,7 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
       textSecondary: textSecondary ?? this.textSecondary,
       textMuted: textMuted ?? this.textMuted,
       primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
       accentCyan: accentCyan ?? this.accentCyan,
       success: success ?? this.success,
       warning: warning ?? this.warning,
@@ -181,6 +189,7 @@ class AuraThemeExtension extends ThemeExtension<AuraThemeExtension> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       primary: Color.lerp(primary, other.primary, t)!,
+      onPrimary: Color.lerp(onPrimary, other.onPrimary, t)!,
       accentCyan: Color.lerp(accentCyan, other.accentCyan, t)!,
       success: Color.lerp(success, other.success, t)!,
       warning: Color.lerp(warning, other.warning, t)!,
@@ -211,7 +220,7 @@ abstract class AppColors {
   // ── Typography ──────────────────────────────────────────────
   static const Color textPrimary   = Color(0xFFF4EFEA);
   static const Color textSecondary = Color(0xFFA89E95);
-  static const Color textMuted     = Color(0xFF7D746C);
+  static const Color textMuted     = Color(0xFF958B82);
 
   // ── Primary Brand & Signature Accents ────────────────────────
   static const Color primaryAccent = Color(0xFFFF8A5B); // Aura coral

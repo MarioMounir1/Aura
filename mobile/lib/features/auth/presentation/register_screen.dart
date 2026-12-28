@@ -68,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.auraTheme.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,
@@ -117,12 +117,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         textStyle: textTheme.labelSmall?.copyWith(
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 0.8,
-                                          color: AuraAuthTokens.textSecondary,
+                                          color: context.auraTheme.textSecondary,
                                         ),
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 0.8,
-                                        color: AuraAuthTokens.textSecondary,
+                                        color: context.auraTheme.textSecondary,
                                       ),
                                     ),
                                     InkWell(
@@ -136,15 +136,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             textStyle: textTheme.labelSmall?.copyWith(
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: 0.8,
-                                              color: AuraAuthTokens.brandDark,
+                                              color: context.auraTheme.textPrimary,
                                               decoration: TextDecoration.underline,
                                             ),
                                             fontSize: 11,
                                             fontWeight: FontWeight.w800,
                                             letterSpacing: 0.8,
-                                            color: AuraAuthTokens.brandDark,
+                                            color: context.auraTheme.textPrimary,
                                             decoration: TextDecoration.underline,
-                                            decorationColor: AuraAuthTokens.brandDark,
+                                            decorationColor: context.auraTheme.textPrimary,
                                           ),
                                         ),
                                       ),
@@ -169,12 +169,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 textStyle: textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.4,
-                                  color: AuraAuthTokens.terracotta,
+                                  color: context.auraTheme.primary,
                                 ),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.4,
-                                color: AuraAuthTokens.terracotta,
+                                color: context.auraTheme.primary,
                               ),
                             ),
                             const SizedBox(height: 12),
@@ -187,13 +187,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.8,
                                   height: 1.15,
-                                  color: AuraAuthTokens.brandDeep,
+                                  color: context.auraTheme.textPrimary,
                                 ),
                                 fontSize: 34,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.8,
                                 height: 1.15,
-                                color: AuraAuthTokens.brandDeep,
+                                color: context.auraTheme.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -204,12 +204,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: GoogleFonts.inter(
                                 textStyle: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w400,
-                                  color: AuraAuthTokens.textSecondary,
+                                  color: context.auraTheme.textSecondary,
                                   height: 1.45,
                                 ),
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w400,
-                                color: AuraAuthTokens.textSecondary,
+                                color: context.auraTheme.textSecondary,
                                 height: 1.45,
                               ),
                             ),
@@ -219,10 +219,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
                               decoration: BoxDecoration(
-                                color: AuraAuthTokens.cardBg,
+                                color: context.auraTheme.card,
                                 borderRadius: BorderRadius.circular(26),
                                 border: Border.all(
-                                  color: AuraAuthTokens.sageBorder,
+                                  color: context.auraTheme.border,
                                   width: 1.1,
                                 ),
                                 boxShadow: const [
@@ -240,10 +240,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                     decoration: BoxDecoration(
-                                      color: AppColors.surface,
+                                      color: context.auraTheme.surface,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: AppColors.border,
+                                        color: context.auraTheme.border,
                                         width: 1,
                                       ),
                                     ),
@@ -252,15 +252,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         Container(
                                           width: 22,
                                           height: 22,
-                                          decoration: const BoxDecoration(
-                                            color: AuraAuthTokens.checkPillBg,
+                                          decoration: BoxDecoration(
+                                            color: context.auraTheme.surface,
                                             shape: BoxShape.circle,
                                           ),
-                                          child: const Center(
+                                          child: Center(
                                             child: Icon(
                                               Icons.check_rounded,
                                               size: 14,
-                                              color: AuraAuthTokens.checkPillIcon,
+                                              color: context.auraTheme.primary,
                                             ),
                                           ),
                                         ),
@@ -271,11 +271,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             style: GoogleFonts.inter(
                                               textStyle: textTheme.bodySmall?.copyWith(
                                                 fontWeight: FontWeight.w600,
-                                                color: AuraAuthTokens.brandDark,
+                                                color: context.auraTheme.textPrimary,
                                               ),
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w600,
-                                              color: AuraAuthTokens.brandDark,
+                                              color: context.auraTheme.textPrimary,
                                             ),
                                           ),
                                         ),
@@ -340,7 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         _obscurePassword
                                             ? Icons.visibility_off_outlined
                                             : Icons.visibility_outlined,
-                                        color: AuraAuthTokens.textMuted,
+                                        color: context.auraTheme.textMuted,
                                         size: 19,
                                       ),
                                     ),

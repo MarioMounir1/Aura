@@ -1,16 +1,19 @@
 // lib/features/calorie_tracker/presentation/progress_summary_screen.dart
 
+import 'dart:math' as math;
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fl_chart/fl_chart.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'bloc/nutrition_progress_bloc.dart';
 import 'widgets/home_today.dart' show SectionTitle;
 import 'widgets/train_hub.dart' show LargeTitleHeader;
+
+final _number = NumberFormat.decimalPattern();
 
 class ProgressSummaryScreen extends StatefulWidget {
   const ProgressSummaryScreen({super.key});
@@ -44,14 +47,15 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(AppSpace.gutter, AppSpace.lg, AppSpace.gutter, 140),
           children: [
-            const LargeTitleHeader(title: 'Progress'),
+            const LargeTitleHeader(title: 'Progress', showDate: false),
             const SizedBox(height: AppSpace.xl),
             SizedBox(
               width: double.infinity,
               child: CupertinoSlidingSegmentedControl<int>(
                 groupValue: selected,
                 backgroundColor: theme.surfaceVariant,
-                thumbColor: theme.card,
+                // Lighter than the track in both themes, so the choice is visible.
+                thumbColor: theme.background.computeLuminance() < 0.5 ? const Color(0xFF4A423C) : theme.card,
                 padding: const EdgeInsets.all(3),
                 children: {
                   7: _segment('7 Days', selected == 7, theme),
@@ -81,26 +85,11 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.lg, AppSpace.lg, AppSpace.sm),
-                      decoration: BoxDecoration(
-                        color: theme.card,
-                        borderRadius: BorderRadius.circular(AppRadius.lg),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('DAILY CALORIES', style: AppType.label.copyWith(color: theme.textSecondary)),
-                          const SizedBox(height: AppSpace.xs),
-                          Text(
-                            '${history.stats.averageCalories} kcal avg',
-                            style: AppType.title.copyWith(color: theme.textPrimary),
-                          ),
-                          const SizedBox(height: AppSpace.lg),
-                          SizedBox(height: 220, child: _buildChart(history, theme)),
-                        ],
-                      ),
-                    ),
+                    _average(history, theme),
+                    const SizedBox(height: AppSpace.xl),
+                    SizedBox(height: 230, child: _buildChart(history, theme)),
+                    const SizedBox(height: AppSpace.md),
+                    _legend(history, theme),
                     const SizedBox(height: AppSpace.xl),
                     const SectionTitle('Summary'),
                     const SizedBox(height: AppSpace.sm),
@@ -111,14 +100,14 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
                       ),
                       child: Column(
                         children: [
-                          _statRow(theme, Icons.local_fire_department_rounded, theme.primary, 'Avg Calories',
-                              '${history.stats.averageCalories} kcal'),
-                          _divider(theme),
-                          _statRow(theme, Icons.fitness_center_rounded, theme.protein, 'Avg Protein',
-                              '${history.stats.averageProtein} g'),
-                          _divider(theme),
-                          _statRow(theme, Icons.check_circle_rounded, theme.success, 'Days Goal Met',
-                              '${history.stats.daysGoalMet} of ${state.selectedDays}'),
+                          _statRow(theme, 'Average protein', '${history.stats.averageProtein} g'),
+                          Divider(
+                              height: 0.5,
+                              thickness: 0.5,
+                              indent: AppSpace.lg,
+                              endIndent: AppSpace.lg,
+                              color: theme.borderMid),
+                          _statRow(theme, 'Days goal met', '${history.stats.daysGoalMet} of ${state.selectedDays}'),
                         ],
                       ),
                     ),
@@ -137,8 +126,7 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Text(
         text,
-        style: GoogleFonts.inter(
-          fontSize: 14,
+        style: AppType.caption.copyWith(
           fontWeight: active ? FontWeight.w600 : FontWeight.w500,
           color: active ? theme.textPrimary : theme.textSecondary,
         ),
@@ -146,24 +134,71 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
     );
   }
 
-  Widget _divider(AuraThemeExtension theme) =>
-      Padding(padding: const EdgeInsets.only(left: 64), child: Divider(height: 0.5, thickness: 0.5, color: theme.border));
+  Widget _average(history, AuraThemeExtension theme) {
+    final average = (history.stats.averageCalories as num).round();
+    final goal = (history.goals.calories as num).round();
+    final gap = average - goal;
+    final comparison = goal <= 0 || average <= 0
+        ? null
+        : gap == 0
+            ? 'Right on your ${_number.format(goal)} goal'
+            : '${_number.format(gap.abs())} ${gap < 0 ? 'under' : 'over'} your ${_number.format(goal)} goal';
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Daily average', style: AppType.caption.copyWith(color: theme.textSecondary)),
+          const SizedBox(height: AppSpace.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: _number.format(average), style: AppType.hero.copyWith(color: theme.textPrimary)),
+              TextSpan(text: ' kcal', style: AppType.body.copyWith(color: theme.textSecondary)),
+            ])),
+          ),
+          if (comparison != null) ...[
+            const SizedBox(height: AppSpace.sm),
+            Text(comparison, style: AppType.body.copyWith(color: theme.textPrimary)),
+          ],
+        ],
+      ),
+    );
+  }
 
-  Widget _statRow(AuraThemeExtension theme, IconData icon, Color tint, String title, String value) {
+  Widget _legend(history, AuraThemeExtension theme) {
+    final style = AppType.caption.copyWith(fontSize: 13, color: theme.textPrimary);
+    Widget item(Widget mark, String text) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [mark, const SizedBox(width: 6), Text(text, style: style)],
+        );
+    return Wrap(
+      spacing: AppSpace.lg,
+      runSpacing: AppSpace.xs,
+      children: [
+        item(
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: theme.carbs, shape: BoxShape.circle)),
+          'Over goal',
+        ),
+        item(
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            for (var i = 0; i < 3; i++)
+              Container(width: 4, height: 2, margin: const EdgeInsets.only(right: 2), color: theme.textPrimary),
+          ]),
+          'Goal ${_number.format(history.goals.calories)}',
+        ),
+      ],
+    );
+  }
+
+  Widget _statRow(AuraThemeExtension theme, String title, String value) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 56),
+      constraints: const BoxConstraints(minHeight: 52),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
         child: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(color: tint.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
-              child: Icon(icon, size: 18, color: tint),
-            ),
-            const SizedBox(width: AppSpace.md),
             Expanded(child: Text(title, style: AppType.body.copyWith(color: theme.textPrimary))),
+            const SizedBox(width: AppSpace.md),
             Text(value, style: AppType.bodyStrong.copyWith(color: theme.textPrimary)),
           ],
         ),
@@ -174,131 +209,105 @@ class _ProgressSummaryScreenState extends State<ProgressSummaryScreen> {
   Widget _buildChart(history, AuraThemeExtension theme) {
     if (history.days.isEmpty) {
       return Center(
-        child: Text('No data available.', style: TextStyle(color: theme.textSecondary)),
+        child: Text('No meals logged in this period yet.', style: AppType.body.copyWith(color: theme.textSecondary)),
       );
     }
-    
-    final maxY = (history.goals.calories * 1.5).toDouble();
-    
-    return BarChart(
-      BarChartData(
-        alignment: BarChartAlignment.spaceAround,
-        maxY: maxY,
-        minY: 0,
-        barTouchData: BarTouchData(
-          enabled: true,
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (group) => theme.card,
-            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-              final day = history.days[groupIndex];
-              return BarTooltipItem(
-                '${day.calories} kcal\n',
-                GoogleFonts.inter(
-                  color: theme.textPrimary,
-                  fontWeight: FontWeight.bold,
-                ),
-                children: [
-                  TextSpan(
-                    text: DateFormat('MMM d').format(DateTime.parse(day.date)),
-                    style: GoogleFonts.inter(
-                      color: theme.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.normal,
+
+    final int count = history.days.length;
+    final goal = (history.goals.calories as num).toDouble();
+    var highest = goal;
+    for (final day in history.days) {
+      highest = math.max(highest, (day.calories as num).toDouble());
+    }
+    final isWeek = count <= 7;
+    final muted = Color.alphaBlend(theme.primary.withValues(alpha: 0.68), theme.background);
+
+    return LayoutBuilder(
+      builder: (context, constraints) => BarChart(
+        BarChartData(
+          alignment: BarChartAlignment.spaceBetween,
+          maxY: highest > 0 ? highest * 1.08 : 1,
+          minY: 0,
+          barTouchData: BarTouchData(
+            enabled: true,
+            touchTooltipData: BarTouchTooltipData(
+              fitInsideHorizontally: true,
+              fitInsideVertically: true,
+              getTooltipColor: (group) => theme.surfaceVariant,
+              getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                final day = history.days[groupIndex];
+                return BarTooltipItem(
+                  '${_number.format(day.calories)} kcal\n',
+                  AppType.caption.copyWith(color: theme.textPrimary, fontWeight: FontWeight.w600),
+                  children: [
+                    TextSpan(
+                      text: DateFormat('MMM d').format(DateTime.parse(day.date)),
+                      style: AppType.caption.copyWith(color: theme.textSecondary, fontSize: 13),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-        titlesData: FlTitlesData(
-          show: true,
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              getTitlesWidget: (value, meta) {
-                final index = value.toInt();
-                if (index < 0 || index >= history.days.length) return const SizedBox.shrink();
-                
-                // Show fewer labels for 30 days
-                if (history.days.length > 7 && index % 5 != 0 && index != history.days.length - 1) {
-                  return const SizedBox.shrink();
-                }
-                
-                final day = history.days[index];
-                final date = DateTime.parse(day.date);
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: Text(
-                    DateFormat('M/d').format(date),
-                    style: GoogleFonts.inter(color: theme.textSecondary, fontSize: 10),
-                  ),
-                );
-              },
-              reservedSize: 28,
-            ),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 40,
-              getTitlesWidget: (value, meta) {
-                if (value == 0 || value == meta.max) return const SizedBox.shrink();
-                return Text(
-                  '${value.toInt()}',
-                  style: GoogleFonts.inter(color: theme.textSecondary, fontSize: 10),
+                  ],
                 );
               },
             ),
           ),
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-        ),
-        borderData: FlBorderData(show: false),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 500,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: theme.borderMid.withValues(alpha: 0.3),
-            strokeWidth: 1,
-            dashArray: [5, 5],
-          ),
-        ),
-        extraLinesData: ExtraLinesData(
-          horizontalLines: [
-            HorizontalLine(
-              y: history.goals.calories.toDouble(),
-              color: theme.primary,
-              strokeWidth: 1.5,
-              dashArray: [4, 4],
-              label: HorizontalLineLabel(
-                show: true,
-                alignment: Alignment.topRight,
-                padding: const EdgeInsets.only(right: 4, bottom: 4),
-                style: GoogleFonts.inter(fontSize: 10, color: theme.primary, fontWeight: FontWeight.bold),
-                labelResolver: (line) => 'Goal',
+          titlesData: FlTitlesData(
+            leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 32,
+                getTitlesWidget: (value, meta) {
+                  final index = value.toInt();
+                  if (index < 0 || index >= count) return const SizedBox.shrink();
+                  final isLast = index == count - 1;
+                  // A month has room for about five labels, counted back from the last day.
+                  if (!isWeek && (count - 1 - index) % 7 != 0) return const SizedBox.shrink();
+                  final date = DateTime.parse(history.days[index].date);
+                  return SideTitleWidget(
+                    meta: meta,
+                    space: 8,
+                    fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
+                    child: Text(
+                      DateFormat(isWeek ? 'EEE' : 'MMM d').format(date),
+                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                      style: AppType.caption.copyWith(
+                        fontSize: 13,
+                        color: isLast ? theme.textPrimary : theme.textSecondary,
+                        fontWeight: isLast ? FontWeight.w700 : FontWeight.w400,
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
+          ),
+          borderData: FlBorderData(show: false),
+          gridData: const FlGridData(show: false),
+          extraLinesData: ExtraLinesData(
+            horizontalLines: [
+              if (goal > 0)
+                HorizontalLine(y: goal, color: theme.textPrimary, strokeWidth: 1.5, dashArray: [4, 3]),
+            ],
+          ),
+          barGroups: [
+            for (var i = 0; i < count; i++)
+              BarChartGroupData(
+                x: i,
+                barRods: [
+                  BarChartRodData(
+                    toY: (history.days[i].calories as num).toDouble(),
+                    color: goal > 0 && history.days[i].calories > goal
+                        ? theme.carbs
+                        : i == count - 1
+                            ? theme.primary
+                            : muted,
+                    width: constraints.maxWidth / count * 0.72,
+                    borderRadius: BorderRadius.circular(isWeek ? 6 : 2),
+                  ),
+                ],
+              ),
           ],
-        ),
-        barGroups: List.generate(
-          history.days.length,
-          (i) {
-            final day = history.days[i];
-            final isOverGoal = day.calories > history.goals.calories;
-            return BarChartGroupData(
-              x: i,
-              barRods: [
-                BarChartRodData(
-                  toY: day.calories.toDouble(),
-                  color: isOverGoal ? theme.warning : theme.primary,
-                  width: history.days.length > 7 ? 8 : 16,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
-                ),
-              ],
-            );
-          },
         ),
       ),
     );

@@ -33,8 +33,8 @@ class TodayHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(DateFormat('EEEE, d MMMM').format(DateTime.now()).toUpperCase(),
-                  style: AppType.label.copyWith(color: t.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(DateFormat('EEEE, d MMMM').format(DateTime.now()),
+                  style: AppType.caption.copyWith(color: t.textSecondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Semantics(header: true, child: Text('Today', style: AppType.display.copyWith(color: t.textPrimary))),
             ],
@@ -80,7 +80,7 @@ class MacroRing extends StatelessWidget {
     final denom = calorieTarget > 0 ? calorieTarget : 1;
     final parts = [protein * 4 / denom, carbs * 4 / denom, fats * 9 / denom];
     final width = MediaQuery.sizeOf(context).width;
-    final size = math.min(240.0, width - 2 * AppSpace.gutter);
+    final size = math.min(200.0, width - 2 * AppSpace.gutter);
 
     return Center(
       child: Semantics(
@@ -111,7 +111,7 @@ class MacroRing extends StatelessWidget {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(36),
+                      padding: const EdgeInsets.all(38),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: ExcludeSemantics(
@@ -126,7 +126,7 @@ class MacroRing extends StatelessWidget {
                               if (calorieTarget > 0) ...[
                                 const SizedBox(height: 6),
                                 Text('${_fmt.format(calories.round())} of ${_fmt.format(calorieTarget.round())} eaten',
-                                    style: AppType.caption.copyWith(color: t.textSecondary, fontSize: 12)),
+                                    style: AppType.caption.copyWith(color: t.textSecondary)),
                               ],
                             ],
                           ),
@@ -287,7 +287,7 @@ class PrimaryActionButton extends StatelessWidget {
           label: Text(label),
           style: FilledButton.styleFrom(
             backgroundColor: t.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: context.auraTheme.onPrimary,
             minimumSize: const Size.fromHeight(52),
             padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: 14),
             textStyle: AppType.bodyStrong,
@@ -356,7 +356,7 @@ class UpNextCard extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(icon, color: Colors.white, size: 22),
+                  child: Icon(icon, color: context.auraTheme.onPrimary, size: 22),
                 ),
                 const SizedBox(width: AppSpace.md),
                 Expanded(

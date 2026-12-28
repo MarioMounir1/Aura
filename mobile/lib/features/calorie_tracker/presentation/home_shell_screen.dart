@@ -55,12 +55,16 @@ class _DashboardTabWrapperState extends State<DashboardTabWrapper> {
 
         if (state is DashboardFailure) {
           return Scaffold(
-            backgroundColor: AppColors.background,
+            backgroundColor: context.auraTheme.background,
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(state.message, style: const TextStyle(color: Colors.red)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Text(state.message,
+                        textAlign: TextAlign.center, style: TextStyle(color: context.auraTheme.error)),
+                  ),
                   const SizedBox(height: 16),
                   PressScale(
                       scale: 0.97,

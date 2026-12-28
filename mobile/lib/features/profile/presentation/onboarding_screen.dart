@@ -26,41 +26,24 @@ import '../../calorie_tracker/data/models/workout_models.dart';
 import '../../../core/network/api_client.dart';
 import '../../../main.dart';
 
-// ── Design Tokens ─────────────────────────────────────────────
-class _T {
-  _T._();
-  static const Color bg = AppColors.background;
-  static const Color card = AppColors.card;
-  static const Color cardElev = AppColors.surface;
-  static const Color border = AppColors.border;
-  static const Color cyan = AppColors.primary;
-  static const Color cyanDark = AppColors.textPrimary;
-  static const Color green = AppColors.primary;
-  static const Color amber = AppColors.warning;
-  static const Color red = AppColors.error;
-  static const Color blue = AppColors.primary;
-  static const Color purple = Color(0xFFB79CFF);
-  static const Color textPri = AppColors.textPrimary;
-  static const Color textSec = AppColors.textSecondary;
-  static const Color textMut = AppColors.textMuted;
-}
-
 // ── Goal Model ────────────────────────────────────────────────
 class _GoalOption {
   final String id; // backend value: lose | maintain | gain
   final String label;
   final String subtitle;
   final String emoji;
-  final Color accent;
+  final Color? _accent; // null uses the theme's primary
   final int calorieAdjust;
   const _GoalOption({
     required this.id,
     required this.label,
     required this.subtitle,
     required this.emoji,
-    required this.accent,
+    Color? accent,
     required this.calorieAdjust,
-  });
+  }) : _accent = accent;
+
+  Color accent(BuildContext context) => _accent ?? context.auraTheme.primary;
 }
 
 const _goals = [
@@ -85,7 +68,6 @@ const _goals = [
     label: 'Maintain Weight',
     subtitle: 'Stay at your current weight',
     emoji: '⚖️',
-    accent: AppColors.primary,
     calorieAdjust: 0,
   ),
   _GoalOption(
@@ -417,7 +399,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     HapticFeedback.mediumImpact();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(msg, style: GoogleFonts.inter(color: Colors.white, fontWeight: FontWeight.w600)),
-      backgroundColor: _T.red,
+      backgroundColor: context.auraTheme.error,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       margin: const EdgeInsets.all(16),
@@ -511,8 +493,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               constraints: BoxConstraints(
                 maxHeight: MediaQuery.of(context).size.height * 0.85,
               ),
-              decoration: const BoxDecoration(
-                color: _T.card,
+              decoration: BoxDecoration(
+                color: context.auraTheme.card,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -524,7 +506,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: _T.border,
+                        color: context.auraTheme.border,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -542,24 +524,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                               style: GoogleFonts.inter(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w800,
-                                color: _T.textPri,
+                                color: context.auraTheme.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Customize your frequency & training split',
-                              style: GoogleFonts.inter(fontSize: 12.5, color: _T.textSec),
+                              style: GoogleFonts.inter(fontSize: 12.5, color: context.auraTheme.textSecondary),
                             ),
                           ],
                         ),
                         IconButton(
-                          icon: Icon(Icons.close_rounded, color: _T.textSec),
+                          icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary),
                           onPressed: () => Navigator.pop(ctx),
                         ),
                       ],
                     ),
                   ),
-                  Divider(height: 1, color: _T.border),
+                  Divider(height: 1, color: context.auraTheme.border),
                   Flexible(
                     child: SingleChildScrollView(
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -572,7 +554,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.1,
-                              color: _T.textMut,
+                              color: context.auraTheme.textMuted,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -595,10 +577,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                       duration: const Duration(milliseconds: 200),
                                       padding: const EdgeInsets.symmetric(vertical: 10),
                                       decoration: BoxDecoration(
-                                        color: isSelected ? _T.cyan : context.auraTheme.card,
+                                        color: isSelected ? context.auraTheme.primary : context.auraTheme.card,
                                         borderRadius: BorderRadius.circular(12),
                                         border: Border.all(
-                                          color: isSelected ? _T.cyan : _T.border,
+                                          color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                                           width: 1.5,
                                         ),
                                       ),
@@ -608,7 +590,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                         style: GoogleFonts.inter(
                                           fontSize: 13,
                                           fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                          color: isSelected ? Colors.white : _T.textPri,
+                                          color: isSelected ? context.auraTheme.onPrimary : context.auraTheme.textPrimary,
                                         ),
                                       ),
                                     ),
@@ -624,7 +606,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.1,
-                              color: _T.textMut,
+                              color: context.auraTheme.textMuted,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -638,10 +620,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                 child: Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: isSel ? _T.cyan.withOpacity(0.06) : context.auraTheme.card,
+                                    color: isSel ? context.auraTheme.primary.withOpacity(0.06) : context.auraTheme.card,
                                     borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
-                                      color: isSel ? _T.cyan : _T.border,
+                                      color: isSel ? context.auraTheme.primary : context.auraTheme.border,
                                       width: isSel ? 1.8 : 1,
                                     ),
                                   ),
@@ -656,13 +638,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                               style: GoogleFonts.inter(
                                                 fontSize: 14.5,
                                                 fontWeight: FontWeight.w700,
-                                                color: isSel ? _T.cyan : _T.textPri,
+                                                color: isSel ? context.auraTheme.primary : context.auraTheme.textPrimary,
                                               ),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
                                               routine.tagline,
-                                              style: GoogleFonts.inter(fontSize: 12, color: _T.textSec),
+                                              style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary),
                                             ),
                                           ],
                                         ),
@@ -670,7 +652,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                       const SizedBox(width: 8),
                                       Icon(
                                         isSel ? Icons.check_circle_rounded : Icons.radio_button_off_rounded,
-                                        color: isSel ? _T.cyan : _T.border,
+                                        color: isSel ? context.auraTheme.primary : context.auraTheme.border,
                                         size: 20,
                                       ),
                                     ],
@@ -686,7 +668,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.1,
-                              color: _T.textMut,
+                              color: context.auraTheme.textMuted,
                             ),
                           ),
                           const SizedBox(height: 10),
@@ -695,7 +677,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                             decoration: BoxDecoration(
                               color: context.auraTheme.card,
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: _T.border),
+                              border: Border.all(color: context.auraTheme.border),
                             ),
                             child: Column(
                               children: List.generate(sheetRoutine.breakdown.length, (idx) {
@@ -710,7 +692,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                         height: 24,
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-                                          color: isRest ? context.auraTheme.surface : _T.cyan.withOpacity(0.1),
+                                          color: isRest ? context.auraTheme.surface : context.auraTheme.primary.withOpacity(0.1),
                                         ),
                                         child: Center(
                                           child: Text(
@@ -718,7 +700,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                             style: GoogleFonts.inter(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w700,
-                                              color: isRest ? _T.textMut : _T.cyan,
+                                              color: isRest ? context.auraTheme.textMuted : context.auraTheme.primary,
                                             ),
                                           ),
                                         ),
@@ -729,7 +711,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                         style: GoogleFonts.inter(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
-                                          color: _T.textSec,
+                                          color: context.auraTheme.textSecondary,
                                         ),
                                       ),
                                       const Spacer(),
@@ -739,7 +721,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                           color: isRest ? context.auraTheme.surface : context.auraTheme.surface,
                                           borderRadius: BorderRadius.circular(8),
                                           border: Border.all(
-                                            color: isRest ? _T.border : context.auraTheme.primary,
+                                            color: isRest ? context.auraTheme.border : context.auraTheme.primary,
                                           ),
                                         ),
                                         child: Text(
@@ -747,7 +729,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                           style: GoogleFonts.inter(
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w600,
-                                            color: isRest ? _T.textMut : const Color(0xFFC25A2D),
+                                            color: isRest ? context.auraTheme.textMuted : const Color(0xFFC25A2D),
                                           ),
                                         ),
                                       ),
@@ -765,14 +747,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                     padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.of(context).padding.bottom + 12),
                     decoration: BoxDecoration(
                       color: context.auraTheme.card,
-                      border: Border(top: BorderSide(color: _T.border, width: 1)),
+                      border: Border(top: BorderSide(color: context.auraTheme.border, width: 1)),
                     ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
                           child: PressScale(
                               scale: 0.97,
                               child: ElevatedButton(
@@ -785,8 +766,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                                   Navigator.pop(ctx);
                                 },
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: _T.cyan,
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: context.auraTheme.primary,
+                                  foregroundColor: context.auraTheme.onPrimary,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                                   elevation: 0,
                                 ),
@@ -833,7 +814,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: _T.bg,
+        backgroundColor: context.auraTheme.background,
         body: BlocListener<ProfileBloc, ProfileState>(
           listener: (ctx, state) {
             if (state is ProfileFailure) {
@@ -900,7 +881,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                   height: 4,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(2),
-                    color: (done || active) ? _T.cyan : _T.border,
+                    color: (done || active) ? context.auraTheme.primary : context.auraTheme.border,
                   ),
                 ),
               );
@@ -914,7 +895,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                 'Step ${_currentStep + 1} of 5',
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  color: _T.textMut,
+                  color: context.auraTheme.textMuted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -929,7 +910,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                     overflow: TextOverflow.ellipsis,
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: _T.cyan,
+                      color: context.auraTheme.primary,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.5,
                     ),
@@ -951,8 +932,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       decoration: BoxDecoration(
-        color: _T.bg,
-        border: Border(top: BorderSide(color: _T.border, width: 1)),
+        color: context.auraTheme.background,
+        border: Border(top: BorderSide(color: context.auraTheme.border, width: 1)),
       ),
       child: Row(
         children: [
@@ -964,14 +945,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                   child: OutlinedButton(
                     onPressed: _prevStep,
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: _T.border, width: 1.5),
+                      side: BorderSide(color: context.auraTheme.border, width: 1.5),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: Text(
                       'Back',
                       style: GoogleFonts.inter(
-                        color: _T.textSec,
+                        color: context.auraTheme.textSecondary,
                         fontWeight: FontWeight.w600,
                         fontSize: 15,
                       ),
@@ -1083,7 +1064,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           const SizedBox(height: 8),
           Text(
             'Used for calorie calculations only. Not shared.',
-            style: GoogleFonts.inter(fontSize: 11, color: _T.textMut),
+            style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textMuted),
           ),
         ],
       ),
@@ -1114,7 +1095,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             decoration: BoxDecoration(
               color: context.auraTheme.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _T.border),
+              border: Border.all(color: context.auraTheme.border),
             ),
             child: Row(
               children: [
@@ -1246,7 +1227,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           const SizedBox(height: 12),
           Text(
             'Helps us estimate how long your journey will take.',
-            style: GoogleFonts.inter(fontSize: 11, color: _T.textMut),
+            style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textMuted),
           ),
         ],
       ),
@@ -1381,7 +1362,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                       autoAdjustMessage,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: _T.textPri,
+                        color: context.auraTheme.textPrimary,
                         fontWeight: FontWeight.w600,
                         height: 1.4,
                       ),
@@ -1398,7 +1379,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
             calories: tdee['calories']!,
             goalLabel: goal.label,
             goalEmoji: goal.emoji,
-            goalAccent: goal.accent,
+            goalAccent: goal.accent(context),
             calorieAdjust: goal.calorieAdjust,
           ),
           const SizedBox(height: 14),
@@ -1438,18 +1419,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _T.card,
+              color: context.auraTheme.card,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: _T.border),
+              border: Border.all(color: context.auraTheme.border),
             ),
             child: Row(
               children: [
-                Icon(Icons.info_outline_rounded, color: _T.cyan, size: 18),
+                Icon(Icons.info_outline_rounded, color: context.auraTheme.primary, size: 18),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'BMR: ${tdee['bmr']} kcal/day · TDEE: ${tdee['tdee']} kcal/day',
-                    style: GoogleFonts.inter(fontSize: 12, color: _T.textSec),
+                    style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary),
                   ),
                 ),
               ],
@@ -1458,7 +1439,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
           const SizedBox(height: 8),
           Text(
             'These numbers are automatically saved to your account and update your daily targets.',
-            style: GoogleFonts.inter(fontSize: 11, color: _T.textMut),
+            style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textMuted),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
@@ -1490,7 +1471,7 @@ class _StepTitle extends StatelessWidget {
           style: GoogleFonts.inter(
             fontSize: 26,
             fontWeight: FontWeight.w900,
-            color: _T.textPri,
+            color: context.auraTheme.textPrimary,
             letterSpacing: -0.5,
             height: 1.2,
           ),
@@ -1498,7 +1479,7 @@ class _StepTitle extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           subtitle,
-          style: GoogleFonts.inter(fontSize: 14, color: _T.textSec, height: 1.5),
+          style: GoogleFonts.inter(fontSize: 14, color: context.auraTheme.textSecondary, height: 1.5),
         ),
       ],
     );
@@ -1516,7 +1497,7 @@ class _FieldLabel extends StatelessWidget {
       style: GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w700,
-        color: _T.textSec,
+        color: context.auraTheme.textSecondary,
         letterSpacing: 0.3,
       ),
     );
@@ -1535,29 +1516,29 @@ class _NumberField extends StatelessWidget {
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       style: GoogleFonts.inter(
-        color: _T.textPri,
+        color: context.auraTheme.textPrimary,
         fontWeight: FontWeight.w700,
         fontSize: 16,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.inter(color: _T.textMut, fontWeight: FontWeight.w500),
+        hintStyle: GoogleFonts.inter(color: context.auraTheme.textMuted, fontWeight: FontWeight.w500),
         suffixText: suffix,
-        suffixStyle: GoogleFonts.inter(color: _T.cyan, fontWeight: FontWeight.w700, fontSize: 14),
+        suffixStyle: GoogleFonts.inter(color: context.auraTheme.primary, fontWeight: FontWeight.w700, fontSize: 14),
         filled: true,
-        fillColor: _T.card,
+        fillColor: context.auraTheme.card,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _T.border),
+          borderSide: BorderSide(color: context.auraTheme.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _T.border),
+          borderSide: BorderSide(color: context.auraTheme.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _T.cyan, width: 1.5),
+          borderSide: BorderSide(color: context.auraTheme.primary, width: 1.5),
         ),
       ),
     );
@@ -1582,7 +1563,7 @@ class _UnitToggleTab extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? _T.cyan : Colors.transparent,
+          color: isSelected ? context.auraTheme.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Center(
@@ -1591,7 +1572,7 @@ class _UnitToggleTab extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: isSelected ? Colors.white : _T.textSec,
+              color: isSelected ? context.auraTheme.onPrimary : context.auraTheme.textSecondary,
             ),
           ),
         ),
@@ -1621,9 +1602,9 @@ class _GenderCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
+          color: isSelected ? Color.alphaBlend(context.auraTheme.primary.withOpacity(0.08), context.auraTheme.card) : context.auraTheme.card,
           border: Border.all(
-            color: isSelected ? _T.cyan : _T.border,
+            color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -1636,7 +1617,7 @@ class _GenderCard extends StatelessWidget {
               style: GoogleFonts.inter(
                 fontSize: 15,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: isSelected ? _T.cyan : _T.textPri,
+                color: isSelected ? context.auraTheme.primary : context.auraTheme.textPrimary,
               ),
             ),
           ],
@@ -1661,9 +1642,9 @@ class _GoalCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
-          color: isSelected ? Color.alphaBlend(goal.accent.withOpacity(0.10), _T.card) : _T.card,
+          color: isSelected ? Color.alphaBlend(goal.accent(context).withOpacity(0.10), context.auraTheme.card) : context.auraTheme.card,
           border: Border.all(
-            color: isSelected ? goal.accent : _T.border,
+            color: isSelected ? goal.accent(context) : context.auraTheme.border,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -1674,7 +1655,7 @@ class _GoalCard extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: goal.accent.withOpacity(0.15),
+                color: goal.accent(context).withOpacity(0.15),
               ),
               child: Center(child: Text(goal.emoji, style: const TextStyle(fontSize: 22))),
             ),
@@ -1688,13 +1669,13 @@ class _GoalCard extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? goal.accent : _T.textPri,
+                      color: isSelected ? goal.accent(context) : context.auraTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     goal.subtitle,
-                    style: GoogleFonts.inter(fontSize: 12, color: _T.textSec),
+                    style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary),
                   ),
                 ],
               ),
@@ -1705,13 +1686,13 @@ class _GoalCard extends StatelessWidget {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected ? goal.accent : Colors.transparent,
+                color: isSelected ? goal.accent(context) : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? goal.accent : _T.border,
+                  color: isSelected ? goal.accent(context) : context.auraTheme.border,
                   width: 2,
                 ),
               ),
-              child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 14) : null,
+              child: isSelected ? Icon(Icons.check_rounded, color: context.auraTheme.onPrimary, size: 14) : null,
             ),
           ],
         ),
@@ -1735,9 +1716,9 @@ class _ActivityCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
-          color: isSelected ? Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card) : _T.card,
+          color: isSelected ? Color.alphaBlend(context.auraTheme.primary.withOpacity(0.08), context.auraTheme.card) : context.auraTheme.card,
           border: Border.all(
-            color: isSelected ? _T.cyan : _T.border,
+            color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -1754,13 +1735,13 @@ class _ActivityCard extends StatelessWidget {
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? _T.cyan : _T.textPri,
+                      color: isSelected ? context.auraTheme.primary : context.auraTheme.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     activity.frequency,
-                    style: GoogleFonts.inter(fontSize: 12, color: _T.textSec),
+                    style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary),
                   ),
                 ],
               ),
@@ -1771,13 +1752,13 @@ class _ActivityCard extends StatelessWidget {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isSelected ? _T.cyan : Colors.transparent,
+                color: isSelected ? context.auraTheme.primary : Colors.transparent,
                 border: Border.all(
-                  color: isSelected ? _T.cyan : _T.border,
+                  color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                   width: 2,
                 ),
               ),
-              child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 14) : null,
+              child: isSelected ? Icon(Icons.check_rounded, color: context.auraTheme.onPrimary, size: 14) : null,
             ),
           ],
         ),
@@ -1802,7 +1783,7 @@ class _PlanCalorieCard extends StatelessWidget {
     required this.calorieAdjust,
   });
 
-  Widget _buildAdjustmentPill() {
+  Widget _buildAdjustmentPill(BuildContext context) {
     final String text;
     final Color bg;
     final Color border;
@@ -1811,21 +1792,21 @@ class _PlanCalorieCard extends StatelessWidget {
 
     if (calorieAdjust > 0) {
       text = '+$calorieAdjust kcal Surplus';
-      bg = AppColors.surface;
-      border = AppColors.primary;
-      fg = AppColors.primary;
+      bg = context.auraTheme.surface;
+      border = context.auraTheme.primary;
+      fg = context.auraTheme.primary;
       icon = Icons.trending_up_rounded;
     } else if (calorieAdjust < 0) {
       text = '-${calorieAdjust.abs()} kcal Deficit';
-      bg = AppColors.surface;
-      border = AppColors.primary;
-      fg = AppColors.primary;
+      bg = context.auraTheme.surface;
+      border = context.auraTheme.primary;
+      fg = context.auraTheme.primary;
       icon = Icons.trending_down_rounded;
     } else {
       text = 'Maintenance';
-      bg = AppColors.surface;
-      border = AppColors.border;
-      fg = _T.textSec;
+      bg = context.auraTheme.surface;
+      border = context.auraTheme.border;
+      fg = context.auraTheme.textSecondary;
       icon = Icons.horizontal_rule_rounded;
     }
 
@@ -1862,8 +1843,8 @@ class _PlanCalorieCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: Color.alphaBlend(_T.cyan.withOpacity(0.08), _T.card),
-        border: Border.all(color: _T.cyan.withOpacity(0.3), width: 1.5),
+        color: Color.alphaBlend(context.auraTheme.primary.withOpacity(0.08), context.auraTheme.card),
+        border: Border.all(color: context.auraTheme.primary.withOpacity(0.3), width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1883,7 +1864,7 @@ class _PlanCalorieCard extends StatelessWidget {
                         goalLabel,
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: _T.textSec,
+                          color: context.auraTheme.textSecondary,
                           fontWeight: FontWeight.w600,
                         ),
                         overflow: TextOverflow.ellipsis,
@@ -1893,7 +1874,7 @@ class _PlanCalorieCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              _buildAdjustmentPill(),
+              _buildAdjustmentPill(context),
             ],
           ),
           const SizedBox(height: 12),
@@ -1905,7 +1886,7 @@ class _PlanCalorieCard extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 52,
                   fontWeight: FontWeight.w900,
-                  color: _T.cyan,
+                  color: context.auraTheme.primary,
                   letterSpacing: -2,
                   height: 1.0,
                 ),
@@ -1914,7 +1895,7 @@ class _PlanCalorieCard extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 8, left: 6),
                 child: Text(
                   'kcal/day',
-                  style: GoogleFonts.inter(fontSize: 16, color: _T.textSec, fontWeight: FontWeight.w600),
+                  style: GoogleFonts.inter(fontSize: 16, color: context.auraTheme.textSecondary, fontWeight: FontWeight.w600),
                 ),
               ),
             ],
@@ -1922,7 +1903,7 @@ class _PlanCalorieCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             'Your personalised daily calorie target',
-            style: GoogleFonts.inter(fontSize: 13, color: _T.textSec),
+            style: GoogleFonts.inter(fontSize: 13, color: context.auraTheme.textSecondary),
           ),
         ],
       ),
@@ -1943,8 +1924,8 @@ class _MacroTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        color: _T.card,
-        border: Border.all(color: _T.border),
+        color: context.auraTheme.card,
+        border: Border.all(color: context.auraTheme.border),
       ),
       child: Column(
         children: [
@@ -1962,7 +1943,7 @@ class _MacroTile extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 22,
               fontWeight: FontWeight.w900,
-              color: _T.textPri,
+              color: context.auraTheme.textPrimary,
               letterSpacing: -0.5,
             ),
           ),
@@ -1973,7 +1954,7 @@ class _MacroTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(
             label,
-            style: GoogleFonts.inter(fontSize: 11, color: _T.textSec),
+            style: GoogleFonts.inter(fontSize: 11, color: context.auraTheme.textSecondary),
           ),
         ],
       ),
@@ -2006,17 +1987,17 @@ class _WorkoutSuggestionCard extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              color: _T.card,
-              border: Border.all(color: _T.border),
+              color: context.auraTheme.card,
+              border: Border.all(color: context.auraTheme.border),
             ),
             child: Row(
               children: [
                 Container(
                   width: 46,
                   height: 46,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _T.cardElev,
+                    color: context.auraTheme.surface,
                   ),
                   child: const Center(child: Text('🥗', style: TextStyle(fontSize: 22))),
                 ),
@@ -2027,7 +2008,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                     children: [
                       Text(
                         'Workout Plan',
-                        style: GoogleFonts.inter(fontSize: 12, color: _T.textSec, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 3),
                       Text(
@@ -2035,13 +2016,13 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: _T.textPri,
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         'Tap to add a workout routine',
-                        style: GoogleFonts.inter(fontSize: 11.5, color: _T.cyan, fontWeight: FontWeight.w600),
+                        style: GoogleFonts.inter(fontSize: 11.5, color: context.auraTheme.primary, fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -2049,16 +2030,16 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: _T.cyan.withOpacity(0.08),
+                    color: context.auraTheme.primary.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _T.cyan.withOpacity(0.3)),
+                    border: Border.all(color: context.auraTheme.primary.withOpacity(0.3)),
                   ),
                   child: Text(
                     '+ Add',
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: _T.cyan,
+                      color: context.auraTheme.primary,
                     ),
                   ),
                 ),
@@ -2078,8 +2059,8 @@ class _WorkoutSuggestionCard extends StatelessWidget {
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: _T.card,
-            border: Border.all(color: _T.border),
+            color: context.auraTheme.card,
+            border: Border.all(color: context.auraTheme.border),
           ),
           child: Row(
             children: [
@@ -2103,7 +2084,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                       children: [
                         Text(
                           'Suggested Workout Plan',
-                          style: GoogleFonts.inter(fontSize: 12, color: _T.textSec, fontWeight: FontWeight.w600),
+                          style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.textSecondary, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(width: 6),
                         Container(
@@ -2117,7 +2098,7 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                             style: GoogleFonts.inter(
                               fontSize: 9.5,
                               fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
+                              color: context.auraTheme.primary,
                             ),
                           ),
                         ),
@@ -2129,18 +2110,18 @@ class _WorkoutSuggestionCard extends StatelessWidget {
                       style: GoogleFonts.inter(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: _T.textPri,
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '$activityLabel · Tap to preview or change',
-                      style: GoogleFonts.inter(fontSize: 12, color: _T.cyan, fontWeight: FontWeight.w500),
+                      style: GoogleFonts.inter(fontSize: 12, color: context.auraTheme.primary, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios_rounded, color: _T.textMut, size: 14),
+              Icon(Icons.arrow_forward_ios_rounded, color: context.auraTheme.textMuted, size: 14),
             ],
           ),
         ),
@@ -2227,16 +2208,16 @@ class _PrimaryButtonState extends State<_PrimaryButton> with SingleTickerProvide
           height: 52,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            color: _T.cyan,
+            color: context.auraTheme.primary,
           ),
           child: Center(
             child: widget.isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor: AlwaysStoppedAnimation<Color>(context.auraTheme.onPrimary),
                     ),
                   )
                 : Text(
@@ -2244,7 +2225,7 @@ class _PrimaryButtonState extends State<_PrimaryButton> with SingleTickerProvide
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: context.auraTheme.onPrimary,
                       letterSpacing: 0.2,
                     ),
                   ),

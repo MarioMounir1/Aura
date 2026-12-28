@@ -154,7 +154,7 @@ class _ProcessingStateWidgetState extends State<_ProcessingStateWidget>
                                   end: Alignment.bottomCenter,
                                   colors: [
                                     Colors.transparent,
-                                    AppColors.protein.withValues(alpha: 0.22),
+                                    context.auraTheme.protein.withValues(alpha: 0.22),
                                     Colors.transparent,
                                   ],
                                 ),
@@ -909,7 +909,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 },
                 child: Text('Save',
                     style: GoogleFonts.sora(
-                        fontWeight: FontWeight.bold, color: Colors.white)),
+                        fontWeight: FontWeight.bold, color: context.auraTheme.onPrimary)),
               )),
         ],
       ),
@@ -966,7 +966,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 },
                 child: Text('Save',
                     style: GoogleFonts.sora(
-                        fontWeight: FontWeight.bold, color: Colors.white)),
+                        fontWeight: FontWeight.bold, color: context.auraTheme.onPrimary)),
               )),
         ],
       ),
@@ -1107,11 +1107,11 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                       Navigator.pop(ctx);
                       widget.onDiscard();
                     },
-                    icon: const Icon(Icons.delete_outline,
-                        size: 18, color: AppColors.error),
+                    icon: Icon(Icons.delete_outline,
+                        size: 18, color: context.auraTheme.error),
                     label: Text('Discard Scan',
                         style: GoogleFonts.inter(
-                            color: AppColors.error, fontSize: 13)),
+                            color: context.auraTheme.error, fontSize: 13)),
                   ),
                   const Spacer(),
                   PressScale(
@@ -1143,7 +1143,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         child: Text(
                           'Save Changes',
                           style: GoogleFonts.sora(
-                              fontWeight: FontWeight.bold, color: Colors.white),
+                              fontWeight: FontWeight.bold, color: context.auraTheme.onPrimary),
                         ),
                       )),
                 ],
@@ -1234,13 +1234,13 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         color: theme.card.withValues(alpha: 0.92),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                            color: AppColors.cyan.withValues(alpha: 0.6)),
+                            color: context.auraTheme.accentCyan.withValues(alpha: 0.6)),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.auto_awesome,
-                              size: 13, color: AppColors.cyan),
+                          Icon(Icons.auto_awesome,
+                              size: 13, color: context.auraTheme.accentCyan),
                           const SizedBox(width: 4),
                           Text(
                             'AI estimate',
@@ -1434,7 +1434,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 ),
               ),
 
-              const Divider(height: 1, color: AppColors.border),
+              Divider(height: 1, color: context.auraTheme.border),
 
               // ——— 3. 2x2 ICON + MACRO GRID (TAPPABLE TO EDIT) ————————————————————
               Padding(
@@ -1448,7 +1448,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             title: 'Calories',
                             value: '$scaledCalories kcal',
                             icon: Icons.local_fire_department_rounded,
-                            iconColor: AppColors.success,
+                            iconColor: context.auraTheme.success,
                             theme: theme,
                             onTap: () => _editMacro(context, 'Calories',
                                 _calories, (v) => _editedCalories = v),
@@ -1460,7 +1460,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             title: 'Carbs',
                             value: '${scaledCarbs}g',
                             icon: Icons.grain_rounded,
-                            iconColor: AppColors.carbs,
+                            iconColor: context.auraTheme.carbs,
                             theme: theme,
                             onTap: () => _editMacro(context, 'Carbs', _carbs,
                                 (v) => _editedCarbs = v),
@@ -1476,7 +1476,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             title: 'Protein',
                             value: '${scaledProtein}g',
                             icon: Icons.fitness_center_rounded,
-                            iconColor: AppColors.protein,
+                            iconColor: context.auraTheme.protein,
                             theme: theme,
                             onTap: () => _editMacro(context, 'Protein',
                                 _protein, (v) => _editedProtein = v),
@@ -1488,7 +1488,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             title: 'Fats',
                             value: '${scaledFats}g',
                             icon: Icons.opacity_rounded,
-                            iconColor: AppColors.fats,
+                            iconColor: context.auraTheme.fats,
                             theme: theme,
                             onTap: () => _editMacro(
                                 context, 'Fats', _fats, (v) => _editedFats = v),
@@ -1518,8 +1518,8 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         children: [
                           Row(
                             children: [
-                              const Icon(Icons.favorite_rounded,
-                                  size: 16, color: AppColors.success),
+                              Icon(Icons.favorite_rounded,
+                                  size: 16, color: context.auraTheme.success),
                               const SizedBox(width: 6),
                               Text(
                                 'Health Score',
@@ -1537,10 +1537,10 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
                               color: healthScore >= 70
-                                  ? AppColors.success
+                                  ? context.auraTheme.success
                                   : (healthScore >= 50
-                                      ? AppColors.warning
-                                      : AppColors.error),
+                                      ? context.auraTheme.warning
+                                      : context.auraTheme.error),
                             ),
                           ),
                         ],
@@ -1554,10 +1554,10 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                           backgroundColor: theme.border,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             healthScore >= 70
-                                ? AppColors.success
+                                ? context.auraTheme.success
                                 : (healthScore >= 50
-                                    ? AppColors.warning
-                                    : AppColors.error),
+                                    ? context.auraTheme.warning
+                                    : context.auraTheme.error),
                           ),
                         ),
                       ),
@@ -1576,12 +1576,12 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: tip.isWarning
-                          ? AppColors.warning.withValues(alpha: 0.12)
+                          ? context.auraTheme.warning.withValues(alpha: 0.12)
                           : theme.primary.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: tip.isWarning
-                            ? AppColors.warning.withValues(alpha: 0.4)
+                            ? context.auraTheme.warning.withValues(alpha: 0.4)
                             : theme.primary.withValues(alpha: 0.4),
                       ),
                     ),
@@ -1595,7 +1595,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                                   ? Icons.warning_amber_rounded
                                   : Icons.auto_awesome,
                               color: tip.isWarning
-                                  ? AppColors.warning
+                                  ? context.auraTheme.warning
                                   : theme.primary,
                               size: 16,
                             ),
@@ -1606,7 +1606,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: tip.isWarning
-                                    ? AppColors.warning
+                                    ? context.auraTheme.warning
                                     : theme.primary,
                               ),
                             ),
@@ -1660,14 +1660,14 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
               Center(
                 child: TextButton.icon(
                   onPressed: widget.onDiscard,
-                  icon: const Icon(Icons.delete_outline,
-                      size: 18, color: AppColors.error),
+                  icon: Icon(Icons.delete_outline,
+                      size: 18, color: context.auraTheme.error),
                   label: Text(
                     "Discard, don't save",
                     style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.error),
+                        color: context.auraTheme.error),
                   ),
                 ),
               ),
@@ -1696,7 +1696,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 child: AppButton.secondary(
                   label: 'Fix results',
                   icon: Icons.tune_rounded,
-                  iconColor: AppColors.warning,
+                  iconColor: context.auraTheme.warning,
                   onPressed: () => _showFullEditSheet(context),
                 ),
               ),

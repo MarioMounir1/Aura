@@ -145,7 +145,7 @@ class _Row extends StatelessWidget {
                     width: 36,
                     height: 36,
                     decoration: BoxDecoration(color: option.tint, borderRadius: BorderRadius.circular(9)),
-                    child: Icon(option.icon, color: Colors.white, size: 20),
+                    child: Icon(option.icon, color: context.auraTheme.onPrimary, size: 20),
                   ),
                   const SizedBox(width: AppSpace.lg),
                   Expanded(

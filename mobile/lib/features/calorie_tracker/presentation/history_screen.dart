@@ -30,13 +30,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.auraTheme.background,
       appBar: AppBar(
         title: Text(
           'Meal History',
           style: GoogleFonts.inter(
             fontWeight: FontWeight.w700,
-            color: AppColors.textPrimary,
+            color: context.auraTheme.textPrimary,
           ),
         ),
         leading: IconButton(
@@ -50,11 +50,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
             return Stack(
               children: [
                 _buildEmptyState(),
-                const Positioned(
+                Positioned(
                   top: 0,
                   left: 0,
                   right: 0,
-                  child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+                  child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
                 ),
               ],
             );
@@ -84,12 +84,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: AppColors.warning.withOpacity(0.15),
+            color: context.auraTheme.warning.withOpacity(0.15),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.wifi_off_rounded,
-                  color: AppColors.warning,
+                  color: context.auraTheme.warning,
                   size: 16,
                 ),
                 const SizedBox(width: 8),
@@ -97,7 +97,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   'Showing cached data — You\'re offline',
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    color: AppColors.warning,
+                    color: context.auraTheme.warning,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -128,10 +128,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             Icons.restaurant_menu_rounded,
             size: 64,
-            color: AppColors.textMuted,
+            color: context.auraTheme.textMuted,
           ),
           const SizedBox(height: 16),
           Text(
@@ -139,7 +139,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             style: GoogleFonts.inter(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+              color: context.auraTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -147,7 +147,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             'Start tracking your meals to see history here',
             style: GoogleFonts.inter(
               fontSize: 14,
-              color: AppColors.textSecondary,
+              color: context.auraTheme.textSecondary,
             ),
           ),
           const SizedBox(height: 24),
@@ -169,10 +169,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
               size: 56,
-              color: AppColors.error,
+              color: context.auraTheme.error,
             ),
             const SizedBox(height: 16),
             Text(
@@ -180,7 +180,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                 fontSize: 15,
-                color: AppColors.textSecondary,
+                color: context.auraTheme.textSecondary,
               ),
             ),
             const SizedBox(height: 24),
@@ -216,7 +216,7 @@ class _MealHistoryCard extends StatelessWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
         decoration: BoxDecoration(
-          color: AppColors.error.withOpacity(0.8),
+          color: context.auraTheme.error.withOpacity(0.8),
           borderRadius: BorderRadius.circular(16),
         ),
         child: const Icon(Icons.delete_rounded, color: Colors.white),
@@ -225,14 +225,14 @@ class _MealHistoryCard extends StatelessWidget {
         return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            backgroundColor: AppColors.surface,
+            backgroundColor: context.auraTheme.surface,
             title: Text(
               'Delete Meal?',
-              style: GoogleFonts.inter(color: AppColors.textPrimary),
+              style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
             ),
             content: Text(
               'This will remove "${meal.mealName}" from your history.',
-              style: GoogleFonts.inter(color: AppColors.textSecondary),
+              style: GoogleFonts.inter(color: context.auraTheme.textSecondary),
             ),
             actions: [
               TextButton(
@@ -244,7 +244,7 @@ class _MealHistoryCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(ctx, true),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.error,
+                      backgroundColor: context.auraTheme.error,
                       foregroundColor: Colors.white,
                     ),
                     child: const Text('Delete'),
@@ -259,9 +259,9 @@ class _MealHistoryCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: context.auraTheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.auraTheme.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,7 +277,7 @@ class _MealHistoryCard extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          color: context.auraTheme.primary,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -286,7 +286,7 @@ class _MealHistoryCard extends StatelessWidget {
                         style: GoogleFonts.inter(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: context.auraTheme.textPrimary,
                         ),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -330,23 +330,23 @@ class _MealHistoryCard extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                _MacroPill('P', '${meal.protein.round()}g', AppColors.protein),
+                _MacroPill('P', '${meal.protein.round()}g', context.auraTheme.protein),
                 const SizedBox(width: 8),
-                _MacroPill('C', '${meal.carbs.round()}g', AppColors.carbs),
+                _MacroPill('C', '${meal.carbs.round()}g', context.auraTheme.carbs),
                 const SizedBox(width: 8),
-                _MacroPill('F', '${meal.fats.round()}g', AppColors.fats),
+                _MacroPill('F', '${meal.fats.round()}g', context.auraTheme.fats),
                 const Spacer(),
                 Icon(
                   meal.source == 'image' ? Icons.image_rounded : Icons.text_fields_rounded,
                   size: 14,
-                  color: AppColors.textMuted,
+                  color: context.auraTheme.textMuted,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   dateStr,
                   style: GoogleFonts.inter(
                     fontSize: 11,
-                    color: AppColors.textMuted,
+                    color: context.auraTheme.textMuted,
                   ),
                 ),
               ],
@@ -391,7 +391,7 @@ class _MacroPill extends StatelessWidget {
             style: GoogleFonts.inter(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.auraTheme.textSecondary,
             ),
           ),
         ],

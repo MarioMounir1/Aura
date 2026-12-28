@@ -19,6 +19,7 @@ import '../../../../core/utils/local_day.dart';
 import '../../../../core/utils/unit_converter.dart';
 import '../../../../core/cubit/unit_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'follow_aura_tile.dart';
 
 class WeeklyInsightsSheet extends StatefulWidget {
   final Map<String, dynamic>? yesterdayData;
@@ -274,7 +275,7 @@ https://aura-fit.com''';
         SnackBar(
           content: Row(
             children: [
-              Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+              Icon(Icons.check_circle_rounded, color: context.auraTheme.onPrimary, size: 18),
               SizedBox(width: 8),
               Text('Progress summary & link copied to clipboard!'),
             ],
@@ -304,7 +305,7 @@ https://aura-fit.com''';
           SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.download_done_rounded, color: Colors.white, size: 18),
+                Icon(Icons.download_done_rounded, color: context.auraTheme.onPrimary, size: 18),
                 const SizedBox(width: 8),
                 Expanded(child: Text('Card screenshot saved (${file.path.split('/').last})!')),
               ],
@@ -336,9 +337,9 @@ https://aura-fit.com''';
           constraints: const BoxConstraints(maxWidth: 400),
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           decoration: BoxDecoration(
-            color: AppColors.card,
+            color: context.auraTheme.card,
             borderRadius: BorderRadius.circular(28),
-            border: Border.all(color: AppColors.border, width: 1.5),
+            border: Border.all(color: context.auraTheme.border, width: 1.5),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x1E312B27),
@@ -381,9 +382,9 @@ https://aura-fit.com''';
                     width: double.infinity,
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: AppColors.card,
+                      color: context.auraTheme.card,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: AppColors.border, width: 1.2),
+                      border: Border.all(color: context.auraTheme.border, width: 1.2),
                       boxShadow: const [
                         BoxShadow(
                           color: Color(0x0C312B27),
@@ -585,7 +586,7 @@ https://aura-fit.com''';
                             children: [
                               const CustomPaint(
                                 size: Size(20, 20),
-                                painter: _InstagramLogoPainter(color: Colors.white),
+                                painter: InstagramLogoPainter(color: Colors.white),
                               ),
                               const SizedBox(width: 8),
                               Text(
@@ -614,7 +615,7 @@ https://aura-fit.com''';
                           child: OutlinedButton.icon(
                             onPressed: _copyToClipboard,
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
+                              side: BorderSide(color: context.auraTheme.borderMid, width: 1.1),
                               backgroundColor: context.auraTheme.card,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -637,7 +638,7 @@ https://aura-fit.com''';
                           child: OutlinedButton.icon(
                             onPressed: () => _saveScreenshot(boundaryKey),
                             style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: AppColors.borderMid, width: 1.1),
+                              side: BorderSide(color: context.auraTheme.borderMid, width: 1.1),
                               backgroundColor: context.auraTheme.card,
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -714,7 +715,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border(top: BorderSide(color: AppColors.border, width: 1.5)),
+        border: Border(top: BorderSide(color: context.auraTheme.border, width: 1.5)),
       ),
       child: _isLoading
           ? Center(
@@ -735,7 +736,7 @@ https://aura-fit.com''';
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: AppColors.borderMid,
+                        color: context.auraTheme.borderMid,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -832,7 +833,7 @@ https://aura-fit.com''';
                                 _summary, context.read<UnitCubit>().state),
                             style: GoogleFonts.inter(
                               fontSize: 13,
-                              color: AppColors.textSecondary,
+                              color: context.auraTheme.textSecondary,
                               height: 1.45,
                             ),
                           ),
@@ -899,7 +900,7 @@ https://aura-fit.com''';
                       decoration: BoxDecoration(
                         color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: context.auraTheme.border),
                       ),
                       child: Row(
                         children: [
@@ -945,7 +946,7 @@ https://aura-fit.com''';
                       decoration: BoxDecoration(
                         color: context.auraTheme.card,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: context.auraTheme.border),
                       ),
                       child: Row(
                         children: [
@@ -984,9 +985,8 @@ https://aura-fit.com''';
                   ],
 
                   // Share Progress Button
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
                     child: PressScale(
                         scale: 0.97,
                         child: ElevatedButton.icon(
@@ -996,13 +996,13 @@ https://aura-fit.com''';
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             elevation: 0,
                           ),
-                          icon: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
+                          icon: Icon(Icons.share_rounded, color: context.auraTheme.onPrimary, size: 18),
                           label: Text(
                             'Share Progress Card',
                             style: GoogleFonts.sora(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              color: context.auraTheme.onPrimary,
                             ),
                           ),
                         )),
@@ -1034,7 +1034,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border, width: 1.2),
+        border: Border.all(color: context.auraTheme.border, width: 1.2),
         boxShadow: const [
           BoxShadow(
             color: Color(0x08312B27),
@@ -1055,7 +1055,7 @@ https://aura-fit.com''';
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
+                      color: context.auraTheme.surface,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
@@ -1091,7 +1091,7 @@ https://aura-fit.com''';
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: pct >= 90 ? AppColors.surface : context.auraTheme.surface,
+                  color: pct >= 90 ? context.auraTheme.surface : context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: pct >= 90 ? context.auraTheme.border : context.auraTheme.border,
@@ -1120,7 +1120,7 @@ https://aura-fit.com''';
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textSecondary,
+                  color: context.auraTheme.textSecondary,
                 ),
               ),
               Text(
@@ -1139,7 +1139,7 @@ https://aura-fit.com''';
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 7,
-              backgroundColor: AppColors.border,
+              backgroundColor: context.auraTheme.border,
               valueColor: AlwaysStoppedAnimation<Color>(context.auraTheme.primary),
             ),
           ),
@@ -1201,7 +1201,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border, width: 0.8),
+        border: Border.all(color: context.auraTheme.border, width: 0.8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1252,7 +1252,7 @@ https://aura-fit.com''';
       decoration: BoxDecoration(
         color: context.auraTheme.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.auraTheme.border),
         boxShadow: const [
           BoxShadow(
             color: Color(0x06312B27),
@@ -1357,46 +1357,4 @@ class _WhatsAppLogoPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WhatsAppLogoPainter oldDelegate) => oldDelegate.color != color;
-}
-
-/// Authentic official vector Instagram camera logo
-class _InstagramLogoPainter extends CustomPainter {
-  final Color color;
-  const _InstagramLogoPainter({this.color = Colors.white});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 24.0, size.height / 24.0);
-
-    final strokePaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.0
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-
-    final fillPaint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    // Outer rounded square
-    final outerRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(3.0, 3.0, 18.0, 18.0),
-      const Radius.circular(5.5),
-    );
-    canvas.drawRRect(outerRect, strokePaint);
-
-    // Inner camera lens circle
-    canvas.drawCircle(const Offset(12.0, 12.0), 4.5, strokePaint);
-
-    // Top-right camera dot
-    canvas.drawCircle(const Offset(16.8, 7.2), 1.25, fillPaint);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _InstagramLogoPainter oldDelegate) => oldDelegate.color != color;
 }

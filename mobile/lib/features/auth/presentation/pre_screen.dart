@@ -67,7 +67,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.auraTheme.background,
       body: AuraAuthBackground(
         child: SafeArea(
           child: Center(
@@ -94,8 +94,8 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                             Container(
                               width: 5,
                               height: 5,
-                              decoration: const BoxDecoration(
-                                color: AuraAuthTokens.amberBadge,
+                              decoration: BoxDecoration(
+                                color: context.auraTheme.primary,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -106,12 +106,12 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                                 textStyle: textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 1.3,
-                                  color: AuraAuthTokens.textSecondary,
+                                  color: context.auraTheme.textSecondary,
                                 ),
                                 fontSize: 11,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 1.3,
-                                color: AuraAuthTokens.textSecondary,
+                                color: context.auraTheme.textSecondary,
                               ),
                             ),
                           ],
@@ -134,13 +134,13 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                         textStyle: textTheme.labelSmall?.copyWith(
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.5,
-                          color: AuraAuthTokens.terracotta,
+                          color: context.auraTheme.primary,
                           height: 1.3,
                         ),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.5,
-                        color: AuraAuthTokens.terracotta,
+                        color: context.auraTheme.primary,
                         height: 1.3,
                       ),
                     ),
@@ -155,13 +155,13 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                           fontWeight: FontWeight.w700,
                           letterSpacing: -0.8,
                           height: 1.15,
-                          color: AuraAuthTokens.brandDeep,
+                          color: context.auraTheme.textPrimary,
                         ),
                         fontSize: 34,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.8,
                         height: 1.15,
-                        color: AuraAuthTokens.brandDeep,
+                        color: context.auraTheme.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -173,12 +173,12 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                       style: GoogleFonts.inter(
                         textStyle: textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w400,
-                          color: AuraAuthTokens.textSecondary,
+                          color: context.auraTheme.textSecondary,
                           height: 1.45,
                         ),
                         fontSize: 13.5,
                         fontWeight: FontWeight.w400,
-                        color: AuraAuthTokens.textSecondary,
+                        color: context.auraTheme.textSecondary,
                         height: 1.45,
                       ),
                     ),
@@ -209,6 +209,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
         builder: (context, child) {
           return CustomPaint(
             painter: _OrbitalRingsPainter(
+              colors: context.auraTheme,
               orbitProgress: _orbitController.value,
             ),
             child: Center(
@@ -219,12 +220,12 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                   shape: BoxShape.circle,
                   color: context.auraTheme.card,
                   border: Border.all(
-                    color: AppColors.border,
+                    color: context.auraTheme.border,
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AuraAuthTokens.brandDark.withValues(alpha: 0.08),
+                      color: context.auraTheme.textPrimary.withValues(alpha: 0.08),
                       blurRadius: 20,
                       spreadRadius: 4,
                       offset: const Offset(0, 4),
@@ -263,10 +264,10 @@ class _PreSplashScreenState extends State<PreSplashScreen>
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
           decoration: BoxDecoration(
-            color: AuraAuthTokens.cardBg.withValues(alpha: 0.95),
+            color: context.auraTheme.card.withValues(alpha: 0.95),
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: AuraAuthTokens.sageBorder,
+              color: context.auraTheme.border,
               width: 1.1,
             ),
             boxShadow: const [
@@ -295,12 +296,12 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                           textStyle: textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.2,
-                            color: AuraAuthTokens.textSecondary,
+                            color: context.auraTheme.textSecondary,
                           ),
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.2,
-                          color: AuraAuthTokens.textSecondary,
+                          color: context.auraTheme.textSecondary,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -309,11 +310,11 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                         style: GoogleFonts.inter(
                           textStyle: textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: AuraAuthTokens.textPrimary,
+                            color: context.auraTheme.textPrimary,
                           ),
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color: AuraAuthTokens.textPrimary,
+                          color: context.auraTheme.textPrimary,
                         ),
                       ),
                     ],
@@ -323,11 +324,11 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                     style: GoogleFonts.inter(
                       textStyle: textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AuraAuthTokens.brandDeep,
+                        color: context.auraTheme.textPrimary,
                       ),
                       fontSize: 13.5,
                       fontWeight: FontWeight.w800,
-                      color: AuraAuthTokens.brandDeep,
+                      color: context.auraTheme.textPrimary,
                     ),
                   ),
                 ],
@@ -339,7 +340,7 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                 height: 7,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
+                  color: context.auraTheme.surface,
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: LayoutBuilder(
@@ -351,9 +352,9 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                         height: 7,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(4),
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [
-                              AppColors.primary,
+                              context.auraTheme.primary,
                               Color(0xFFE0663A),
                             ],
                           ),
@@ -374,15 +375,15 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                       Container(
                         width: 18,
                         height: 18,
-                        decoration: const BoxDecoration(
-                          color: AuraAuthTokens.checkPillBg,
+                        decoration: BoxDecoration(
+                          color: context.auraTheme.surface,
                           shape: BoxShape.circle,
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Icon(
                             Icons.check_rounded,
                             size: 12,
-                            color: AuraAuthTokens.checkPillIcon,
+                            color: context.auraTheme.primary,
                           ),
                         ),
                       ),
@@ -392,11 +393,11 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                         style: GoogleFonts.inter(
                           textStyle: textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w500,
-                            color: AuraAuthTokens.textSecondary,
+                            color: context.auraTheme.textSecondary,
                           ),
                           fontSize: 12.5,
                           fontWeight: FontWeight.w500,
-                          color: AuraAuthTokens.textSecondary,
+                          color: context.auraTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -407,12 +408,12 @@ class _PreSplashScreenState extends State<PreSplashScreen>
                       textStyle: textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                         letterSpacing: 1.1,
-                        color: AuraAuthTokens.textMuted,
+                        color: context.auraTheme.textMuted,
                       ),
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
-                      color: AuraAuthTokens.textMuted,
+                      color: context.auraTheme.textMuted,
                     ),
                   ),
                 ],
@@ -427,9 +428,10 @@ class _PreSplashScreenState extends State<PreSplashScreen>
 
 /// Custom Painter for the delicate concentric orbital ripples and revolving amber particle
 class _OrbitalRingsPainter extends CustomPainter {
+  final AuraThemeExtension colors;
   final double orbitProgress;
 
-  const _OrbitalRingsPainter({required this.orbitProgress});
+  const _OrbitalRingsPainter({required this.colors, required this.orbitProgress});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -437,13 +439,13 @@ class _OrbitalRingsPainter extends CustomPainter {
 
     // Inner soft aura glow disc
     final glowPaint = Paint()
-      ..color = AppColors.surface.withValues(alpha: 0.50)
+      ..color = colors.surface.withValues(alpha: 0.50)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, 76, glowPaint);
 
     // Middle concentric circle
     final middleRingPaint = Paint()
-      ..color = AppColors.border.withValues(alpha: 0.65)
+      ..color = colors.border.withValues(alpha: 0.65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
     canvas.drawCircle(center, 64, middleRingPaint);
@@ -451,7 +453,7 @@ class _OrbitalRingsPainter extends CustomPainter {
     // Outermost orbit ring (radius ~ 98)
     const double outerRadius = 96.0;
     final outerRingPaint = Paint()
-      ..color = AppColors.borderMid.withValues(alpha: 0.60)
+      ..color = colors.borderMid.withValues(alpha: 0.60)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1;
 
@@ -477,25 +479,26 @@ class _OrbitalRingsPainter extends CustomPainter {
 
     // Particle soft shadow/glow
     final particleGlow = Paint()
-      ..color = AuraAuthTokens.amberBadge.withValues(alpha: 0.25)
+      ..color = colors.primary.withValues(alpha: 0.25)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(particleCenter, 7.5, particleGlow);
 
     // Particle solid body
     final particlePaint = Paint()
-      ..color = AuraAuthTokens.amberBadge
+      ..color = colors.primary
       ..style = PaintingStyle.fill;
     canvas.drawCircle(particleCenter, 4.5, particlePaint);
 
     // Inner white highlight on particle
     final particleHighlight = Paint()
-      ..color = AppColors.textPrimary.withValues(alpha: 0.10)
+      ..color = colors.textPrimary.withValues(alpha: 0.10)
       ..style = PaintingStyle.fill;
     canvas.drawCircle(Offset(particleX - 1, particleY - 1), 1.4, particleHighlight);
   }
 
   @override
   bool shouldRepaint(covariant _OrbitalRingsPainter oldDelegate) {
-    return oldDelegate.orbitProgress != orbitProgress;
+    return oldDelegate.orbitProgress != orbitProgress ||
+        oldDelegate.colors != colors;
   }
 }

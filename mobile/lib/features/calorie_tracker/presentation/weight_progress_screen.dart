@@ -41,7 +41,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
     final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.auraTheme.background,
       appBar: AppBar(
         title: Text(l10n.weightTitle),
         centerTitle: false,
@@ -50,14 +50,14 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
         listener: (context, state) {
           if (state is WeightLogSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: AppColors.primary),
+              SnackBar(content: Text(state.message), backgroundColor: context.auraTheme.primary),
             );
             // Refresh dashboard + profile blocs to update user weight value globally
             context.read<DashboardBloc>().add(const RefreshDashboard());
             context.read<ProfileBloc>().add(LoadProfile());
           } else if (state is WeightFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: AppColors.error),
+              SnackBar(content: Text(state.message), backgroundColor: context.auraTheme.error),
             );
           }
         },
@@ -86,7 +86,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(state.message, style: const TextStyle(color: Colors.red)),
+                    Text(state.message, style: TextStyle(color: context.auraTheme.error)),
                     const SizedBox(height: 16),
                     PressScale(
                         scale: 0.97,
@@ -103,11 +103,11 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               children: [
                 _buildContent(context, displayState, l10n),
                 if (state is WeightLoading || _lastLoadedState == null)
-                  const Positioned(
+                  Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+                    child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
                   ),
               ],
             );
@@ -148,16 +148,16 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                       context.read<WeightBloc>().add(LoadWeightHistory(days: days));
                     }
                   },
-                  selectedColor: AppColors.accent.withOpacity(0.15),
-                  checkmarkColor: AppColors.accent,
+                  selectedColor: context.auraTheme.primary.withOpacity(0.15),
+                  checkmarkColor: context.auraTheme.primary,
                   labelStyle: TextStyle(
                     fontSize: 12,
                     fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                    color: isSelected ? AppColors.accent : AppColors.textSecondary,
+                    color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
                   ),
-                  backgroundColor: AppColors.surface,
+                  backgroundColor: context.auraTheme.surface,
                   side: BorderSide(
-                    color: isSelected ? AppColors.accent : AppColors.border,
+                    color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -175,10 +175,10 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-                color: AppColors.surface,
+                border: Border.all(color: context.auraTheme.border),
+                color: context.auraTheme.surface,
               ),
-              child: Text(l10n.weightNoHistory, style: const TextStyle(color: AppColors.textSecondary)),
+              child: Text(l10n.weightNoHistory, style: TextStyle(color: context.auraTheme.textSecondary)),
             ),
 
           // ── AI Weight Coach Guidance Card ──────────────────────────────
@@ -187,21 +187,21 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               margin: const EdgeInsets.only(top: 14),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.accent.withOpacity(0.1),
+                color: context.auraTheme.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.accent.withOpacity(0.3)),
+                border: Border.all(color: context.auraTheme.primary.withOpacity(0.3)),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.psychology_rounded, color: AppColors.accent, size: 20),
+                  Icon(Icons.psychology_rounded, color: context.auraTheme.primary, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       state.coachNote!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: AppColors.textPrimary,
+                        color: context.auraTheme.textPrimary,
                         height: 1.4,
                       ),
                     ),
@@ -228,7 +228,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
             alignment: Alignment.centerLeft,
             child: Text(
               l10n.homeRecentMeals.replaceFirst(l10n.homeRecentMeals.split(' ')[0], l10n.waterToday),
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
             ),
           ),
           const SizedBox(height: 12),
@@ -262,8 +262,8 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       padding: const EdgeInsets.only(right: 20, left: 10, top: 20, bottom: 10),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-        color: AppColors.surface,
+        border: Border.all(color: context.auraTheme.border),
+        color: context.auraTheme.surface,
       ),
       child: LineChart(
         LineChartData(
@@ -280,7 +280,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                 getTitlesWidget: (value, meta) {
                   return Text(
                     value.toStringAsFixed(1),
-                    style: const TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                    style: TextStyle(fontSize: 10, color: context.auraTheme.textSecondary),
                   );
                 },
               ),
@@ -295,21 +295,21 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
             LineChartBarData(
               spots: spots,
               isCurved: true,
-              color: AppColors.accent,
+              color: context.auraTheme.primary,
               barWidth: 3.5,
               isStrokeCapRound: true,
               dotData: FlDotData(
                 show: spots.length < 15,
                 getDotPainter: (spot, percent, barData, index) => FlDotCirclePainter(
                   radius: 4,
-                  color: AppColors.accent,
+                  color: context.auraTheme.primary,
                   strokeWidth: 1.5,
                   strokeColor: Colors.white,
                 ),
               ),
               belowBarData: BarAreaData(
                 show: true,
-                color: AppColors.accent.withOpacity(0.1),
+                color: context.auraTheme.primary.withOpacity(0.1),
               ),
             ),
           ],
@@ -324,14 +324,14 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
     final String unitSuffix = unitSystem == UnitSystem.imperial ? 'lbs' : 'kg';
 
     String deltaText = l10n.weightStable;
-    Color deltaColor = AppColors.textSecondary;
+    Color deltaColor = context.auraTheme.textSecondary;
 
     if (deltaVal < 0) {
       deltaText = '-${deltaVal.abs().toStringAsFixed(1)} $unitSuffix';
-      deltaColor = AppColors.primary;
+      deltaColor = context.auraTheme.primary;
     } else if (deltaVal > 0) {
       deltaText = '+${deltaVal.toStringAsFixed(1)} $unitSuffix';
-      deltaColor = AppColors.accent;
+      deltaColor = context.auraTheme.primary;
     }
 
     String trendText = l10n.weightTrendStable;
@@ -353,8 +353,8 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       children: [
         _buildStatTile(l10n.homeGoal.replaceFirst(l10n.homeGoal.split(' ')[0], 'Delta'), deltaText, deltaColor),
         _buildStatTile('Trend', trendText, deltaColor),
-        _buildStatTile('Minimum', minStr, AppColors.textPrimary),
-        _buildStatTile('Maximum', maxStr, AppColors.textPrimary),
+        _buildStatTile('Minimum', minStr, context.auraTheme.textPrimary),
+        _buildStatTile('Maximum', maxStr, context.auraTheme.textPrimary),
       ],
     );
   }
@@ -364,14 +364,14 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-        color: AppColors.surface,
+        border: Border.all(color: context.auraTheme.border),
+        color: context.auraTheme.surface,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text(label, style: TextStyle(fontSize: 11, color: context.auraTheme.textSecondary)),
           const SizedBox(height: 4),
           Text(
             value,
@@ -387,7 +387,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
-          child: Text(l10n.noDataYet, style: const TextStyle(color: AppColors.textSecondary)),
+          child: Text(l10n.noDataYet, style: TextStyle(color: context.auraTheme.textSecondary)),
         ),
       );
     }
@@ -410,7 +410,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
           background: Container(
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            color: AppColors.error,
+            color: context.auraTheme.error,
             child: const Icon(Icons.delete_rounded, color: Colors.white),
           ),
           confirmDismiss: (dir) => _confirmDeleteDialog(context, l10n),
@@ -421,20 +421,20 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
-              color: AppColors.surface,
+              border: Border.all(color: context.auraTheme.border),
+              color: context.auraTheme.surface,
             ),
             child: Material(
               color: Colors.transparent,
               child: ListTile(
-                leading: const Icon(Icons.scale_rounded, color: AppColors.accent),
+                leading: Icon(Icons.scale_rounded, color: context.auraTheme.primary),
                 title: Text(
                   UnitConverter.formatWeight(weight, unitSystem),
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
                 ),
-                subtitle: Text(date, style: const TextStyle(color: AppColors.textSecondary)),
+                subtitle: Text(date, style: TextStyle(color: context.auraTheme.textSecondary)),
                 trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.textMuted),
+                  icon: Icon(Icons.delete_outline_rounded, color: context.auraTheme.textMuted),
                   onPressed: () async {
                     final bloc = context.read<WeightBloc>();
                     final confirm = await _confirmDeleteDialog(context, l10n);
@@ -468,7 +468,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.auraTheme.surface,
           title: Text(l10n.deleteButton),
           content: const Text('Delete this weight entry?'),
           actions: [
@@ -480,7 +480,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
                 scale: 0.97,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
+                  style: ElevatedButton.styleFrom(backgroundColor: context.auraTheme.error),
                   child: Text(l10n.deleteButton),
                 )),
           ],
@@ -500,7 +500,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
       context: context,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: AppColors.surface,
+          backgroundColor: context.auraTheme.surface,
           title: Text(l10n.weightLogToday),
           content: TextFormField(
             controller: _weightInputController,
@@ -509,7 +509,7 @@ class _WeightProgressScreenState extends State<WeightProgressScreen> {
               hintText: 'e.g. ${unitSystem == UnitSystem.imperial ? "165" : "75"}',
               suffixText: unitSuffix,
             ),
-            style: const TextStyle(color: AppColors.textPrimary),
+            style: TextStyle(color: context.auraTheme.textPrimary),
           ),
           actions: [
             TextButton(

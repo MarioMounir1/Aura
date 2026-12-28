@@ -396,7 +396,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('Delete',
                 style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w700, color: AppColors.error)),
+                    fontWeight: FontWeight.w700, color: context.auraTheme.error)),
           ),
         ],
       ),
@@ -659,7 +659,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           fontWeight: isSel ? FontWeight.w700 : FontWeight.w500,
-                          color: isSel ? Colors.white : theme.textPrimary,
+                          color: isSel ? context.auraTheme.onPrimary : theme.textPrimary,
                         ),
                       ),
                       selectedColor: theme.primary,
@@ -689,7 +689,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                       hint: '0',
                       unit: 'kcal',
                       icon: Icons.local_fire_department_rounded,
-                      iconColor: AppColors.success,
+                      iconColor: context.auraTheme.success,
                       validator: _numValidator,
                       theme: theme,
                     ),
@@ -702,7 +702,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                       hint: '0',
                       unit: 'g',
                       icon: Icons.fitness_center_rounded,
-                      iconColor: AppColors.protein,
+                      iconColor: context.auraTheme.protein,
                       validator: _numValidator,
                       theme: theme,
                     ),
@@ -721,7 +721,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                       hint: '0',
                       unit: 'g',
                       icon: Icons.grain_rounded,
-                      iconColor: AppColors.carbs,
+                      iconColor: context.auraTheme.carbs,
                       validator: _numValidator,
                       theme: theme,
                     ),
@@ -734,7 +734,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                       hint: '0',
                       unit: 'g',
                       icon: Icons.opacity_rounded,
-                      iconColor: AppColors.fats,
+                      iconColor: context.auraTheme.fats,
                       validator: _numValidator,
                       theme: theme,
                     ),
@@ -750,8 +750,8 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.error_outline_rounded,
-                        color: AppColors.error, size: 18),
+                    Icon(Icons.error_outline_rounded,
+                        color: context.auraTheme.error, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -759,7 +759,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                         style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.error),
+                            color: context.auraTheme.error),
                       ),
                     ),
                   ],
@@ -777,12 +777,12 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                   child: ElevatedButton.icon(
                     onPressed: _isSaving || _isDeleting ? null : _handleSave,
                     icon: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: context.auraTheme.onPrimary,
                             ),
                           )
                         : Icon(
@@ -801,7 +801,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       disabledBackgroundColor:
                           theme.primary.withValues(alpha: 0.5),
                       disabledForegroundColor: Colors.white70,
@@ -821,7 +821,7 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
                   icon: const Icon(Icons.delete_outline_rounded, size: 18),
                   label: Text(_isDeleting ? 'Deleting...' : 'Delete Meal',
                       style: GoogleFonts.inter(fontWeight: FontWeight.w600)),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.error),
+                  style: TextButton.styleFrom(foregroundColor: context.auraTheme.error),
                 ),
               ),
           ],
@@ -928,18 +928,18 @@ class _MacroField extends StatelessWidget {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.error),
+          borderSide: BorderSide(color: context.auraTheme.error),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: AppColors.error,
+          borderSide: BorderSide(
+            color: context.auraTheme.error,
             width: 1.5,
           ),
         ),
         errorStyle: GoogleFonts.inter(
           fontSize: 10,
-          color: AppColors.error,
+          color: context.auraTheme.error,
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
