@@ -219,7 +219,7 @@ class _BarcodeScannerOverlayState extends State<_BarcodeScannerOverlay>
                                         label: const Text('Open App Settings'),
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: theme.primary,
-                                          foregroundColor: Colors.white,
+                                          foregroundColor: context.auraTheme.onPrimary,
                                           shape: RoundedRectangleBorder(
                                               borderRadius:
                                                   BorderRadius.circular(12)),
@@ -561,7 +561,7 @@ class _SmartScannerSection extends StatelessWidget {
                       gradient: theme.snapMealGradient,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: AppColors.cyan.withValues(alpha: 0.15)),
+                          color: context.auraTheme.accentCyan.withValues(alpha: 0.15)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -574,8 +574,8 @@ class _SmartScannerSection extends StatelessWidget {
                                 context.auraTheme.card.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.camera_alt_rounded,
-                              color: Colors.white, size: 18),
+                          child: Icon(Icons.camera_alt_rounded,
+                              color: context.auraTheme.onPrimary, size: 18),
                         ),
                         const Spacer(),
                         Text(
@@ -583,7 +583,7 @@ class _SmartScannerSection extends StatelessWidget {
                           style: GoogleFonts.sora(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: context.auraTheme.onPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -591,7 +591,7 @@ class _SmartScannerSection extends StatelessWidget {
                           cameraSubtitle,
                           style: GoogleFonts.inter(
                             fontSize: 10.5,
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: context.auraTheme.onPrimary.withValues(alpha: 0.75),
                           ),
                         ),
                       ],
@@ -629,8 +629,8 @@ class _SmartScannerSection extends StatelessWidget {
                                 context.auraTheme.card.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.photo_library_outlined,
-                              color: Colors.white, size: 18),
+                          child: Icon(Icons.photo_library_outlined,
+                              color: context.auraTheme.onPrimary, size: 18),
                         ),
                         const Spacer(),
                         Text(
@@ -638,7 +638,7 @@ class _SmartScannerSection extends StatelessWidget {
                           style: GoogleFonts.sora(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: Colors.white,
+                            color: context.auraTheme.onPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -646,7 +646,7 @@ class _SmartScannerSection extends StatelessWidget {
                           gallerySubtitle,
                           style: GoogleFonts.inter(
                             fontSize: 10.5,
-                            color: Colors.white.withValues(alpha: 0.75),
+                            color: context.auraTheme.onPrimary.withValues(alpha: 0.75),
                           ),
                         ),
                       ],

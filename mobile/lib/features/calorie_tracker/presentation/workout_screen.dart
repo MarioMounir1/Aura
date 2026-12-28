@@ -39,6 +39,7 @@ import '../../../../core/services/notification_service.dart';
 import 'bloc/workout_state.dart';
 
 import 'workout_plan_wizard.dart';
+import 'widgets/active_workout_panel.dart';
 import 'widgets/train_hub.dart';
 import 'widgets/home_today.dart' show SectionTitle, PrimaryActionButton;
 import '../../../core/theme/app_tokens.dart';
@@ -1114,8 +1115,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
         SnackBar(
           content: Row(
             children: [
-              const Icon(Icons.check_circle_rounded,
-                  color: Colors.white, size: 18),
+              Icon(Icons.check_circle_rounded,
+                  color: context.auraTheme.onPrimary, size: 18),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -1258,7 +1259,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.auraTheme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
@@ -1397,7 +1398,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.auraTheme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
@@ -1496,7 +1497,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                 child: Text(
                   isArabic ? 'إبقاء في الخلفية' : 'Keep Active',
                   style: GoogleFonts.inter(
-                      color: AppColors.textPrimary,
+                      color: context.auraTheme.textPrimary,
                       fontWeight: FontWeight.w600,
                       fontSize: 13),
                 ),
@@ -1522,7 +1523,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.auraTheme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12)),
@@ -1537,301 +1538,6 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                     ),
                   )),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLiveWorkoutSessionHeader(
-      bool isArabic, List<SessionExercise> exercises) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: context.auraTheme.card,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: context.auraTheme.border, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0C000000),
-            blurRadius: 16,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // LIVE status pill
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
-              color: context.auraTheme.surface,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFF22C55E),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  isArabic ? 'مباشر' : 'LIVE',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    color: context.auraTheme.primary,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          // Digital stopwatch + exercise progress subtitle
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _formatDuration(_sessionElapsedSeconds),
-                style: GoogleFonts.inter(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: context.auraTheme.textPrimary,
-                  letterSpacing: 0.5,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              InkWell(
-                onTap: () => _showWorkoutOverviewSheet(isArabic, exercises),
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        isArabic
-                            ? 'تمرين ${exercises.isNotEmpty ? (_activeExerciseIndex + 1).clamp(1, exercises.length) : 0} من ${exercises.length}'
-                            : 'Exercise ${exercises.isNotEmpty ? (_activeExerciseIndex + 1).clamp(1, exercises.length) : 0} of ${exercises.length}',
-                        style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: context.auraTheme.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.format_list_bulleted_rounded,
-                          size: 12, color: context.auraTheme.textSecondary),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          // Close / Exit button
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: _exitWorkoutConfirmation,
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: context.auraTheme.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: context.auraTheme.border, width: 1),
-                ),
-                child: Icon(Icons.close_rounded,
-                    color: context.auraTheme.textSecondary, size: 18),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExerciseSwitcherPills(
-      List<SessionExercise> exercises, bool isArabic) {
-    if (exercises.isEmpty) return const SizedBox.shrink();
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: Row(
-        children: List.generate(exercises.length, (idx) {
-          final ex = exercises[idx];
-          final isSelected = idx == _activeExerciseIndex;
-          final isCompleted = (_activeExerciseSets[idx]?.isNotEmpty == true) &&
-              (_activeExerciseSets[idx]!.every((s) => s.isCompleted));
-
-          return Padding(
-            padding:
-                EdgeInsets.only(right: idx == exercises.length - 1 ? 0 : 8),
-            child: InkWell(
-              onTap: () {
-                setState(() => _activeExerciseIndex = idx);
-                _persistActiveWorkoutState();
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? context.auraTheme.primary
-                      : (isCompleted
-                          ? context.auraTheme.surface
-                          : context.auraTheme.card),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected
-                        ? context.auraTheme.primary
-                        : (isCompleted
-                            ? context.auraTheme.primary.withOpacity(0.3)
-                            : context.auraTheme.border),
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isCompleted) ...[
-                      Icon(
-                        Icons.check_rounded,
-                        size: 13,
-                        color: isSelected
-                            ? Colors.white
-                            : context.auraTheme.primary,
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    Text(
-                      '${idx + 1}. ${ex.name}',
-                      style: GoogleFonts.inter(
-                        fontSize: 12,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
-                        color: isSelected
-                            ? Colors.white
-                            : (isCompleted
-                                ? context.auraTheme.primary
-                                : context.auraTheme.textSecondary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
-
-  Widget _buildRestTimerBanner(bool isArabic) {
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.auraTheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color: context.auraTheme.primary.withOpacity(0.25), width: 1.2),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.hourglass_bottom_rounded,
-              color: context.auraTheme.primary, size: 18),
-          const SizedBox(width: 8),
-          Text(
-            isArabic ? 'الراحة: ' : 'Rest: ',
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: context.auraTheme.primary,
-            ),
-          ),
-          Text(
-            _formatDuration(_restSecondsRemaining),
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: context.auraTheme.textPrimary,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: context.auraTheme.card,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: context.auraTheme.border, width: 0.8),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('💧', style: TextStyle(fontSize: 10)),
-                const SizedBox(width: 3),
-                Text(
-                  'Sip water',
-                  style: GoogleFonts.inter(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: context.auraTheme.primary),
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: context.auraTheme.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: BorderSide(color: context.auraTheme.border),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              minimumSize: Size.zero,
-            ),
-            onPressed: () => _adjustRestTimer(30),
-            child: Text(
-              '+30s',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: context.auraTheme.primary,
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          TextButton(
-            style: TextButton.styleFrom(
-              backgroundColor: context.auraTheme.primary,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              minimumSize: Size.zero,
-            ),
-            onPressed: _skipRestTimer,
-            child: Text(
-              isArabic ? 'تخطي' : 'Skip',
-              style: GoogleFonts.inter(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
           ),
         ],
       ),
@@ -1877,680 +1583,50 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       });
     }
     final setsList = _activeExerciseSets[_activeExerciseIndex] ?? [];
-    final prText = (ex.lastWeekWeight != null && ex.lastWeekWeight! > 0)
-        ? 'Last: ${UnitConverter.shortWeight(ex.lastWeekWeight!, _units)} × ${ex.lastWeekReps ?? 10}'
-        : null;
+    final exIndex = _activeExerciseIndex;
+    final isLastExercise = exIndex == exercises.length - 1;
+    final detail = [
+      if (ex.muscleGroup.isNotEmpty) ex.muscleGroup,
+      if (ex.lastWeekWeight != null && ex.lastWeekWeight! > 0)
+        '${isArabic ? 'آخر مرة' : 'Last'} ${UnitConverter.shortWeight(ex.lastWeekWeight!, _units)} × ${ex.lastWeekReps ?? 10}',
+    ];
 
-    final isLastExercise = _activeExerciseIndex == exercises.length - 1;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: context.auraTheme.card,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: context.auraTheme.border, width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 16,
-            offset: Offset(0, 4),
+    return ActiveExercisePanel(
+      name: ex.name,
+      position: isArabic
+          ? 'تمرين ${exIndex + 1} من ${exercises.length}'
+          : 'Exercise ${exIndex + 1} of ${exercises.length}',
+      detail: detail.isEmpty
+          ? (isArabic
+              ? '${setsList.length} مجموعات'
+              : '${setsList.length} sets')
+          : detail.join(' · '),
+      thumbnailUrl: ExerciseMediaService.getThumbnailUrl(ex.name),
+      unit: UnitConverter.weightUnit(_units),
+      sets: [
+        for (final s in setsList)
+          ActiveSetData(
+            weight: UnitConverter.editableWeight(s.weight, _units),
+            reps: s.reps,
+            isDone: s.isCompleted,
           ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Muscle Tag + Guide info
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: context.auraTheme.surface,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  ex.muscleGroup.isNotEmpty
-                      ? ex.muscleGroup.toUpperCase()
-                      : (isArabic ? 'تمرين' : 'CHEST'),
-                  style: GoogleFonts.inter(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: context.auraTheme.primary,
-                    letterSpacing: 0.6,
-                  ),
-                ),
-              ),
-              IconButton(
-                icon: Icon(Icons.info_outline_rounded,
-                    color: context.auraTheme.textSecondary, size: 19),
-                onPressed: () => _onExerciseTileTap(
-                    ex.name, '${ex.targetSets} Sets', isArabic),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Exercise Row with Media Thumbnail
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              GestureDetector(
-                onTap: () => _onExerciseTileTap(
-                    ex.name, '${ex.targetSets} Sets', isArabic),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: context.auraTheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: context.auraTheme.border),
-                    ),
-                    child: (ExerciseMediaService.getThumbnailUrl(ex.name)
-                                ?.isNotEmpty ==
-                            true)
-                        ? CachedNetworkImage(
-                            imageUrl:
-                                ExerciseMediaService.getThumbnailUrl(ex.name)!,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Center(
-                              child: SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: context.auraTheme.primary),
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => const Center(
-                              child: Icon(Icons.fitness_center_rounded,
-                                  color: Color(0xFFD47147), size: 24),
-                            ),
-                          )
-                        : const Center(
-                            child: Icon(Icons.fitness_center_rounded,
-                                color: Color(0xFFD47147), size: 24),
-                          ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ex.name,
-                      style: GoogleFonts.inter(
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        color: context.auraTheme.textPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      prText ??
-                          (ex.targetSets > 0
-                              ? '${ex.targetSets} Working Sets'
-                              : '3 Sets'),
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: context.auraTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-          Divider(height: 1, color: context.auraTheme.border),
-          const SizedBox(height: 10),
-
-          // Clean Table Headers
-          Row(
-            children: [
-              SizedBox(
-                width: 26,
-                child: Center(
-                  child: Text(
-                    'SET',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.auraTheme.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              SizedBox(
-                width: 36,
-                child: Center(
-                  child: Text(
-                    'PREV',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.auraTheme.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 12,
-                child: Center(
-                  child: Text(
-                    'WEIGHT',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.auraTheme.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                flex: 10,
-                child: Center(
-                  child: Text(
-                    'REPS',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.auraTheme.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                width: 38,
-                child: Center(
-                  child: Text(
-                    'DONE',
-                    style: GoogleFonts.inter(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.auraTheme.textSecondary,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Clean, Elegant Set Rows (Zero Clutter, High Affordance)
-          ...List.generate(setsList.length, (sIdx) {
-            final setDraft = setsList[sIdx];
-            final isDone = setDraft.isCompleted;
-
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              margin: const EdgeInsets.only(bottom: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              decoration: BoxDecoration(
-                color: isDone ? context.auraTheme.surface : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-                border: isDone
-                    ? Border.all(
-                        color: context.auraTheme.primary.withValues(alpha: 0.2),
-                        width: 1.0,
-                      )
-                    : null,
-              ),
-              child: Row(
-                children: [
-                  // Set number badge
-                  SizedBox(
-                    width: 26,
-                    child: Center(
-                      child: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: isDone
-                              ? context.auraTheme.primary
-                              : context.auraTheme.surface,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Text(
-                            '${setDraft.setIndex}',
-                            style: GoogleFonts.inter(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: isDone
-                                  ? Colors.white
-                                  : context.auraTheme.textSecondary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-
-                  // Prev
-                  SizedBox(
-                    width: 36,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        ex.lastWeekWeight != null && ex.lastWeekWeight! > 0
-                            ? UnitConverter.editableWeight(ex.lastWeekWeight!, _units)
-                            : '—',
-                        style: GoogleFonts.inter(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.auraTheme.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Weight Stepper Capsule: [- 50 kg +]
-                  Expanded(
-                    flex: 12,
-                    child: Center(
-                      child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDone
-                              ? context.auraTheme.card
-                              : context.auraTheme.surface,
-                          borderRadius: BorderRadius.circular(19),
-                          border: Border.all(
-                            color: isDone
-                                ? context.auraTheme.primary
-                                    .withValues(alpha: 0.25)
-                                : context.auraTheme.surface,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            // Minus circular button
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _updateSetWeight(
-                                    _activeExerciseIndex, sIdx, -1),
-                                borderRadius: BorderRadius.circular(15),
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: context.auraTheme.card,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0x0C000000),
-                                        blurRadius: 3,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(Icons.remove_rounded,
-                                      size: 14,
-                                      color: context.auraTheme.primary),
-                                ),
-                              ),
-                            ),
-                            // Editable number
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => _showEditWeightDialog(
-                                    _activeExerciseIndex, sIdx),
-                                child: Center(
-                                  // scaleDown: never clip "182.5 kg" on narrow screens
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          UnitConverter.editableWeight(
-                                              setDraft.weight, _units),
-                                          style: GoogleFonts.inter(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                            color:
-                                                context.auraTheme.textPrimary,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          UnitConverter.weightUnit(_units),
-                                          style: GoogleFonts.inter(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w600,
-                                            color:
-                                                context.auraTheme.textSecondary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // Plus circular button
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _updateSetWeight(
-                                    _activeExerciseIndex, sIdx, 1),
-                                borderRadius: BorderRadius.circular(15),
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: context.auraTheme.card,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0x0C000000),
-                                        blurRadius: 3,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(Icons.add_rounded,
-                                      size: 14,
-                                      color: context.auraTheme.primary),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-
-                  // Reps Stepper Capsule: [- 10 +]
-                  Expanded(
-                    flex: 10,
-                    child: Center(
-                      child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 4, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: isDone
-                              ? context.auraTheme.card
-                              : context.auraTheme.surface,
-                          borderRadius: BorderRadius.circular(19),
-                          border: Border.all(
-                            color: isDone
-                                ? context.auraTheme.primary
-                                    .withValues(alpha: 0.25)
-                                : context.auraTheme.surface,
-                            width: 1.0,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            // Minus circular button
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _updateSetReps(
-                                    _activeExerciseIndex, sIdx, -1),
-                                borderRadius: BorderRadius.circular(15),
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: context.auraTheme.card,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0x0C000000),
-                                        blurRadius: 3,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(Icons.remove_rounded,
-                                      size: 14,
-                                      color: context.auraTheme.primary),
-                                ),
-                              ),
-                            ),
-                            // Editable number
-                            Expanded(
-                              child: InkWell(
-                                onTap: () => _showEditRepsDialog(
-                                    _activeExerciseIndex, sIdx),
-                                child: Center(
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      '${setDraft.reps}',
-                                      style: GoogleFonts.inter(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w800,
-                                        color: context.auraTheme.textPrimary,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            // Plus circular button
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                onTap: () => _updateSetReps(
-                                    _activeExerciseIndex, sIdx, 1),
-                                borderRadius: BorderRadius.circular(15),
-                                child: Container(
-                                  width: 26,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: context.auraTheme.card,
-                                    shape: BoxShape.circle,
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Color(0x0C000000),
-                                        blurRadius: 3,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Icon(Icons.add_rounded,
-                                      size: 14,
-                                      color: context.auraTheme.primary),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Tactile Done Action Button (Clean 36x36 Circle Stamp)
-                  SizedBox(
-                    width: 38,
-                    child: Center(
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () =>
-                              _toggleSetCompleted(_activeExerciseIndex, sIdx),
-                          borderRadius: BorderRadius.circular(18),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: isDone
-                                  ? context.auraTheme.primary
-                                  : context.auraTheme.surface,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: context.auraTheme.primary,
-                                width: 1.8,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.check_rounded,
-                              size: isDone ? 20 : 18,
-                              color: isDone
-                                  ? Colors.white
-                                  : context.auraTheme.primary,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-
-          const SizedBox(height: 10),
-
-          // Add / Remove Set Row (Pill Buttons)
-          Center(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                InkWell(
-                  onTap: () => _addSet(_activeExerciseIndex),
-                  borderRadius: BorderRadius.circular(16),
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.add_rounded,
-                            size: 15, color: context.auraTheme.primary),
-                        const SizedBox(width: 4),
-                        Text(
-                          isArabic ? 'إضافة مجموعة' : 'Add Set',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: context.auraTheme.primary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (setsList.length > 1) ...[
-                  const SizedBox(width: 10),
-                  InkWell(
-                    onTap: () => _removeSet(_activeExerciseIndex),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 7),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.remove_rounded,
-                              size: 14, color: context.auraTheme.textSecondary),
-                          const SizedBox(width: 4),
-                          Text(
-                            isArabic ? 'حذف مجموعة' : 'Remove Set',
-                            style: GoogleFonts.inter(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: context.auraTheme.textSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
-          // Primary "Save Exercise & Continue" Button
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: PressScale(
-                scale: 0.97,
-                child: ElevatedButton(
-                  onPressed: () => _saveAndNextExercise(exercises.length),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.auraTheme.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                  child: Text(
-                    isLastExercise
-                        ? (isArabic ? 'إنهاء التمرين' : 'Finish Workout')
-                        : (isArabic ? 'التمرين التالي' : 'Next Exercise'),
-                    style: GoogleFonts.inter(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white),
-                  ),
-                )),
-          ),
-          if (!isLastExercise) ...[
-            const SizedBox(height: 10),
-            Center(
-              child: TextButton(
-                onPressed: _exitWorkoutConfirmation,
-                style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-                child: Text(
-                  isArabic ? 'إنهاء التمرين مبكرًا' : 'End Workout Early',
-                  style: GoogleFonts.inter(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: context.auraTheme.textSecondary),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
+      ],
+      nextExercise: isLastExercise ? null : exercises[exIndex + 1].name,
+      isArabic: isArabic,
+      onShowGuide: () =>
+          _onExerciseTileTap(ex.name, '${ex.targetSets} Sets', isArabic),
+      onStepWeight: (set, steps) => _updateSetWeight(exIndex, set, steps),
+      onStepReps: (set, delta) => _updateSetReps(exIndex, set, delta),
+      onEditWeight: (set) => _showEditWeightDialog(exIndex, set),
+      onEditReps: (set) => _showEditRepsDialog(exIndex, set),
+      onToggleSet: (set) => _toggleSetCompleted(exIndex, set),
+      onAddSet: () => _addSet(exIndex),
+      onRemoveSet: () => _removeSet(exIndex),
+      onExerciseDone: () => _saveAndNextExercise(exercises.length),
+      onOpenNext: () {
+        setState(() => _activeExerciseIndex = exIndex + 1);
+        _persistActiveWorkoutState();
+      },
     );
   }
 
@@ -2642,15 +1718,15 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                     ),
                     child: Center(
                       child: isCompleted
-                          ? const Icon(Icons.check_rounded,
-                              color: Colors.white, size: 16)
+                          ? Icon(Icons.check_rounded,
+                              color: context.auraTheme.onPrimary, size: 16)
                           : Text(
                               '${idx + 1}',
                               style: GoogleFonts.inter(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: isCurrent
-                                    ? Colors.white
+                                    ? context.auraTheme.onPrimary
                                     : context.auraTheme.textSecondary,
                               ),
                             ),
@@ -2683,7 +1759,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                             style: GoogleFonts.inter(
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
-                                color: Colors.white),
+                                color: context.auraTheme.onPrimary),
                           ),
                         )
                       : (isCompleted
@@ -2700,9 +1776,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               );
             }),
             const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
               child: PressScale(
                   scale: 0.97,
                   child: OutlinedButton.icon(
@@ -2737,7 +1812,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
   void _showPostWorkoutSummarySheet(String summaryNote) {
     // Light palette matching the workout hub
-    const Color sheetBg = AppColors.card;
+    Color sheetBg = context.auraTheme.card;
     final Color sheetSurface = context.auraTheme.surface;
     final Color sheetBorder = context.auraTheme.border;
     final Color sheetPrimary = context.auraTheme.primary;
@@ -2751,7 +1826,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       isScrollControlled: true,
       builder: (ctx) {
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: sheetBg,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             boxShadow: [
@@ -2873,15 +1948,14 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               const SizedBox(height: 24),
 
               // Done button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 52),
                 child: PressScale(
                     scale: 0.97,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: sheetPrimary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: context.auraTheme.onPrimary,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16)),
@@ -2893,7 +1967,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.2,
-                          color: Colors.white,
+                          color: context.auraTheme.onPrimary,
                         ),
                       ),
                     )),
@@ -2963,7 +2037,23 @@ class _WorkoutScreenState extends State<WorkoutScreen>
           backgroundColor: context.auraTheme.background,
           body: SafeArea(
             bottom: false,
-            child: _buildCurrentView(isArabic),
+            child: Stack(
+              children: [
+                Positioned.fill(child: _buildCurrentView(isArabic)),
+                if (_isResting)
+                  Positioned(
+                    left: AppSpace.lg,
+                    right: AppSpace.lg,
+                    bottom: _aboveTabBar(context),
+                    child: RestTimerBar(
+                      remaining: _formatDuration(_restSecondsRemaining),
+                      isArabic: isArabic,
+                      onAdd: () => _adjustRestTimer(30),
+                      onSkip: _skipRestTimer,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2992,6 +2082,15 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       _state = WorkoutHubState.ready;
       _restSecondsRemaining = 0;
     });
+  }
+
+  bool get _isResting =>
+      _state == WorkoutHubState.activeWorkout && _restSecondsRemaining > 0;
+
+  /// Clears the shell's floating tab bar and the fade behind it.
+  double _aboveTabBar(BuildContext context) {
+    final inset = MediaQuery.paddingOf(context).bottom;
+    return (inset > 0 ? inset + 8 : 16) + 84;
   }
 
   Widget _buildCurrentView(bool isArabic) {
@@ -3105,7 +2204,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.surface,
+                color: context.auraTheme.surface,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -3172,7 +2271,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                   style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w800,
-                                    color: isToday ? Colors.white : color,
+                                    color: isToday ? context.auraTheme.onPrimary : color,
                                   ),
                                 ),
                               ),
@@ -3265,9 +2364,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               }),
             const SizedBox(height: 20),
             // Change Plan Action Button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 48),
               child: PressScale(
                   scale: 0.97,
                   child: OutlinedButton.icon(
@@ -3448,7 +2546,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                         ? FontWeight.w800
                                         : FontWeight.w600,
                                     color: isSelected
-                                        ? Colors.white
+                                        ? context.auraTheme.onPrimary
                                         : context.auraTheme.textSecondary,
                                   ),
                                 ),
@@ -3528,10 +2626,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                           child: Row(
                                             mainAxisSize: MainAxisSize.min,
                                             children: [
-                                              const Icon(
+                                              Icon(
                                                   Icons.check_circle_rounded,
                                                   size: 12,
-                                                  color: Colors.white),
+                                                  color: context.auraTheme.onPrimary),
                                               const SizedBox(width: 4),
                                               Text(
                                                 isArabic
@@ -3540,7 +2638,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                                 style: GoogleFonts.inter(
                                                   fontSize: 10,
                                                   fontWeight: FontWeight.w800,
-                                                  color: Colors.white,
+                                                  color: context.auraTheme.onPrimary,
                                                   letterSpacing: 0.5,
                                                 ),
                                               ),
@@ -3572,8 +2670,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                             horizontal: 7, vertical: 3),
                                         decoration: BoxDecoration(
                                           color: isRest
-                                              ? AppColors.surface
-                                              : AppColors.borderMid,
+                                              ? context.auraTheme.surface
+                                              : context.auraTheme.borderMid,
                                           borderRadius:
                                               BorderRadius.circular(8),
                                         ),
@@ -3624,13 +2722,13 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                               ),
                                             ),
                                             child: isThisSwitching
-                                                ? const SizedBox(
+                                                ? SizedBox(
                                                     width: 18,
                                                     height: 18,
                                                     child:
                                                         CircularProgressIndicator(
                                                       strokeWidth: 2,
-                                                      color: Colors.white,
+                                                      color: context.auraTheme.onPrimary,
                                                     ),
                                                   )
                                                 : Text(
@@ -3641,7 +2739,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                                       fontSize: 13,
                                                       fontWeight:
                                                           FontWeight.w700,
-                                                      color: Colors.white,
+                                                      color: context.auraTheme.onPrimary,
                                                     ),
                                                   ),
                                           )),
@@ -3670,10 +2768,10 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                                     color: context.auraTheme.primary,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.auto_awesome_rounded,
                                     size: 18,
-                                    color: Colors.white,
+                                    color: context.auraTheme.onPrimary,
                                   ),
                                 ),
                                 const SizedBox(width: 12),
@@ -3772,8 +2870,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
               isArabic
                   ? 'تم تغيير خطة التمرين إلى "${routine.name}" بنجاح!'
                   : 'Workout plan changed to "${routine.name}" successfully!',
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                  color: context.auraTheme.onPrimary, fontWeight: FontWeight.w600),
             ),
             backgroundColor: context.auraTheme.primary,
             behavior: SnackBarBehavior.floating,
@@ -3812,8 +2910,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
       color: context.auraTheme.background,
       child: SingleChildScrollView(
         key: const ValueKey('hub'),
-        padding:
-            const EdgeInsets.fromLTRB(AppSpace.gutter, 8, AppSpace.gutter, 130),
+        padding: EdgeInsets.fromLTRB(AppSpace.gutter, 8, AppSpace.gutter,
+            _isResting ? _aboveTabBar(context) + 90 : 130),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -3869,11 +2967,14 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
             // ── ACTIVE WORKOUT: Option A In-Place Gym Mode ──────────
             if (_state == WorkoutHubState.activeWorkout) ...[
-              _buildLiveWorkoutSessionHeader(isArabic, exercises),
-              const SizedBox(height: 10),
-              _buildExerciseSwitcherPills(exercises, isArabic),
-              if (_restSecondsRemaining > 0) _buildRestTimerBanner(isArabic),
-              const SizedBox(height: 12),
+              ActiveWorkoutHeader(
+                elapsed: _formatDuration(_sessionElapsedSeconds),
+                isArabic: isArabic,
+                onEnd: _exitWorkoutConfirmation,
+                onShowExercises: () =>
+                    _showWorkoutOverviewSheet(isArabic, exercises),
+              ),
+              const SizedBox(height: AppSpace.lg),
               _buildActiveExerciseTrackerCard(isArabic, exercises),
               const SizedBox(height: 18),
             ],
@@ -4215,15 +3316,15 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.check_circle_rounded,
-                                      size: 12, color: Colors.white),
+                                  Icon(Icons.check_circle_rounded,
+                                      size: 12, color: context.auraTheme.onPrimary),
                                   const SizedBox(width: 4),
                                   Text(
                                     isArabic ? 'الحالي' : 'ACTIVE',
                                     style: GoogleFonts.inter(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w800,
-                                      color: Colors.white,
+                                      color: context.auraTheme.onPrimary,
                                     ),
                                   ),
                                 ],

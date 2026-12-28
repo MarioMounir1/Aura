@@ -335,25 +335,35 @@ class TeneenApp extends StatelessWidget {
               ],
               builder: (context, child) {
                 final mediaQueryData = MediaQuery.of(context);
-                // Zoom out the app scale (~8%) to comfortably fit modern aspect ratios without crowding or overflowing
-                final baseScale = mediaQueryData.textScaler.scale(10.0) / 10.0;
-                final zoomedScale = (baseScale * 0.92).clamp(0.80, 0.95);
-                final zoomedTextScaler = TextScaler.linear(zoomedScale);
-                return MediaQuery(
-                  data: mediaQueryData.copyWith(
-                    textScaler: zoomedTextScaler,
+                final isDark = Theme.of(context).brightness == Brightness.dark;
+                return AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: (isDark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark)
+                      .copyWith(
+                    statusBarColor: Colors.transparent,
+                    systemNavigationBarColor: Colors.transparent,
+                    systemNavigationBarDividerColor: Colors.transparent,
                   ),
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Listener(
-                      behavior: HitTestBehavior.translucent,
-                      onPointerDown: (_) {
-                        final currentFocus = FocusManager.instance.primaryFocus;
-                        if (currentFocus != null && currentFocus.hasFocus) {
-                          currentFocus.unfocus();
-                        }
-                      },
-                      child: child ?? const SizedBox.shrink(),
+                  child: MediaQuery(
+                    data: mediaQueryData.copyWith(
+                      // Follows the phone's text size. Capped until every older
+                      // screen can grow past 1.5x without clipping.
+                      textScaler: mediaQueryData.textScaler
+                          .clamp(minScaleFactor: 0.8, maxScaleFactor: 1.5),
+                    ),
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: (_) {
+                          final currentFocus = FocusManager.instance.primaryFocus;
+                          if (currentFocus != null && currentFocus.hasFocus) {
+                            currentFocus.unfocus();
+                          }
+                        },
+                        child: child ?? const SizedBox.shrink(),
+                      ),
                     ),
                   ),
                 );

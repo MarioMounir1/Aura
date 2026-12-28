@@ -450,10 +450,10 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                       child: ElevatedButton.icon(
                         onPressed: _isLogging ? null : _log,
                         icon: _isLogging
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: context.auraTheme.onPrimary),
                               )
                             : const Icon(Icons.check_circle_rounded, size: 18),
                         label: Text(
@@ -462,7 +462,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.primary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: context.auraTheme.onPrimary,
                           disabledBackgroundColor: theme.primary.withValues(alpha: 0.5),
                           disabledForegroundColor: Colors.white70,
                           elevation: 0,

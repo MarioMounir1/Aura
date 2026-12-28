@@ -169,7 +169,7 @@ class _WorkoutHeader extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.auraTheme.surface,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
                   color: const Color(0xFFFFD166).withOpacity(0.6), width: 1.2),
@@ -184,7 +184,7 @@ class _WorkoutHeader extends StatelessWidget {
                   style: GoogleFonts.inter(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.warning,
+                    color: context.auraTheme.warning,
                   ),
                 ),
               ],
@@ -200,10 +200,10 @@ class _WorkoutHeader extends StatelessWidget {
                 color: context.auraTheme.primary,
                 shape: BoxShape.circle,
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.bolt_rounded,
-                  color: Colors.white,
+                  color: context.auraTheme.onPrimary,
                   size: 22,
                 ),
               ),
@@ -388,8 +388,8 @@ void _showAIExerciseGuideModal(
                   color: context.auraTheme.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.auto_awesome_rounded,
-                    color: Colors.white, size: 20),
+                child: Icon(Icons.auto_awesome_rounded,
+                    color: context.auraTheme.onPrimary, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -485,15 +485,15 @@ void _showAIExerciseGuideModal(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.play_circle_filled_rounded,
-                                    color: Colors.white, size: 12),
+                                Icon(Icons.play_circle_filled_rounded,
+                                    color: context.auraTheme.onPrimary, size: 12),
                                 const SizedBox(width: 4),
                                 Text(
                                   'FORM DEMO',
                                   style: GoogleFonts.inter(
                                     fontSize: 9,
                                     fontWeight: FontWeight.w800,
-                                    color: Colors.white,
+                                    color: context.auraTheme.onPrimary,
                                     letterSpacing: 0.5,
                                   ),
                                 ),
@@ -548,10 +548,10 @@ void _showAIExerciseGuideModal(
             ),
           ),
           const SizedBox(height: 10),
-          _buildGuideStep('1',
+          _buildGuideStep(context, '1',
               isArabic ? 'الإعداد والوضعية' : 'Setup & Position', setupGuide),
           const SizedBox(height: 10),
-          _buildGuideStep('2', isArabic ? 'طريقة الحركة' : 'Movement Drive',
+          _buildGuideStep(context, '2', isArabic ? 'طريقة الحركة' : 'Movement Drive',
               executionGuide),
           const SizedBox(height: 14),
           Container(
@@ -573,7 +573,7 @@ void _showAIExerciseGuideModal(
                     style: GoogleFonts.inter(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w400,
-                      color: AppColors.textSecondary,
+                      color: context.auraTheme.textSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -582,16 +582,15 @@ void _showAIExerciseGuideModal(
             ),
           ),
           const SizedBox(height: 22),
-          SizedBox(
-            width: double.infinity,
-            height: 50,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
             child: PressScale(
                 scale: 0.97,
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: context.auraTheme.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: context.auraTheme.onPrimary,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
@@ -601,7 +600,7 @@ void _showAIExerciseGuideModal(
                     style: GoogleFonts.inter(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: context.auraTheme.onPrimary,
                     ),
                   ),
                 )),
@@ -612,7 +611,7 @@ void _showAIExerciseGuideModal(
   );
 }
 
-Widget _buildGuideStep(String step, String title, String body) {
+Widget _buildGuideStep(BuildContext context, String step, String title, String body) {
   return Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -641,13 +640,13 @@ Widget _buildGuideStep(String step, String title, String body) {
               style: GoogleFonts.inter(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary),
+                  color: context.auraTheme.textPrimary),
             ),
             const SizedBox(height: 3),
             Text(
               body,
               style: GoogleFonts.inter(
-                  fontSize: 12.5, color: AppColors.textSecondary, height: 1.4),
+                  fontSize: 12.5, color: context.auraTheme.textSecondary, height: 1.4),
             ),
           ],
         ),

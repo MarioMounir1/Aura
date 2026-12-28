@@ -339,17 +339,17 @@ class _CoachChatCardState extends State<CoachChatCard> {
                     ),
                     child: Center(
                       child: _isInterpreting
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 14,
                               height: 14,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
+                                    AlwaysStoppedAnimation<Color>(context.auraTheme.onPrimary),
                               ),
                             )
-                          : const Icon(Icons.arrow_upward_rounded,
-                              color: Colors.white, size: 18),
+                          : Icon(Icons.arrow_upward_rounded,
+                              color: context.auraTheme.onPrimary, size: 18),
                     ),
                   ),
                 ),
@@ -381,7 +381,7 @@ class _CoachChatCardState extends State<CoachChatCard> {
             message.text,
             style: GoogleFonts.inter(
                 fontSize: 12.5,
-                color: Colors.white,
+                color: context.auraTheme.onPrimary,
                 fontWeight: FontWeight.w500),
           ),
         ),

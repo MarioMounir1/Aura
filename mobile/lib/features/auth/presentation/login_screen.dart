@@ -75,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
               'Password reset successfully! Please sign in with your new password.',
               style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: Colors.white),
             ),
-            backgroundColor: AppColors.surface,
+            backgroundColor: context.auraTheme.surface,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             margin: const EdgeInsets.all(16),
@@ -113,7 +113,7 @@ class _LoginScreenState extends State<LoginScreen> {
       onTap: () => FocusScope.of(context).unfocus(),
       behavior: HitTestBehavior.opaque,
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: context.auraTheme.background,
         body: AuraAuthBackground(
           child: BlocConsumer<AuthBloc, AuthState>(
             listenWhen: (_, cur) => cur is AuthFailure || cur is Authenticated,
@@ -162,11 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
                                       style: GoogleFonts.inter(
                                         textStyle: textTheme.bodySmall?.copyWith(
                                           fontWeight: FontWeight.w500,
-                                          color: AuraAuthTokens.textSecondary,
+                                          color: context.auraTheme.textSecondary,
                                         ),
                                         fontSize: 13,
                                         fontWeight: FontWeight.w500,
-                                        color: AuraAuthTokens.textSecondary,
+                                        color: context.auraTheme.textSecondary,
                                       ),
                                     ),
                                     InkWell(
@@ -182,21 +182,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                               style: GoogleFonts.inter(
                                                 textStyle: textTheme.labelMedium?.copyWith(
                                                   fontWeight: FontWeight.w700,
-                                                  color: AuraAuthTokens.brandDark,
+                                                  color: context.auraTheme.textPrimary,
                                                   decoration: TextDecoration.underline,
                                                 ),
                                                 fontSize: 13,
                                                 fontWeight: FontWeight.w700,
-                                                color: AuraAuthTokens.brandDark,
+                                                color: context.auraTheme.textPrimary,
                                                 decoration: TextDecoration.underline,
-                                                decorationColor: AuraAuthTokens.brandDark,
+                                                decorationColor: context.auraTheme.textPrimary,
                                               ),
                                             ),
                                             const SizedBox(width: 3),
-                                            const Icon(
+                                            Icon(
                                               Icons.arrow_forward_rounded,
                                               size: 14,
-                                              color: AuraAuthTokens.brandDark,
+                                              color: context.auraTheme.textPrimary,
                                             ),
                                           ],
                                         ),
@@ -216,13 +216,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.8,
                                   height: 1.15,
-                                  color: AuraAuthTokens.brandDeep,
+                                  color: context.auraTheme.textPrimary,
                                 ),
                                 fontSize: 34,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.8,
                                 height: 1.15,
-                                color: AuraAuthTokens.brandDeep,
+                                color: context.auraTheme.textPrimary,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -233,12 +233,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: GoogleFonts.inter(
                                 textStyle: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w400,
-                                  color: AuraAuthTokens.textSecondary,
+                                  color: context.auraTheme.textSecondary,
                                   height: 1.45,
                                 ),
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w400,
-                                color: AuraAuthTokens.textSecondary,
+                                color: context.auraTheme.textSecondary,
                                 height: 1.45,
                               ),
                             ),
@@ -248,10 +248,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
                               decoration: BoxDecoration(
-                                color: AuraAuthTokens.cardBg,
+                                color: context.auraTheme.card,
                                 borderRadius: BorderRadius.circular(26),
                                 border: Border.all(
-                                  color: AuraAuthTokens.sageBorder,
+                                  color: context.auraTheme.border,
                                   width: 1.1,
                                 ),
                                 boxShadow: const [
@@ -304,12 +304,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                         style: GoogleFonts.inter(
                                           textStyle: textTheme.labelSmall?.copyWith(
                                             fontWeight: FontWeight.w700,
-                                            color: AuraAuthTokens.terracotta,
+                                            color: context.auraTheme.primary,
                                             height: 1.1,
                                           ),
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,
-                                          color: AuraAuthTokens.terracotta,
+                                          color: context.auraTheme.primary,
                                           height: 1.1,
                                         ),
                                       ),
@@ -321,7 +321,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         _obscurePassword
                                             ? Icons.visibility_off_outlined
                                             : Icons.visibility_outlined,
-                                        color: AuraAuthTokens.textMuted,
+                                        color: context.auraTheme.textMuted,
                                         size: 19,
                                       ),
                                     ),
@@ -373,8 +373,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   Container(
                                     width: 4,
                                     height: 4,
-                                    decoration: const BoxDecoration(
-                                      color: AuraAuthTokens.terracotta,
+                                    decoration: BoxDecoration(
+                                      color: context.auraTheme.primary,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -383,20 +383,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                     'Your data stays private and yours',
                                     style: GoogleFonts.inter(
                                       textStyle: textTheme.bodySmall?.copyWith(
-                                        color: AuraAuthTokens.textMuted,
+                                        color: context.auraTheme.textMuted,
                                         fontWeight: FontWeight.w500,
                                       ),
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
-                                      color: AuraAuthTokens.textMuted,
+                                      color: context.auraTheme.textMuted,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
                                   Container(
                                     width: 4,
                                     height: 4,
-                                    decoration: const BoxDecoration(
-                                      color: AuraAuthTokens.terracotta,
+                                    decoration: BoxDecoration(
+                                      color: context.auraTheme.primary,
                                       shape: BoxShape.circle,
                                     ),
                                   ),

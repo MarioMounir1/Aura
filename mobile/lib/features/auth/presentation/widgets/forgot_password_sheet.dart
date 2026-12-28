@@ -223,7 +223,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                 width: 42,
                 height: 4.5,
                 decoration: BoxDecoration(
-                  color: AuraAuthTokens.sageBorder,
+                  color: context.auraTheme.border,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -249,7 +249,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           style: GoogleFonts.sora(
             fontSize: 22,
             fontWeight: FontWeight.w700,
-            color: AuraAuthTokens.brandDeep,
+            color: context.auraTheme.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -257,7 +257,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           'Enter the email associated with your Aura account. We will send you a 6-digit verification code.',
           style: GoogleFonts.inter(
             fontSize: 13.5,
-            color: AuraAuthTokens.textSecondary,
+            color: context.auraTheme.textSecondary,
             height: 1.45,
           ),
         ),
@@ -305,9 +305,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                 });
               },
               borderRadius: BorderRadius.circular(20),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(4.0),
-                child: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AuraAuthTokens.brandDark),
+                child: Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: context.auraTheme.textPrimary),
               ),
             ),
             const SizedBox(width: 8),
@@ -316,7 +316,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
               style: GoogleFonts.sora(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AuraAuthTokens.brandDeep,
+                color: context.auraTheme.textPrimary,
               ),
             ),
           ],
@@ -326,7 +326,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           'We sent a 6-digit code to $email. Enter the code and set your new password below.',
           style: GoogleFonts.inter(
             fontSize: 13,
-            color: AuraAuthTokens.textSecondary,
+            color: context.auraTheme.textSecondary,
             height: 1.4,
           ),
         ),
@@ -359,7 +359,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           suffixIcon: IconButton(
             icon: Icon(
               _obscureNewPass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-              color: AuraAuthTokens.textMuted,
+              color: context.auraTheme.textMuted,
               size: 20,
             ),
             onPressed: () => setState(() => _obscureNewPass = !_obscureNewPass),
@@ -380,7 +380,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
           suffixIcon: IconButton(
             icon: Icon(
               _obscureConfirmPass ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-              color: AuraAuthTokens.textMuted,
+              color: context.auraTheme.textMuted,
               size: 20,
             ),
             onPressed: () => setState(() => _obscureConfirmPass = !_obscureConfirmPass),
@@ -407,7 +407,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                   style: GoogleFonts.inter(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AuraAuthTokens.textMuted,
+                    color: context.auraTheme.textMuted,
                   ),
                 )
               : TextButton(
@@ -420,7 +420,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                     style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AuraAuthTokens.terracotta,
+                      color: context.auraTheme.primary,
                     ),
                   ),
                 ),
@@ -440,13 +440,13 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.auraTheme.surface,
               shape: BoxShape.circle,
               border: Border.all(color: context.auraTheme.primary, width: 2),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.check_rounded,
-              color: AppColors.primary,
+              color: context.auraTheme.primary,
               size: 38,
             ),
           ),
@@ -456,7 +456,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             style: GoogleFonts.sora(
               fontSize: 20,
               fontWeight: FontWeight.w700,
-              color: AuraAuthTokens.brandDeep,
+              color: context.auraTheme.textPrimary,
             ),
           ),
           const SizedBox(height: 8),
@@ -465,7 +465,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             textAlign: TextAlign.center,
             style: GoogleFonts.inter(
               fontSize: 13.5,
-              color: AuraAuthTokens.textSecondary,
+              color: context.auraTheme.textSecondary,
             ),
           ),
         ],
@@ -480,19 +480,19 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       decoration: BoxDecoration(
         color: context.auraTheme.error.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
+        border: Border.all(color: context.auraTheme.error.withValues(alpha: 0.4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 18),
+          Icon(Icons.error_outline_rounded, color: context.auraTheme.error, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
               style: GoogleFonts.inter(
                 fontSize: 12.5,
-                color: AppColors.error,
+                color: context.auraTheme.error,
                 fontWeight: FontWeight.w500,
               ),
             ),

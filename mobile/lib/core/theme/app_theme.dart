@@ -27,7 +27,9 @@ class AppTheme {
       colorScheme: const ColorScheme.dark(
         surface: AppColors.card,
         primary: AppColors.primaryAccent,
+        onPrimary: Color(0xFF100E0D),
         secondary: AppColors.primaryAccent,
+        onSecondary: Color(0xFF100E0D),
         error: AppColors.error,
       ),
       textSelectionTheme: const TextSelectionThemeData(
@@ -85,7 +87,7 @@ class AppTheme {
         surface: Color(0xFFFFFFFF),
         primary: Color(0xFFA9461F),
         secondary: Color(0xFFA9461F),
-        error: Color(0xFFC93C3C),
+        error: Color(0xFFB83232),
       ),
       textSelectionTheme: const TextSelectionThemeData(
         cursorColor: Color(0xFFA9461F),

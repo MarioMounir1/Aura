@@ -268,16 +268,16 @@ class _AdBannerState extends State<AdBanner> {
           margin: const EdgeInsets.symmetric(vertical: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.auraTheme.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border, width: 1),
+            border: Border.all(color: context.auraTheme.border, width: 1),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.textSecondary.withValues(alpha: 0.2),
+                  color: context.auraTheme.textSecondary.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Text(
@@ -285,7 +285,7 @@ class _AdBannerState extends State<AdBanner> {
                   style: GoogleFonts.inter(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.textSecondary,
+                    color: context.auraTheme.textSecondary,
                   ),
                 ),
               ),
@@ -302,7 +302,7 @@ class _AdBannerState extends State<AdBanner> {
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        color: context.auraTheme.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -314,7 +314,7 @@ class _AdBannerState extends State<AdBanner> {
                           : 'Remove ads & unlock unlimited AI scans. Tap to upgrade →',
                       style: GoogleFonts.inter(
                         fontSize: 11,
-                        color: AppColors.textSecondary,
+                        color: context.auraTheme.textSecondary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -328,7 +328,7 @@ class _AdBannerState extends State<AdBanner> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: AppColors.primary,
+                    color: context.auraTheme.primary,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -336,7 +336,7 @@ class _AdBannerState extends State<AdBanner> {
                     style: GoogleFonts.inter(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: Colors.white,
+                      color: context.auraTheme.onPrimary,
                     ),
                   ),
                 ),

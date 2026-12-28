@@ -10,11 +10,12 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_tokens.dart';
 
-/// Date line and an iOS-style large title, with an optional trailing widget.
+/// An iOS-style large title under an optional date line, with an optional trailing widget.
 class LargeTitleHeader extends StatelessWidget {
   final String title;
   final Widget? trailing;
-  const LargeTitleHeader({super.key, required this.title, this.trailing});
+  final bool showDate;
+  const LargeTitleHeader({super.key, required this.title, this.trailing, this.showDate = true});
 
   @override
   Widget build(BuildContext context) {
@@ -27,9 +28,11 @@ class LargeTitleHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(DateFormat('EEEE, d MMMM', locale).format(DateTime.now()).toUpperCase(),
-                  style: AppType.label.copyWith(color: t.textSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              if (showDate) ...[
+              Text(DateFormat('EEEE, d MMMM', locale).format(DateTime.now()),
+                  style: AppType.caption.copyWith(color: t.textSecondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
+              ],
               Semantics(header: true, child: Text(title, style: AppType.display.copyWith(color: t.textPrimary))),
             ],
           ),

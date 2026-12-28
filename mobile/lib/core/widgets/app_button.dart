@@ -55,8 +55,8 @@ class AppButton extends StatelessWidget {
       backgroundColor = isPrimary ? theme.surfaceVariant : Colors.transparent;
       textColor = theme.textSecondary;
     } else {
-      backgroundColor = isPrimary ? AppColors.primary : theme.surfaceVariant;
-      textColor = isPrimary ? Colors.white : theme.textPrimary;
+      backgroundColor = isPrimary ? context.auraTheme.primary : theme.surfaceVariant;
+      textColor = isPrimary ? context.auraTheme.onPrimary : theme.textPrimary;
     }
     
     final effectiveIconColor = iconColor ?? textColor;
@@ -66,7 +66,7 @@ class AppButton extends StatelessWidget {
     final boxShadow = (isPrimary && !isDisabled)
         ? [
             BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.3),
+              color: context.auraTheme.primary.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 4),
             )

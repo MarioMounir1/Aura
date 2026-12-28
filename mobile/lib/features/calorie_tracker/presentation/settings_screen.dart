@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/theme_cubit.dart';
 import '../../../core/cubit/unit_cubit.dart';
 import '../../../core/utils/number_input.dart';
 import '../../../core/utils/unit_converter.dart';
@@ -19,6 +20,7 @@ import '../../auth/presentation/bloc/auth_bloc.dart';
 import '../../auth/presentation/bloc/auth_event.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../../core/services/notification_service.dart';
+import 'widgets/follow_aura_tile.dart';
 import 'widgets/health_sync_widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -150,9 +152,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Failed to update notification setting.'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.auraTheme.error,
         ),
       );
     }
@@ -370,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(state.message),
-                  backgroundColor: AppColors.error,
+                  backgroundColor: context.auraTheme.error,
                 ),
               );
             }
@@ -458,6 +460,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // ── 6. Preferences Section ────────────────────────────────
                 _buildSectionTitle(context, isArabic ? 'التفضيلات' : 'PREFERENCES'),
                 const SizedBox(height: 10),
+                _buildDarkModeTile(context, isArabic),
+                const SizedBox(height: 12),
                 _buildPreferencesGroup(context, isArabic),
                 const SizedBox(height: 22),
 
@@ -474,6 +478,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionTitle(context, isArabic ? 'الإشعارات' : 'NOTIFICATIONS'),
                 const SizedBox(height: 10),
                 _buildNotificationPreferencesGroup(context, isArabic),
+                const SizedBox(height: 22),
+
+                _buildSectionTitle(context, isArabic ? 'تابع Aura' : 'FOLLOW AURA'),
+                const SizedBox(height: 10),
+                const FollowAuraTile(),
                 const SizedBox(height: 22),
 
                 // ── 8. Account Actions Section ────────────────────────────
@@ -539,7 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             radius: 28,
             backgroundColor: t.primary,
             child:
-                Text(initials, style: GoogleFonts.sora(fontSize: 22, fontWeight: FontWeight.w700, color: Colors.white)),
+                Text(initials, style: GoogleFonts.sora(fontSize: 22, fontWeight: FontWeight.w700, color: context.auraTheme.onPrimary)),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -601,7 +610,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: GoogleFonts.sora(
                       textStyle: theme.textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: context.auraTheme.onPrimary,
                       ),
                     ),
                   ),
@@ -751,7 +760,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 color: context.auraTheme.primary,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.workspace_premium_rounded, color: Colors.white, size: 22),
+              child: Icon(Icons.workspace_premium_rounded, color: context.auraTheme.onPrimary, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -1005,7 +1014,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   _buildFieldLabel(context, l10n.profileGender),
                   DropdownButtonFormField<String>(
                     value: _gender,
-                    dropdownColor: AppColors.surface,
+                    dropdownColor: context.auraTheme.surface,
                     decoration: _buildInputDecoration(hint: '', icon: Icons.wc_rounded),
                     style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
                     items: [
@@ -1079,7 +1088,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileGoal),
         DropdownButtonFormField<String>(
           value: _goal,
-          dropdownColor: AppColors.surface,
+          dropdownColor: context.auraTheme.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.track_changes_rounded),
           style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
@@ -1096,7 +1105,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _buildFieldLabel(context, l10n.profileActivity),
         DropdownButtonFormField<String>(
           value: _activityLevel,
-          dropdownColor: AppColors.surface,
+          dropdownColor: context.auraTheme.surface,
           decoration: _buildInputDecoration(hint: '', icon: Icons.directions_run_rounded),
           style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
           items: [
@@ -1120,6 +1129,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
           validator: _numberBetween(500, 10000, whole: true),
         ),
       ],
+    );
+  }
+
+  Widget _buildDarkModeTile(BuildContext context, bool isArabic) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: context.auraTheme.card,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: MergeSemantics(
+        child: _buildSwitchRow(
+          context: context,
+          icon: Icons.dark_mode_rounded,
+          title: isArabic ? 'الوضع الداكن' : 'Dark Mode',
+          value: Theme.of(context).brightness == Brightness.dark,
+          onChanged: (on) => context
+              .read<ThemeCubit>()
+              .setThemeMode(on ? ThemeMode.dark : ThemeMode.light),
+        ),
+      ),
     );
   }
 
@@ -1280,7 +1310,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       width: 1.5,
                     ),
                   ),
-                  child: isSelected ? const Icon(Icons.check_rounded, color: Colors.white, size: 13) : null,
+                  child: isSelected ? Icon(Icons.check_rounded, color: context.auraTheme.onPrimary, size: 13) : null,
                 ),
               ],
             ),
@@ -1302,7 +1332,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.fitness_center_rounded,
             title: isArabic ? 'تذكير التمارين والراحة' : 'Workouts',
@@ -1313,7 +1343,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (val) => _updateNotificationPreference('notifyWorkoutReminders', val),
           ),
           Divider(height: 1, color: context.auraTheme.surface),
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.restaurant_rounded,
             title: isArabic ? 'الوجبات والمغذيات الكبرى' : 'Meals',
@@ -1324,7 +1354,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (val) => _updateNotificationPreference('notifyMealReminders', val),
           ),
           Divider(height: 1, color: context.auraTheme.surface),
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.water_drop_rounded,
             title: isArabic ? 'تذكير الترطيب اليومي' : 'Hydration',
@@ -1335,7 +1365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (val) => _updateNotificationPreference('notifyHydrationReminders', val),
           ),
           Divider(height: 1, color: context.auraTheme.surface),
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.local_fire_department_rounded,
             title: isArabic ? 'حماية الحماس والاستمرار' : 'Streak',
@@ -1346,7 +1376,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (val) => _updateNotificationPreference('notifyStreakProtection', val),
           ),
           Divider(height: 1, color: context.auraTheme.surface),
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.psychology_rounded,
             title: isArabic ? 'توجيهات مدرب الذكاء الاصطناعي' : 'Coach Tips',
@@ -1357,7 +1387,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (val) => _updateNotificationPreference('notifyAiCoachInsights', val),
           ),
           Divider(height: 1, color: context.auraTheme.surface),
-          _buildNotificationSwitchRow(
+          _buildSwitchRow(
             context: context,
             icon: Icons.insights_rounded,
             title: isArabic ? 'ملخص التقدم الأسبوعي' : 'Weekly Recap',
@@ -1372,11 +1402,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildNotificationSwitchRow({
+  Widget _buildSwitchRow({
     required BuildContext context,
     required IconData icon,
     required String title,
-    required String subtitle,
+    String? subtitle,
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
@@ -1483,14 +1513,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           color: context.auraTheme.error.withValues(alpha: 0.12),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: const Color(0xFFE53935), size: 18),
+        child: Icon(icon, color: context.auraTheme.error, size: 18),
       ),
       title: Text(
         title,
         style: GoogleFonts.sora(
           textStyle: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            color: const Color(0xFFE53935),
+            color: context.auraTheme.error,
           ),
         ),
       ),
@@ -1502,7 +1532,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ),
-      trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFE53935), size: 14),
+      trailing: Icon(Icons.arrow_forward_ios_rounded, color: context.auraTheme.error, size: 14),
     );
   }
 
@@ -1524,7 +1554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: Row(
         children: [
-          const Icon(Icons.edit_note_rounded, color: Colors.white, size: 22),
+          Icon(Icons.edit_note_rounded, color: context.auraTheme.onPrimary, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -1532,7 +1562,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               style: GoogleFonts.inter(
                 textStyle: theme.textTheme.bodyMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: Colors.white,
+                  color: context.auraTheme.onPrimary,
                 ),
               ),
             ),

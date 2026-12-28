@@ -12,22 +12,6 @@ import '../../../../core/error/error_handler.dart';
 
 /// Google Material Standard design tokens tailored for Aura's luxury wellness experience.
 abstract class AuraAuthTokens {
-  static const Color brandDark = AppColors.textPrimary; // Deep Forest Green
-  static const Color brandDeep = AppColors.textPrimary; // Darker Forest for Headings
-  static const Color brandButton = AppColors.primary; // Primary CTA Button
-  static const Color brandButtonDisabled = AppColors.borderMid; // Disabled CTA Button
-  static const Color terracotta = AppColors.primary; // Warm Earth Eyebrow / Links
-  static const Color amberBadge = AppColors.primary; // Small badge dot
-  static const Color sageBgLight = AppColors.surface; // Top ambient glow
-  static const Color sageSurface = AppColors.surface; // Input field background
-  static const Color sageBorder = AppColors.border; // Input and card borders
-  static const Color cardBg = AppColors.card; // Card background
-  static const Color textPrimary = AppColors.textPrimary; // Primary heading/input text
-  static const Color textSecondary = AppColors.textSecondary; // Subtitles & field labels
-  static const Color textMuted = AppColors.textMuted; // Placeholders & dividers
-  static const Color checkPillBg = AppColors.surface; // Reassurance icon pill background
-  static const Color checkPillIcon = AppColors.primary; // Reassurance icon color
-  static const Color dividerLine = AppColors.border; // Horizontal divider
   static const Color cardShadow = Color(0x33000000); // Soft ambient card shadow
 
   // Max width for Google standard responsive aspect ratios on phones/tablets
@@ -46,17 +30,15 @@ class AuraAuthBackground extends StatelessWidget {
       width: double.infinity,
       height: double.infinity,
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: context.auraTheme.background,
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF1E1916), // Soft sage ambient aura glow
-            Color(0xFF151210),
             context.auraTheme.surface,
-            AppColors.background, // Porcelain bottom
+            context.auraTheme.background,
           ],
-          stops: [0.0, 0.22, 0.55, 1.0],
+          stops: const [0.0, 0.55],
         ),
       ),
       child: child,
@@ -88,16 +70,16 @@ class AuraBrandHeader extends StatelessWidget {
           width: iconSize,
           height: iconSize,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.auraTheme.surface,
             borderRadius: BorderRadius.circular(iconSize * 0.28),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.auraTheme.border),
           ),
           clipBehavior: Clip.antiAlias,
           child: Image.asset(
             'assets/images/aura_logo.png',
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => Container(
-              color: AppColors.surface,
+              color: context.auraTheme.surface,
               padding: EdgeInsets.all(iconSize * 0.20),
               child: const CustomPaint(
                 painter: AuraEmblemPainter(),
@@ -113,12 +95,12 @@ class AuraBrandHeader extends StatelessWidget {
               textStyle: textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: 2.0,
-                color: AuraAuthTokens.brandDeep,
+                color: context.auraTheme.textPrimary,
               ),
               fontSize: 18,
               fontWeight: FontWeight.w800,
               letterSpacing: 2.0,
-              color: AuraAuthTokens.brandDeep,
+              color: context.auraTheme.textPrimary,
             ),
           ),
         ],
@@ -215,7 +197,7 @@ class AuraCircularBackButton extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: context.auraTheme.card,
-            border: Border.all(color: AuraAuthTokens.sageBorder, width: 1),
+            border: Border.all(color: context.auraTheme.border, width: 1),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x08312B27),
@@ -224,11 +206,11 @@ class AuraCircularBackButton extends StatelessWidget {
               ),
             ],
           ),
-          child: const Center(
+          child: Center(
             child: Icon(
               Icons.arrow_back,
               size: 20,
-              color: AuraAuthTokens.brandDeep,
+              color: context.auraTheme.textPrimary,
             ),
           ),
         ),
@@ -288,12 +270,12 @@ class AuraInputField extends StatelessWidget {
               style: GoogleFonts.inter(
                 textStyle: textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w700,
-                  color: AuraAuthTokens.textPrimary,
+                  color: context.auraTheme.textPrimary,
                   letterSpacing: -0.1,
                 ),
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AuraAuthTokens.textPrimary,
+                color: context.auraTheme.textPrimary,
               ),
             ),
             if (trailingLabelWidget != null) trailingLabelWidget!,
@@ -314,10 +296,10 @@ class AuraInputField extends StatelessWidget {
           validator: validator,
           style: GoogleFonts.inter(
             textStyle: textTheme.bodyMedium?.copyWith(
-              color: AuraAuthTokens.textPrimary,
+              color: context.auraTheme.textPrimary,
               fontWeight: FontWeight.w500,
             ),
-            color: AuraAuthTokens.textPrimary,
+            color: context.auraTheme.textPrimary,
             fontWeight: FontWeight.w500,
             fontSize: 14.5,
           ),
@@ -327,30 +309,30 @@ class AuraInputField extends StatelessWidget {
             hintText: hintText,
             hintStyle: GoogleFonts.inter(
               textStyle: textTheme.bodyMedium?.copyWith(
-                color: AuraAuthTokens.textMuted,
+                color: context.auraTheme.textMuted,
               ),
-              color: AuraAuthTokens.textMuted,
+              color: context.auraTheme.textMuted,
               fontSize: 14,
             ),
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 14, right: 10),
               child: Icon(
                 prefixIcon,
-                color: AuraAuthTokens.textSecondary,
+                color: context.auraTheme.textSecondary,
                 size: 20,
               ),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 44, minHeight: 48),
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: AuraAuthTokens.sageSurface,
+            fillColor: context.auraTheme.surface,
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AuraAuthTokens.sageBorder, width: 1.1),
+              borderSide: BorderSide(color: context.auraTheme.border, width: 1.1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: AuraAuthTokens.brandDark, width: 1.6),
+              borderSide: BorderSide(color: context.auraTheme.textPrimary, width: 1.6),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
@@ -387,18 +369,17 @@ class AuraPrimaryButton extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final bool active = isEnabled && !isLoading;
 
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 52),
       child: PressScale(
           scale: 0.97,
           child: ElevatedButton(
             onPressed: active ? onPressed : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: active ? AuraAuthTokens.brandButton : AuraAuthTokens.brandButtonDisabled,
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: AuraAuthTokens.brandButtonDisabled,
-              disabledForegroundColor: Colors.white.withValues(alpha: 0.85),
+              backgroundColor: active ? context.auraTheme.primary : context.auraTheme.borderMid,
+              foregroundColor: context.auraTheme.onPrimary,
+              disabledBackgroundColor: context.auraTheme.borderMid,
+              disabledForegroundColor: context.auraTheme.onPrimary.withValues(alpha: 0.85),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -407,12 +388,12 @@ class AuraPrimaryButton extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               child: isLoading
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        valueColor: AlwaysStoppedAnimation(Colors.white),
+                        valueColor: AlwaysStoppedAnimation(context.auraTheme.onPrimary),
                       ),
                     )
                   : Row(
@@ -425,19 +406,19 @@ class AuraPrimaryButton extends StatelessWidget {
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                               letterSpacing: -0.2,
-                              color: Colors.white,
+                              color: context.auraTheme.onPrimary,
                             ),
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.2,
-                            color: Colors.white,
+                            color: context.auraTheme.onPrimary,
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Icon(
+                        Icon(
                           Icons.arrow_forward_rounded,
                           size: 18,
-                          color: Colors.white,
+                          color: context.auraTheme.onPrimary,
                         ),
                       ],
                     ),
@@ -462,9 +443,9 @@ class AuraDividerWithText extends StatelessWidget {
 
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Divider(
-            color: AuraAuthTokens.dividerLine,
+            color: context.auraTheme.border,
             thickness: 1,
           ),
         ),
@@ -474,20 +455,20 @@ class AuraDividerWithText extends StatelessWidget {
             text,
             style: GoogleFonts.inter(
               textStyle: textTheme.labelSmall?.copyWith(
-                color: AuraAuthTokens.textMuted,
+                color: context.auraTheme.textMuted,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.3,
               ),
-              color: AuraAuthTokens.textMuted,
+              color: context.auraTheme.textMuted,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.3,
             ),
           ),
         ),
-        const Expanded(
+        Expanded(
           child: Divider(
-            color: AuraAuthTokens.dividerLine,
+            color: context.auraTheme.border,
             thickness: 1,
           ),
         ),
@@ -511,20 +492,19 @@ class AuraGoogleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return SizedBox(
-      width: double.infinity,
-      height: 50,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
       child: PressScale(
           scale: 0.97,
           child: OutlinedButton(
             onPressed: isLoading ? null : onPressed,
             style: OutlinedButton.styleFrom(
-              side: const BorderSide(color: AuraAuthTokens.sageBorder, width: 1.1),
+              side: BorderSide(color: context.auraTheme.border, width: 1.1),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
-              backgroundColor: AppColors.background,
-              foregroundColor: AuraAuthTokens.textPrimary,
+              backgroundColor: context.auraTheme.background,
+              foregroundColor: context.auraTheme.textPrimary,
               elevation: 0,
             ),
             child: Row(
@@ -537,11 +517,11 @@ class AuraGoogleButton extends StatelessWidget {
                   style: GoogleFonts.inter(
                     textStyle: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AuraAuthTokens.textPrimary,
+                      color: context.auraTheme.textPrimary,
                     ),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AuraAuthTokens.textPrimary,
+                    color: context.auraTheme.textPrimary,
                   ),
                 ),
               ],
@@ -658,19 +638,22 @@ class AuraAppleButton extends StatelessWidget {
     if (!Platform.isIOS) return const SizedBox.shrink();
 
     final textTheme = Theme.of(context).textTheme;
+    // Apple's black style on light screens, its white style on dark ones.
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final background = isDark ? Colors.white : Colors.black;
+    final foreground = isDark ? Colors.black : Colors.white;
 
     return Container(
       // The gap lives here so Android, which has no Apple button, gets none.
       margin: const EdgeInsets.only(top: 12),
-      width: double.infinity,
-      height: 50,
+      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 50),
       child: PressScale(
           scale: 0.97,
           child: ElevatedButton(
             onPressed: isLoading ? null : onPressed,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: Colors.black,
+              backgroundColor: background,
+              foregroundColor: foreground,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -679,18 +662,18 @@ class AuraAppleButton extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.apple_rounded, size: 20, color: Colors.black),
+                Icon(Icons.apple_rounded, size: 20, color: foreground),
                 const SizedBox(width: 10),
                 Text(
                   'Continue with Apple',
                   style: GoogleFonts.inter(
                     textStyle: textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: Colors.black,
+                      color: foreground,
                     ),
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black,
+                    color: foreground,
                   ),
                 ),
               ],
@@ -784,7 +767,7 @@ class AuraAuthErrorDialog extends StatelessWidget {
                           style: GoogleFonts.sora(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
-                            color: AuraAuthTokens.brandDeep,
+                            color: context.auraTheme.textPrimary,
                           ),
                         ),
                         if (code != null && code!.isNotEmpty) ...[
@@ -792,16 +775,16 @@ class AuraAuthErrorDialog extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.surface,
+                              color: context.auraTheme.surface,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: context.auraTheme.border),
                             ),
                             child: Text(
                               code!,
                               style: GoogleFonts.inter(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: context.auraTheme.textSecondary,
                               ),
                             ),
                           ),
@@ -817,7 +800,7 @@ class AuraAuthErrorDialog extends StatelessWidget {
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: AuraAuthTokens.textSecondary,
+                  color: context.auraTheme.textSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -827,16 +810,16 @@ class AuraAuthErrorDialog extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: AppColors.background,
+                    color: context.auraTheme.background,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: context.auraTheme.border),
                   ),
                   child: SingleChildScrollView(
                     child: SelectableText(
                       fullText,
                       style: GoogleFonts.inter(
                         fontSize: 12,
-                        color: AppColors.textPrimary,
+                        color: context.auraTheme.textPrimary,
                         height: 1.45,
                       ),
                     ),
@@ -857,10 +840,10 @@ class AuraAuthErrorDialog extends StatelessWidget {
                               SnackBar(
                                 content: Text(
                                   'Error copied to clipboard',
-                                  style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: AppColors.textPrimary),
+                                  style: GoogleFonts.inter(fontWeight: FontWeight.w600, color: context.auraTheme.textPrimary),
                                 ),
                                 duration: const Duration(seconds: 2),
-                                backgroundColor: AppColors.surface,
+                                backgroundColor: context.auraTheme.surface,
                                 behavior: SnackBarBehavior.floating,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10),
@@ -874,8 +857,8 @@ class AuraAuthErrorDialog extends StatelessWidget {
                             style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AuraAuthTokens.brandDeep,
-                            side: const BorderSide(color: AuraAuthTokens.sageBorder),
+                            foregroundColor: context.auraTheme.textPrimary,
+                            side: BorderSide(color: context.auraTheme.border),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
@@ -890,8 +873,8 @@ class AuraAuthErrorDialog extends StatelessWidget {
                         child: ElevatedButton(
                           onPressed: () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AuraAuthTokens.brandButton,
-                            foregroundColor: Colors.white,
+                            backgroundColor: context.auraTheme.primary,
+                            foregroundColor: context.auraTheme.onPrimary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),

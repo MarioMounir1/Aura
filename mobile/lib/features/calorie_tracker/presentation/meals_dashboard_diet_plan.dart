@@ -387,7 +387,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.9,
-                                color: AppColors.textSecondary,
+                                color: context.auraTheme.textSecondary,
                               ),
                             ),
                             Container(
@@ -414,11 +414,11 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                             _buildPreviewStat('Calories', '$_previewCalories',
                                 'kcal', context.auraTheme.textPrimary),
                             _buildPreviewStat('Protein', '${_previewProtein}g',
-                                'target', AppColors.protein),
+                                'target', context.auraTheme.protein),
                             _buildPreviewStat('Carbs', '${_previewCarbs}g',
-                                'target', AppColors.carbs),
+                                'target', context.auraTheme.carbs),
                             _buildPreviewStat('Fats', '${_previewFats}g',
-                                'target', AppColors.fats),
+                                'target', context.auraTheme.fats),
                           ],
                         ),
                       ],
@@ -457,9 +457,9 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                           decoration: BoxDecoration(
                             color: isSelected
                                 ? Color.alphaBlend(
-                                    AppColors.primary.withValues(alpha: 0.12),
-                                    AppColors.surface)
-                                : AppColors.card,
+                                    context.auraTheme.primary.withValues(alpha: 0.12),
+                                    context.auraTheme.surface)
+                                : context.auraTheme.card,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: isSelected
@@ -568,7 +568,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: isSelected
-                                          ? Colors.white
+                                          ? context.auraTheme.onPrimary
                                           : context.auraTheme.textPrimary,
                                     ),
                                   ),
@@ -580,7 +580,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                                 style: GoogleFonts.inter(
                                   fontSize: 10,
                                   color: isSelected
-                                      ? Colors.white.withOpacity(0.85)
+                                      ? context.auraTheme.onPrimary.withOpacity(0.85)
                                       : context.auraTheme.textSecondary,
                                 ),
                               ),
@@ -640,19 +640,18 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
               color: context.auraTheme.card,
               border: Border(top: BorderSide(color: context.auraTheme.border)),
             ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 52,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 52),
               child: PressScale(
                   scale: 0.97,
                   child: ElevatedButton.icon(
                     onPressed: _isSaving ? null : _handleSave,
                     icon: _isSaving
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white),
+                                strokeWidth: 2, color: context.auraTheme.onPrimary),
                           )
                         : const Icon(Icons.check_circle_outline_rounded,
                             size: 20),
@@ -663,7 +662,7 @@ class _DietPlanSheetState extends State<_DietPlanSheet> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: context.auraTheme.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: context.auraTheme.onPrimary,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16)),

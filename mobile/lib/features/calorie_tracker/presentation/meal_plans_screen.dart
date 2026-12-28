@@ -29,7 +29,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.auraTheme.background,
       appBar: AppBar(
         title: Text(l10n.mealPlanTitle),
         centerTitle: false,
@@ -38,13 +38,13 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
         listener: (context, state) {
           if (state is MealPlanOperationSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: AppColors.primary),
+              SnackBar(content: Text(state.message), backgroundColor: context.auraTheme.primary),
             );
             // Refresh main dashboard metrics
             context.read<DashboardBloc>().add(const RefreshDashboard());
           } else if (state is MealPlanFailure) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.message), backgroundColor: AppColors.error),
+              SnackBar(content: Text(state.message), backgroundColor: context.auraTheme.error),
             );
           }
         },
@@ -70,7 +70,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(state.message, style: const TextStyle(color: Colors.red)),
+                    Text(state.message, style: TextStyle(color: context.auraTheme.error)),
                     const SizedBox(height: 16),
                     PressScale(
                         scale: 0.97,
@@ -87,11 +87,11 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
               children: [
                 _buildContent(context, displayState, l10n, isArabic),
                 if (state is MealPlanLoading || _lastLoadedState == null)
-                  const Positioned(
+                  Positioned(
                     top: 0,
                     left: 0,
                     right: 0,
-                    child: LinearProgressIndicator(minHeight: 3, color: AppColors.primary),
+                    child: LinearProgressIndicator(minHeight: 3, color: context.auraTheme.primary),
                   ),
               ],
             );
@@ -109,11 +109,11 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.calendar_today_rounded, size: 72, color: AppColors.border),
+              Icon(Icons.calendar_today_rounded, size: 72, color: context.auraTheme.border),
               const SizedBox(height: 20),
               Text(
                 l10n.mealPlanNoPlan,
-                style: const TextStyle(fontSize: 16, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 16, color: context.auraTheme.textSecondary),
               ),
               const SizedBox(height: 24),
               PressScale(
@@ -149,7 +149,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
         Container(
           height: 72,
           padding: const EdgeInsets.symmetric(vertical: 8),
-          color: AppColors.surface,
+          color: context.auraTheme.surface,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -176,10 +176,10 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isSelected ? AppColors.primary : AppColors.border,
+                        color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                         width: isSelected ? 1.5 : 1.0,
                       ),
-                      color: isSelected ? AppColors.primary.withOpacity(0.08) : AppColors.background,
+                      color: isSelected ? context.auraTheme.primary.withOpacity(0.08) : context.auraTheme.background,
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -189,7 +189,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                            color: isSelected ? AppColors.primary : AppColors.textSecondary,
+                            color: isSelected ? context.auraTheme.primary : context.auraTheme.textSecondary,
                           ),
                         ),
                       ],
@@ -213,12 +213,12 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.border),
-                    color: AppColors.surface,
+                    border: Border.all(color: context.auraTheme.border),
+                    color: context.auraTheme.surface,
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 28),
+                      Icon(Icons.local_fire_department_rounded, color: context.auraTheme.primary, size: 28),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -226,12 +226,12 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                           children: [
                             Text(
                               l10n.homeCaloriesLeft.split(' ')[0],
-                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                              style: TextStyle(fontSize: 12, color: context.auraTheme.textSecondary),
                             ),
                             Text(
                               '${dayCalories.round()} kcal',
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                              style: TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
                             ),
                           ],
                         ),
@@ -246,7 +246,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 40),
                     child: Center(
-                      child: Text(l10n.noDataYet, style: const TextStyle(color: AppColors.textSecondary)),
+                      child: Text(l10n.noDataYet, style: TextStyle(color: context.auraTheme.textSecondary)),
                     ),
                   )
                 else
@@ -272,15 +272,15 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                       margin: const EdgeInsets.only(bottom: 12),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                        color: AppColors.surface,
+                        border: Border.all(color: context.auraTheme.border),
+                        color: context.auraTheme.surface,
                       ),
                       child: Material(
                         color: Colors.transparent,
                         child: ListTile(
                           leading: Checkbox(
                             value: isEaten,
-                            activeColor: AppColors.primary,
+                            activeColor: context.auraTheme.primary,
                             onChanged: (val) {
                               context.read<MealPlanBloc>().add(
                                     ToggleMealEatenEvent(
@@ -294,17 +294,17 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                             name,
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: context.auraTheme.textPrimary,
                               decoration: isEaten ? TextDecoration.lineThrough : null,
                             ),
                           ),
                           subtitle: Text(
                             '$typeLabel · ${servings.toStringAsFixed(1)} servings',
-                            style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 12, color: context.auraTheme.textSecondary),
                           ),
                           trailing: Text(
                             l10n.foodCaloriesPer(calories),
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textPrimary),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: context.auraTheme.textPrimary),
                           ),
                         ),
                       ),
@@ -325,7 +325,7 @@ class _MealPlansScreenState extends State<MealPlansScreen> {
                         icon: const Icon(Icons.refresh_rounded),
                         label: Text(l10n.mealPlanGenerate),
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.border),
+                          side: BorderSide(color: context.auraTheme.border),
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),

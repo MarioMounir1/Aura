@@ -291,7 +291,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                 height: 3,
                 margin: EdgeInsets.only(right: index < 3 ? 5 : 0),
                 decoration: BoxDecoration(
-                  color: isCompleted ? context.auraTheme.primary : AppColors.border,
+                  color: isCompleted ? context.auraTheme.primary : context.auraTheme.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -380,7 +380,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isSelected ? context.auraTheme.primary : AppColors.border,
+                    color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                     width: isSelected ? 1.6 : 1.1,
                   ),
                 ),
@@ -395,7 +395,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                       child: Icon(
                         opt['icon'] as IconData,
                         size: 18,
-                        color: isSelected ? Colors.white : context.auraTheme.textSecondary,
+                        color: isSelected ? context.auraTheme.onPrimary : context.auraTheme.textSecondary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -419,7 +419,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                                 decoration: BoxDecoration(
                                   color: isSelected
                                       ? context.auraTheme.primary.withValues(alpha: 0.12)
-                                      : AppColors.surface,
+                                      : context.auraTheme.surface,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -495,7 +495,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: isSelected ? context.auraTheme.primary : AppColors.border,
+                    color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                     width: isSelected ? 1.6 : 1.1,
                   ),
                 ),
@@ -544,7 +544,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                           return Container(
                             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                             decoration: BoxDecoration(
-                              color: isRest ? AppColors.surface : AppColors.borderMid,
+                              color: isRest ? context.auraTheme.surface : context.auraTheme.borderMid,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Center(
@@ -628,7 +628,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   color: isSelected ? context.auraTheme.surface : context.auraTheme.card,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? context.auraTheme.primary : AppColors.border,
+                    color: isSelected ? context.auraTheme.primary : context.auraTheme.border,
                     width: isSelected ? 1.5 : 1.0,
                   ),
                 ),
@@ -679,7 +679,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   style: GoogleFonts.inter(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : context.auraTheme.primary,
+                    color: isSelected ? context.auraTheme.onPrimary : context.auraTheme.primary,
                   ),
                 ),
               ),
@@ -711,9 +711,9 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: context.auraTheme.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.auraTheme.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -742,7 +742,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                       style: GoogleFonts.inter(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: context.auraTheme.onPrimary,
                       ),
                     ),
                   ),
@@ -757,7 +757,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: isRest ? AppColors.surface : AppColors.borderMid,
+                      color: isRest ? context.auraTheme.surface : context.auraTheme.borderMid,
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -791,7 +791,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
               labelStyle:
                   GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w600, color: context.auraTheme.primary),
               backgroundColor: context.auraTheme.surface,
-              side: const BorderSide(color: AppColors.borderMid, width: 1),
+              side: BorderSide(color: context.auraTheme.borderMid, width: 1),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               onPressed: () => _sendChatMessage(c),
             );
@@ -806,7 +806,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
           decoration: BoxDecoration(
             color: context.auraTheme.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.auraTheme.border),
           ),
           child: ListView.builder(
             controller: _scrollController,
@@ -839,13 +839,13 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   decoration: BoxDecoration(
                     color: msg.isUser ? context.auraTheme.primary : context.auraTheme.card,
                     borderRadius: BorderRadius.circular(12),
-                    border: msg.isUser ? null : Border.all(color: AppColors.border),
+                    border: msg.isUser ? null : Border.all(color: context.auraTheme.border),
                   ),
                   child: Text(
                     msg.text,
                     style: GoogleFonts.inter(
                       fontSize: 12,
-                      color: msg.isUser ? Colors.white : context.auraTheme.textPrimary,
+                      color: msg.isUser ? context.auraTheme.onPrimary : context.auraTheme.textPrimary,
                     ),
                   ),
                 ),
@@ -885,7 +885,7 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
                   color: context.auraTheme.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.send_rounded, color: Colors.white, size: 16),
+                child: Icon(Icons.send_rounded, color: context.auraTheme.onPrimary, size: 16),
               ),
             ),
           ],
@@ -916,17 +916,17 @@ class _WorkoutPlanWizardState extends State<WorkoutPlanWizard> {
           child: ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: context.auraTheme.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: context.auraTheme.onPrimary,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
             onPressed: onPressed,
             child: isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    child: CircularProgressIndicator(strokeWidth: 2, color: context.auraTheme.onPrimary),
                   )
                 : Text(
                     label,
