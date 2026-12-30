@@ -17,6 +17,7 @@ import 'package:aura/features/premium/presentation/custom_paywall_sheet.dart';
 import 'package:aura/features/profile/domain/repositories/profile_repository.dart';
 import 'package:aura/features/profile/presentation/bloc/profile_bloc.dart';
 import 'package:aura/features/profile/presentation/bloc/profile_event.dart';
+import 'package:aura/features/profile/presentation/bloc/profile_state.dart';
 
 class _FakeProfileRepository implements ProfileRepository {
   Map<String, dynamic> user;
@@ -170,7 +171,57 @@ void main() {
         const Duration(minutes: 15),
       );
       expect(AdMobInterstitialHelper.maxAdsPerDay, 2);
+    });
+
+    test('no full-screen ads on the first day or before the profile loads', () {
+      addTearDown(() => AdMobInterstitialHelper.accountCreatedAt = null);
+      final now = DateTime.now();
+
+      AdMobInterstitialHelper.accountCreatedAt = null;
+      expect(AdMobInterstitialHelper.canShowAdNow, isFalse);
+      AdMobInterstitialHelper.accountCreatedAt =
+          now.subtract(const Duration(hours: 23));
+      expect(AdMobInterstitialHelper.canShowAdNow, isFalse);
+      AdMobInterstitialHelper.accountCreatedAt =
+          now.subtract(const Duration(hours: 25));
       expect(AdMobInterstitialHelper.canShowAdNow, isTrue);
+    });
+
+    test('ProfileBloc passes the account date to the ad rule', () async {
+      addTearDown(() => AdMobInterstitialHelper.accountCreatedAt = null);
+      final repo = _FakeProfileRepository()
+        ..user['createdAt'] = '2026-01-02T03:04:05.000Z';
+      final bloc = ProfileBloc(repository: repo)..add(LoadProfile());
+      addTearDown(bloc.close);
+      await expectLater(bloc.stream, emitsThrough(isA<ProfileLoaded>()));
+      expect(AdMobInterstitialHelper.accountCreatedAt,
+          DateTime.utc(2026, 1, 2, 3, 4, 5));
+    });
+
+    testWidgets('payment screen text fits on a narrow phone with large text',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 700);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.6)),
+          child: child!,
+        ),
+        home: const Scaffold(body: CustomPaywallSheet()),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final terms = find.textContaining('free trial, then');
+      expect(terms, findsNWidgets(2));
+      for (final (i, price) in [r'$20/year', r'$5/month'].indexed) {
+        final priceBox = tester.getRect(find.text(price, findRichText: true));
+        expect(tester.getRect(terms.at(i)).top,
+            greaterThanOrEqualTo(priceBox.bottom));
+      }
+      expect(find.byTooltip('Close'), findsOneWidget);
     });
 
     testWidgets(

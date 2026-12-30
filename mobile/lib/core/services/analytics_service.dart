@@ -35,7 +35,7 @@ class AnalyticsService {
 
   Future<void> coachLimitHit() => _log('coach_limit_hit');
 
-  /// trigger: scan_limit | coach_limit | first_scan | settings | banner | other
+  /// trigger: scan_limit | coach_limit | settings | banner | other
   Future<void> paywallViewed({required String trigger}) =>
       _log('paywall_viewed', {'trigger': trigger});
 

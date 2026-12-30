@@ -24,6 +24,13 @@ class AdMobInterstitialHelper {
   static const Duration minCooldown = Duration(minutes: 15);
   static const int maxAdsPerDay = 2;
 
+  /// No full-screen ads until the account is this old.
+  static const Duration adFreePeriod = Duration(hours: 24);
+
+  /// When the signed-in account was created. Null means unknown, and then no
+  /// full-screen ad is shown. ProfileBloc keeps this up to date.
+  static DateTime? accountCreatedAt;
+
   static DateTime? _lastShownAt;
   static String? _shownDateKey;
   static int _shownCountToday = 0;
@@ -49,8 +56,13 @@ class AdMobInterstitialHelper {
   }
 
   /// Checks whether showing a full-screen interstitial ad right now is allowed
-  /// under the anti-fatigue cooldown (15 min) and daily cap (2/day).
+  /// under the first-day rule, the cooldown (15 min) and daily cap (2/day).
   static bool get canShowAdNow {
+    final createdAt = accountCreatedAt;
+    if (createdAt == null ||
+        DateTime.now().difference(createdAt) < adFreePeriod) {
+      return false;
+    }
     final today = _todayKey();
     if (_shownDateKey != today) {
       _shownDateKey = today;
@@ -111,7 +123,7 @@ class AdMobInterstitialHelper {
 
     if (!canShowAdNow) {
       debugPrint(
-        'ℹ️ Skipping AdMob Interstitial (cooldown or 2/day cap active to prevent ad fatigue).',
+        'ℹ️ Skipping AdMob Interstitial (first day, cooldown or 2/day cap).',
       );
       onCompleted?.call();
       return;

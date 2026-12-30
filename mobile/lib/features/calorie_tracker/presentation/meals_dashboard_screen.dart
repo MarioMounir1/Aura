@@ -753,29 +753,13 @@ class _MealsDashboardState extends State<MealsDashboard> {
     logs = mergedList;
   }
 
-  String? _lastCompletedScanType;
-
-  Future<void> _fetchQuota({String? checkLimitForType}) async {
+  Future<void> _fetchQuota() async {
     try {
       final quota = await _llamaService.fetchAiUsage();
       if (mounted) {
         setState(() {
           _quota = quota;
         });
-        if (checkLimitForType != null && !quota.isPremium) {
-          final isNowExceeded = checkLimitForType == 'camera'
-              ? quota.isCameraExceeded
-              : checkLimitForType == 'gallery'
-                  ? quota.isGalleryExceeded
-                  : checkLimitForType == 'barcode'
-                      ? quota.isBarcodeExceeded
-                      : false;
-          if (isNowExceeded) {
-            AnalyticsService.instance.scanLimitHit(source: checkLimitForType);
-            PurchaseService.instance
-                .presentPaywall(context, trigger: 'scan_limit');
-          }
-        }
       }
     } catch (e) {
       debugPrint('Quota fetch error: $e');
@@ -1082,7 +1066,6 @@ class _MealsDashboardState extends State<MealsDashboard> {
           await _llamaService.scanMealImage(_selectedImage!, scanType);
 
       if (!mounted) return;
-      _lastCompletedScanType = scanType;
       setState(() {
         _llamaResult = result;
         _layoutState = LayoutState.resultLoaded;
@@ -1092,10 +1075,6 @@ class _MealsDashboardState extends State<MealsDashboard> {
         calories: result.mealAnalysis.calories,
       );
       _fetchQuota();
-      PurchaseService.instance.maybeShowFirstScanPaywall(
-        context,
-        isPremium: _quota?.isPremium ?? false,
-      );
     } on LlamaApiException catch (e) {
       if (!mounted) return;
       if (e.message.toLowerCase().contains('limit') ||
@@ -1333,7 +1312,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
     } catch (_) {}
     await _fetchTodayMeals();
-    await _fetchQuota(checkLimitForType: _lastCompletedScanType);
+    await _fetchQuota();
   }
 
   Future<void> _discardResult() async {
@@ -2156,7 +2135,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
     } catch (_) {}
     await _fetchTodayMeals();
-    await _fetchQuota(checkLimitForType: 'barcode');
+    await _fetchQuota();
   }
 
   Future<BarcodeProduct?> _promptForBarcodeEstimation(

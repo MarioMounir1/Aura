@@ -11,7 +11,6 @@ import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:purchases_ui_flutter/purchases_ui_flutter.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/analytics_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/widgets/ad_banner.dart';
 import '../../../profile/presentation/bloc/profile_bloc.dart';
 import '../../../profile/presentation/bloc/profile_event.dart';
@@ -216,10 +215,14 @@ class PurchaseService {
   /// Present the custom Flutter Paywall BottomSheet.
   /// If the purchase is successful, syncs to backend and refreshes profile.
   /// If the user dismisses the paywall without subscribing (stays on Free Tier),
-  /// displays a full-screen Google AdMob Interstitial Ad.
+  /// displays a full-screen Google AdMob Interstitial Ad (never on the
+  /// account's first day).
   ///
-  /// [trigger] says what opened it (scan_limit, coach_limit, first_scan,
-  /// settings, banner, other) and is used for analytics + headline copy.
+  /// Only call this when the user asked for something Premium: a scan or coach
+  /// message with none left, a locked feature, or the upgrade buttons.
+  ///
+  /// [trigger] says what opened it (scan_limit, coach_limit, settings,
+  /// banner, other) and is used for analytics + headline copy.
   Future<bool> presentPaywall(
     BuildContext context, {
     bool showAdOnDismiss = true,
@@ -241,21 +244,6 @@ class PurchaseService {
       return subscribed;
     }
     return false;
-  }
-
-  static const _firstScanPaywallKey = 'paywall_after_first_scan_shown';
-
-  /// Show the paywall once, right after a free user's first successful scan
-  /// (a "value moment"). Never on first launch. No interstitial ad on dismiss.
-  Future<void> maybeShowFirstScanPaywall(BuildContext context, {required bool isPremium}) async {
-    if (isPremium) return;
-    final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_firstScanPaywallKey) ?? false) return;
-    await prefs.setBool(_firstScanPaywallKey, true);
-    // Let the user see their result first.
-    await Future<void>.delayed(const Duration(milliseconds: 2500));
-    if (!context.mounted) return;
-    await presentPaywall(context, showAdOnDismiss: false, trigger: 'first_scan');
   }
 
   /// Handle entitlement updates from RevenueCat and sync expired trials to backend

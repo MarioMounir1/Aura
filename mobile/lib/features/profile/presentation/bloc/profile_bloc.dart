@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/widgets/ad_banner.dart';
 import '../../../premium/data/services/purchase_service.dart';
 import '../../domain/repositories/profile_repository.dart';
 import 'profile_event.dart';
@@ -26,6 +27,18 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     _premiumSubscription = PurchaseService.instance.premiumStream.listen((isPremium) {
       add(UpdatePremiumStatus(isPremium));
     });
+  }
+
+  @override
+  void onChange(Change<ProfileState> change) {
+    super.onChange(change);
+    final next = change.nextState;
+    if (next is ProfileLoaded) {
+      AdMobInterstitialHelper.accountCreatedAt =
+          DateTime.tryParse(next.user['createdAt']?.toString() ?? '');
+    } else if (next is ProfileInitial) {
+      AdMobInterstitialHelper.accountCreatedAt = null;
+    }
   }
 
   Future<void> _onLoadProfile(

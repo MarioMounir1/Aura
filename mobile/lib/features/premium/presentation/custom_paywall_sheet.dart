@@ -19,7 +19,7 @@ import 'creator_code_field.dart';
 class CustomPaywallSheet extends StatefulWidget {
   const CustomPaywallSheet({super.key, this.trigger = 'other'});
 
-  /// What opened the paywall (scan_limit, coach_limit, first_scan, settings…). Analytics only.
+  /// What opened the paywall (scan_limit, coach_limit, settings…). Analytics only.
   final String trigger;
 
   @override
@@ -277,8 +277,10 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.only(right: 12.0),
-                child: IconButton(
-                  icon: Icon(Icons.close_rounded, color: context.auraTheme.textSecondary, size: 24),
+                child: IconButton.filledTonal(
+                  tooltip: 'Close',
+                  style: IconButton.styleFrom(backgroundColor: context.auraTheme.card),
+                  icon: Icon(Icons.close_rounded, color: context.auraTheme.textPrimary, size: 24),
                   onPressed: () => Navigator.pop(context, false),
                 ),
               ),
@@ -421,7 +423,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     const SizedBox(height: 12),
                     Text(
                       finePrint,
-                      style: GoogleFonts.inter(color: context.auraTheme.textSecondary, fontSize: 12, height: 1.35),
+                      style: GoogleFonts.inter(color: context.auraTheme.textPrimary, fontSize: 13, height: 1.35),
                       textAlign: TextAlign.center,
                     ),
                     if (_offeringsError != null) ...[
@@ -449,8 +451,6 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
         return "You've used today's free scans";
       case 'coach_limit':
         return "You've used today's free coach messages";
-      case 'first_scan':
-        return 'Nice! Keep the momentum going';
       default:
         return 'Unlock Aura Premium';
     }
@@ -564,52 +564,53 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                   size: 22,
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: GoogleFonts.sora(
-                          color: context.auraTheme.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: GoogleFonts.inter(
-                          color: context.auraTheme.textSecondary,
-                          fontSize: 12.5,
-                        ),
-                      ),
-                    ],
+                Text(
+                  title,
+                  style: GoogleFonts.sora(
+                    color: context.auraTheme.textPrimary,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
                   ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      priceText,
-                      style: GoogleFonts.sora(
-                        color: context.auraTheme.primary,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 22,
+                const SizedBox(width: 12),
+                // Long prices and large system text shrink instead of overflowing.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text.rich(
+                      TextSpan(
+                        text: priceText,
+                        style: GoogleFonts.sora(
+                          color: context.auraTheme.primary,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 22,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: periodText,
+                            style: GoogleFonts.inter(
+                              color: context.auraTheme.textSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      periodText,
-                      style: GoogleFonts.inter(
-                        color: context.auraTheme.textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            // On its own line, so the price after the trial has room.
+            Text(
+              subtitle,
+              style: GoogleFonts.inter(
+                color: context.auraTheme.textPrimary,
+                fontSize: 13,
+                height: 1.35,
+              ),
             ),
             if (comparisonText != null) ...[
               const SizedBox(height: 8),
