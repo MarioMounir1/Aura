@@ -273,6 +273,10 @@ class RoutineCatalogue {
 
   static List<RoutineSuggestion> forDays(int days) {
     switch (days) {
+      case 1:
+        return _1day;
+      case 2:
+        return _2day;
       case 3:
         return _3day;
       case 4:
@@ -285,6 +289,24 @@ class RoutineCatalogue {
         return _3day;
     }
   }
+
+  static const List<RoutineSuggestion> _1day = [
+    RoutineSuggestion(
+      name: 'Full Body (1 Day)',
+      splitType: 'full_body_1',
+      tagline: 'One full-body session a week.',
+      breakdown: ['Full Body A', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest', 'Rest'],
+    ),
+  ];
+
+  static const List<RoutineSuggestion> _2day = [
+    RoutineSuggestion(
+      name: 'Full Body (2 Days)',
+      splitType: 'full_body_2',
+      tagline: 'Two full-body sessions a week, with rest in between.',
+      breakdown: ['Full Body A', 'Rest', 'Rest', 'Full Body B', 'Rest', 'Rest', 'Rest'],
+    ),
+  ];
 
   static const List<RoutineSuggestion> _3day = [
     RoutineSuggestion(

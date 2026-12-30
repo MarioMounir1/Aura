@@ -23,6 +23,7 @@ import 'widgets/log_food_sheet.dart';
 import 'widgets/favorites_sheet.dart';
 import '../data/services/meal_shortcuts_service.dart';
 import 'home_shell_screen.dart';
+import '../../../core/services/notification_service.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -380,6 +381,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
   // ── Scanner State machine ─────────────────────────────────
   LayoutState _layoutState = LayoutState.idle;
   LlamaMealResponse? _llamaResult;
+  String? _scanMeal; // the meal "Log Breakfast" is scanning for
   // ignore: unused_field
   String? _errorMessage;
   File? _selectedImage;
@@ -425,6 +427,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
     _loadFavorites();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _startFirstScan();
       try {
         final profileBloc = context.read<ProfileBloc>();
         if (profileBloc.state is! ProfileLoaded) {
@@ -494,7 +497,19 @@ class _MealsDashboardState extends State<MealsDashboard> {
     }
   }
 
+  /// Setup holds the notification request back until there is a meal to
+  /// remind about. Every way of saving one ends up here.
+  Future<void> _askForNotificationsAfterFirstMeal() async {
+    if (logs.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    const key = HomeShellScreen.askNotificationsAfterMealKey;
+    if (prefs.getBool(key) != true) return;
+    await prefs.remove(key);
+    await NotificationService().requestPermissions();
+  }
+
   Future<void> _saveTodayLogsToPrefs() async {
+    _askForNotificationsAfterFirstMeal();
     try {
       final prefs = await SharedPreferences.getInstance();
       final todayKey = _todayDateKey();
@@ -655,9 +670,11 @@ class _MealsDashboardState extends State<MealsDashboard> {
             final id = item['id']?.toString() ??
                 DateTime.now().millisecondsSinceEpoch.toString();
             final cleanNameKey = foodName.toLowerCase().trim();
+            // Picked for this very entry, so it beats what the same food was
+            // logged as another time.
             final cachedCat = prefs.getString('meal_cat_$id') ??
-                prefs.getString('meal_cat_$cleanNameKey') ??
-                (item['mealType'] as String?);
+                (item['mealType'] as String?) ??
+                prefs.getString('meal_cat_$cleanNameKey');
 
             fetchedEntries.add(MealEntry(
               id: id,
@@ -1027,7 +1044,73 @@ class _MealsDashboardState extends State<MealsDashboard> {
   // â”€â”€ Image Pick & Upload â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   bool _isPickingImage = false;
 
-  Future<void> _pickAndAnalyze(ImageSource source) async {
+  /// Runs what was picked on the last setup screen, once.
+  void _startFirstScan() {
+    final choice = HomeShellScreen.firstScan;
+    HomeShellScreen.firstScan = null;
+    switch (choice) {
+      case FirstScan.camera:
+        _pickAndAnalyze(ImageSource.camera);
+      case FirstScan.gallery:
+        _pickAndAnalyze(ImageSource.gallery);
+      case FirstScan.sample:
+        _showSampleMeal();
+      case null:
+        break;
+    }
+  }
+
+  static const _sampleMeal = LlamaMealResponse(
+    saved: false,
+    success: true,
+    source: 'sample',
+    mealAnalysis: LlamaMealAnalysis(
+      detectedFood: 'Grilled chicken, rice and salad',
+      calories: 560,
+      protein: 42,
+      carbs: 58,
+      fats: 17,
+    ),
+    llamaRecommendation: LlamaRecommendation(triggerWarning: false, message: ''),
+  );
+
+  /// Shows what a scan looks like. Nothing is sent or saved, and no free scan
+  /// is used.
+  void _showSampleMeal() {
+    setState(() {
+      _selectedImage = null;
+      _llamaResult = _sampleMeal;
+      _layoutState = LayoutState.resultLoaded;
+    });
+  }
+
+  void _showPhotoSourceSheet() {
+    final t = context.auraTheme;
+    showLogFoodSheet(
+      context,
+      title: 'Scan a Meal',
+      featured: [
+        LogFoodOption(
+          icon: Icons.photo_camera_rounded,
+          tint: t.primary,
+          title: 'Take photo',
+          subtitle: 'Of the meal in front of you',
+          onSelected: () => _pickAndAnalyze(ImageSource.camera),
+        ),
+        LogFoodOption(
+          icon: Icons.photo_library_rounded,
+          tint: t.fats,
+          title: 'Pick from gallery',
+          subtitle: 'A photo you already took',
+          onSelected: () => _pickAndAnalyze(ImageSource.gallery),
+        ),
+      ],
+    );
+  }
+
+  /// [meal] is the meal the user chose to log. Without one, the food and the
+  /// time of day decide.
+  Future<void> _pickAndAnalyze(ImageSource source, {String? meal}) async {
     final scanType = source == ImageSource.camera ? 'camera' : 'gallery';
 
     if (_quota != null) {
@@ -1056,6 +1139,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       }
 
       setState(() {
+        _scanMeal = meal;
         _selectedImage = File(picked.path);
         _layoutState = LayoutState.processing;
         _llamaResult = null;
@@ -1362,7 +1446,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
   // â”€â”€ Manual Macro Log Bottom Sheet â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-  void _showManualLogSheet() {
+  void _showManualLogSheet({String? meal}) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1370,6 +1454,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
       backgroundColor: Colors.transparent,
       builder: (ctx) => _ManualLogSheet(
         service: _manualService,
+        initialCategory: meal,
         onSaved: (entry) => _onMealsChanged(() => logs.insert(0, entry)),
       ),
     );
@@ -1602,23 +1687,26 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
   void _showQuickLogChoiceSheet() {
     final t = context.auraTheme;
+    // Fixed when the sheet opens: what the title says is what gets saved.
+    final meal = _nextMealName();
     showLogFoodSheet(
       context,
-      title: 'Log ${_nextMealName()}',
+      title: 'Log $meal',
       featured: [
         LogFoodOption(
           icon: Icons.photo_camera_rounded,
           tint: t.primary,
           title: 'Take Photo',
           subtitle: 'AI estimates calories and macros',
-          onSelected: () => _pickAndAnalyze(ImageSource.camera),
+          onSelected: () => _pickAndAnalyze(ImageSource.camera, meal: meal),
         ),
         LogFoodOption(
           icon: Icons.search_rounded,
           tint: t.protein,
           title: 'Search Foods',
           subtitle: 'Find a food by name',
-          onSelected: () => Navigator.of(context).pushNamed('/foods/search'),
+          onSelected: () => Navigator.of(context)
+              .pushNamed('/foods/search', arguments: meal.toLowerCase()),
         ),
       ],
       more: [
@@ -1627,7 +1715,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
           tint: t.carbs,
           title: 'Favorites',
           subtitle: 'Log a saved meal again',
-          onSelected: _openFavorites,
+          onSelected: () => _openFavorites(meal),
         ),
         LogFoodOption(
           icon: Icons.content_copy_rounded,
@@ -1641,21 +1729,21 @@ class _MealsDashboardState extends State<MealsDashboard> {
           tint: t.carbs,
           title: 'Scan Barcode',
           subtitle: 'For packaged food',
-          onSelected: _scanBarcode,
+          onSelected: () => _scanBarcode(meal: meal),
         ),
         LogFoodOption(
           icon: Icons.photo_library_rounded,
           tint: t.fats,
           title: 'Choose from Library',
           subtitle: 'Analyze a photo you already took',
-          onSelected: () => _pickAndAnalyze(ImageSource.gallery),
+          onSelected: () => _pickAndAnalyze(ImageSource.gallery, meal: meal),
         ),
         LogFoodOption(
           icon: Icons.edit_rounded,
           tint: t.textSecondary,
           title: 'Enter Manually',
           subtitle: 'Type in calories and macros',
-          onSelected: _showManualLogSheet,
+          onSelected: () => _showManualLogSheet(meal: meal),
         ),
       ],
     );
@@ -1711,21 +1799,27 @@ class _MealsDashboardState extends State<MealsDashboard> {
     }
   }
 
-  void _openFavorites() {
+  void _openFavorites(String meal) {
     showFavoritesSheet(
       context,
       service: _shortcuts,
-      onLog: _logFavorite,
+      onLog: (f) => _logFavorite(f, meal),
       onRemoved: (f) {
         if (mounted) setState(() => _favoriteIdsByName.remove(f.mealName));
       },
     );
   }
 
-  Future<void> _logFavorite(FavoriteMeal f) async {
+  /// The meal chosen for a food, for the lists that only know it by name.
+  Future<void> _rememberMeal(String foodName, String meal) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('meal_cat_${foodName.toLowerCase().trim()}', meal);
+  }
+
+  Future<void> _logFavorite(FavoriteMeal f, String meal) async {
     try {
-      await _shortcuts.logFavorite(f.id,
-          mealType: _nextMealName().toLowerCase());
+      await _shortcuts.logFavorite(f.id, mealType: meal.toLowerCase());
+      await _rememberMeal(f.mealName, meal);
       _snack('Logged ${f.mealName}');
       _refreshAfterLogging();
     } catch (_) {
@@ -1833,8 +1927,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
             children: [
               const SizedBox(height: AppSpace.lg),
               // 1. Header (iOS large title)
-              TodayHeader(
-                  onCameraTap: () => _pickAndAnalyze(ImageSource.camera)),
+              TodayHeader(onCameraTap: _showPhotoSourceSheet),
               const SizedBox(height: AppSpace.xl),
 
               // 2. Signature: macro ring
@@ -1968,6 +2061,13 @@ class _MealsDashboardState extends State<MealsDashboard> {
           key: const ValueKey('result'),
           llamaResult: _llamaResult!,
           selectedImage: _selectedImage,
+          initialCategory: _scanMeal,
+          onScanOwnMeal: identical(_llamaResult, _sampleMeal)
+              ? () {
+                  _discardResult();
+                  _showPhotoSourceSheet();
+                }
+              : null,
           tipFor: (calories, protein, carbs, fats) => scanTip(
             calories: calories,
             protein: protein,
@@ -1999,7 +2099,7 @@ class _MealsDashboardState extends State<MealsDashboard> {
 
   // ——— Barcode Scanner Flow ——————————————————————————————————————
 
-  Future<void> _scanBarcode() async {
+  Future<void> _scanBarcode({String? meal}) async {
     if (_quota != null && _quota!.isBarcodeExceeded) {
       _showUpgradeDialog('barcode', _quota!);
       return;
@@ -2101,12 +2201,14 @@ class _MealsDashboardState extends State<MealsDashboard> {
       builder: (ctx) => BarcodeConfirmationSheet(
         product: product!,
         service: _barcodeService,
+        mealType: meal?.toLowerCase(),
       ),
     );
 
     if (serving == null || !mounted) return;
 
     // Step 5: Add to today's feed
+    if (meal != null) await _rememberMeal(serving.product.productName, meal);
     final entry = MealEntry(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       foodName: serving.product.productName,
@@ -2120,8 +2222,9 @@ class _MealsDashboardState extends State<MealsDashboard> {
       createdAt: DateTime.now(),
       source: 'barcode',
       ingredientsBreakdown: const [],
-      mealCategory: MealCategoryHelper.detectCategory(
-          serving.product.productName, DateTime.now()),
+      mealCategory: meal ??
+          MealCategoryHelper.detectCategory(
+              serving.product.productName, DateTime.now()),
     );
 
     setState(() {

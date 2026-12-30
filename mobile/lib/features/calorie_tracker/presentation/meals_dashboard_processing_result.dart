@@ -649,6 +649,12 @@ class _ResultCardWidget extends StatefulWidget {
   final LlamaMealResponse llamaResult;
   final File? selectedImage;
 
+  /// The meal being logged, when "Log Breakfast" started this scan.
+  final String? initialCategory;
+
+  /// Set for the sample meal, which can only lead to a real scan.
+  final VoidCallback? onScanOwnMeal;
+
   /// Coach line for the meal as currently edited and portioned.
   final ({String text, bool isWarning})? Function(
       int calories, int protein, int carbs, int fats) tipFor;
@@ -661,6 +667,8 @@ class _ResultCardWidget extends StatefulWidget {
     super.key,
     required this.llamaResult,
     this.selectedImage,
+    this.initialCategory,
+    this.onScanOwnMeal,
     required this.tipFor,
     this.onLogWithResult,
     required this.onLog,
@@ -678,7 +686,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
   int? _editedProtein;
   int? _editedCarbs;
   int? _editedFats;
-  String? _selectedCategory;
+  late String? _selectedCategory = widget.initialCategory;
   bool _isSharing = false;
 
   Future<void> _shareResult(BuildContext btnCtx, int calories, int protein,
@@ -1187,9 +1195,33 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
       ]);
     }
 
+    final isSample = widget.onScanOwnMeal != null;
+
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (isSample)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(AppSpace.lg),
+            decoration: BoxDecoration(
+              color: theme.warning.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(color: theme.warning.withValues(alpha: 0.5)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.info_outline_rounded, color: theme.warning),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Text(
+                    'Sample meal. This is an example and is not saved to your day.',
+                    style: AppType.body.copyWith(color: theme.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+          ),
         // ——— 1. PHOTO HEADER WITH FLOATING ANNOTATION TAGS ———————————————————
         if (widget.selectedImage != null)
           ClipRRect(
@@ -1303,7 +1335,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    if (!isSample) Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         // Category Badge (Interactive — tap to change)
@@ -1393,12 +1425,12 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    if (!isSample) const SizedBox(height: 10),
                     // Tappable Meal Name
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
-                        onTap: () => _editFoodName(context),
+                        onTap: isSample ? null : () => _editFoodName(context),
                         borderRadius: BorderRadius.circular(12),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1414,8 +1446,8 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Container(
+                              if (!isSample) const SizedBox(width: 8),
+                              if (!isSample) Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
                                   color: theme.surface,
@@ -1450,7 +1482,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             icon: Icons.local_fire_department_rounded,
                             iconColor: context.auraTheme.success,
                             theme: theme,
-                            onTap: () => _editMacro(context, 'Calories',
+                            onTap: isSample ? null : () => _editMacro(context, 'Calories',
                                 _calories, (v) => _editedCalories = v),
                           ),
                         ),
@@ -1462,7 +1494,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             icon: Icons.grain_rounded,
                             iconColor: context.auraTheme.carbs,
                             theme: theme,
-                            onTap: () => _editMacro(context, 'Carbs', _carbs,
+                            onTap: isSample ? null : () => _editMacro(context, 'Carbs', _carbs,
                                 (v) => _editedCarbs = v),
                           ),
                         ),
@@ -1478,7 +1510,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             icon: Icons.fitness_center_rounded,
                             iconColor: context.auraTheme.protein,
                             theme: theme,
-                            onTap: () => _editMacro(context, 'Protein',
+                            onTap: isSample ? null : () => _editMacro(context, 'Protein',
                                 _protein, (v) => _editedProtein = v),
                           ),
                         ),
@@ -1490,7 +1522,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                             icon: Icons.opacity_rounded,
                             iconColor: context.auraTheme.fats,
                             theme: theme,
-                            onTap: () => _editMacro(
+                            onTap: isSample ? null : () => _editMacro(
                                 context, 'Fats', _fats, (v) => _editedFats = v),
                           ),
                         ),
@@ -1629,7 +1661,7 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
               const SizedBox(height: 12),
 
               // ——— Share card ————————————————————————————————
-              Padding(
+              if (!isSample) Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Builder(
                   builder: (btnCtx) => TextButton.icon(
@@ -1655,9 +1687,9 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
                 ),
               ),
 
-              const SizedBox(height: 8),
+              if (!isSample) const SizedBox(height: 8),
 
-              Center(
+              if (!isSample) Center(
                 child: TextButton.icon(
                   onPressed: widget.onDiscard,
                   icon: Icon(Icons.delete_outline,
@@ -1689,7 +1721,27 @@ class _ResultCardWidgetState extends State<_ResultCardWidget> {
         // Pinned, with bottom room for the shell's floating tab bar.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 92),
-          child: Row(
+          child: isSample
+              ? Row(
+                  children: [
+                    Expanded(
+                      child: AppButton.secondary(
+                        label: 'Close',
+                        icon: Icons.close_rounded,
+                        onPressed: widget.onDiscard,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppButton.primary(
+                        label: 'Scan my meal',
+                        icon: Icons.photo_camera_rounded,
+                        onPressed: widget.onScanOwnMeal!,
+                      ),
+                    ),
+                  ],
+                )
+              : Row(
             children: [
               // Fix Results (Opens complete edit modal)
               Expanded(

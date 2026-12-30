@@ -12,6 +12,7 @@ import { addDays, localDate, localDayBounds, startOfLocalDay, weekdayIndex } fro
 import { z } from "zod";
 import type { WorkoutSession } from "@prisma/client";
 import prisma from "../services/prisma.service";
+import { EQUIPMENT_LEVELS, fitToEquipment } from "../config/exercise-list";
 import { COMPLETED_SESSION, WorkoutService } from "../services/workout.service";
 import { generateWorkoutCoachNote, generateExerciseCoachNote, generateRoutineRecommendationNote, generateSwapSuggestionNote, generateWorkoutSummaryNote, generateOvertrainingNote, interpretSessionRequest, generateWeeklyRecapNote, generateExerciseAlternatives, generateSessionRecommendations, generateExerciseFormGuide } from "../services/coach.service";
 import { sendPostWorkoutReplenishNotification, sendPlateauAlertNotification } from "../services/notification.service";
@@ -55,9 +56,10 @@ interface CurrentSession {
 // ── Zod Schemas ────────────────────────────────────────────
 
 const SetupSchema = z.object({
-  daysPerWeek: z.number().int().min(3).max(6),
+  daysPerWeek: z.number().int().min(1).max(6),
   splitType:   z.string().min(1).max(80),
   splitName:   z.string().min(1).max(120),
+  equipment:   z.enum(EQUIPMENT_LEVELS).optional(), // left out = keep what is saved
 });
 
 const StartSessionSchema = z.object({ 
@@ -110,7 +112,7 @@ const SaveSessionSchema = z
   .refine((w) => w.endedAt >= w.startedAt, "endedAt is before startedAt");
 
 // ── Static exercise catalogue per day type (Standard 5 Exercises Per Session) ──
-const DAY_EXERCISES: Record<string, SessionExercise[]> = {
+export const DAY_EXERCISES: Record<string, SessionExercise[]> = {
   "Push": [
     { name: "Barbell Bench Press", targetSets: 3, muscleGroup: "Chest · Triceps", lastWeekWeight: 80, lastWeekReps: 8 },
     { name: "Incline Dumbbell Press", targetSets: 3, muscleGroup: "Upper Chest", lastWeekWeight: 32, lastWeekReps: 10 },
@@ -286,11 +288,28 @@ const DAY_EXERCISES: Record<string, SessionExercise[]> = {
     { name: "Lunges", targetSets: 3, muscleGroup: "Glutes", lastWeekWeight: 20, lastWeekReps: 12 },
     { name: "Dumbbell Shoulder Press", targetSets: 3, muscleGroup: "Shoulders", lastWeekWeight: 22, lastWeekReps: 12 },
   ],
+  // For people who train once or twice a week
+  "Full Body A": [
+    { name: "Goblet Squat", targetSets: 3, muscleGroup: "Quads" },
+    { name: "Dumbbell Bench Press", targetSets: 3, muscleGroup: "Chest" },
+    { name: "Lat Pulldown", targetSets: 3, muscleGroup: "Lats" },
+    { name: "Romanian Deadlifts", targetSets: 3, muscleGroup: "Hamstrings" },
+    { name: "Dumbbell Shoulder Press", targetSets: 3, muscleGroup: "Shoulders" },
+  ],
+  "Full Body B": [
+    { name: "Leg Press", targetSets: 3, muscleGroup: "Quads" },
+    { name: "Incline Dumbbell Press", targetSets: 3, muscleGroup: "Upper Chest" },
+    { name: "Cable Row", targetSets: 3, muscleGroup: "Mid Back" },
+    { name: "Lunges", targetSets: 3, muscleGroup: "Glutes" },
+    { name: "Dumbbell Lateral Raises", targetSets: 3, muscleGroup: "Side Delts" },
+  ],
   "Rest": [],
 };
 
 // ── Static routine catalogue ───────────────────────────────
 const ROUTINE_CATALOGUE: Record<string, { description: string; days: string[] }> = {
+  full_body_1: { description: "1 full-body session a week",                               days: ["Full Body A", "Rest", "Rest", "Rest", "Rest", "Rest", "Rest"] },
+  full_body_2: { description: "2 full-body sessions a week, with rest in between",        days: ["Full Body A", "Rest", "Rest", "Full Body B", "Rest", "Rest", "Rest"] },
   full_body:    { description: "3 full-body sessions — all major muscle groups each day", days: ["Full Body (Heavy)", "Rest", "Full Body (Moderate)", "Rest", "Full Body (Light)", "Rest", "Rest"] },
   ppl_1x:      { description: "Classic PPL hit once per week — 3 dedicated sessions",    days: ["Push", "Pull", "Legs", "Rest", "Rest", "Rest", "Rest"] },
   upper_lower: { description: "Each muscle group 2× per week — optimal frequency",       days: ["Upper (Heavy)", "Lower (Heavy)", "Rest", "Upper (Volume)", "Lower (Volume)", "Rest", "Rest"] },
@@ -304,6 +323,8 @@ const ROUTINE_CATALOGUE: Record<string, { description: string; days: string[] }>
 
 // Friendly display names for each splitType key
 const ROUTINE_DISPLAY_NAMES: Record<string, string> = {
+  full_body_1:  "Full Body (1 Day)",
+  full_body_2:  "Full Body (2 Days)",
   full_body:    "Full Body Split",
   ppl_1x:       "Push / Pull / Legs",
   upper_lower:  "Upper / Lower Split",
@@ -317,12 +338,12 @@ const ROUTINE_DISPLAY_NAMES: Record<string, string> = {
 
 // Number of active training days for each split
 const SPLIT_DAY_COUNT: Record<string, number> = {
-  full_body: 3, ppl_1x: 3, upper_lower: 4, bro_split: 4,
+  full_body_1: 1, full_body_2: 2, full_body: 3, ppl_1x: 3, upper_lower: 4, bro_split: 4,
   ul_ppl: 5, bro_split_5: 5, ppl_2x: 6, arnold_split: 6, ppl_arnold: 6,
 };
 
 // Rank-1 recommendation per day count (deterministic, no Ollama needed)
-const RANK1_BY_DAYS: Record<number, string> = { 3: "full_body", 4: "upper_lower", 5: "ul_ppl", 6: "ppl_2x" };
+const RANK1_BY_DAYS: Record<number, string> = { 1: "full_body_1", 2: "full_body_2", 3: "full_body", 4: "upper_lower", 5: "ul_ppl", 6: "ppl_2x" };
 
 /**
  * Resolves a proposed plan change from AI-extracted fields.
@@ -435,6 +456,17 @@ function countStreak(sessions: { startedAt: Date }[], today: string, timeZone: s
     day = addDays(day, -1);
   }
   return streak;
+}
+
+// ── A day's exercises, using only the equipment the user has ──
+export function exercisesForDay(dayName: string, equipment?: string | null): SessionExercise[] {
+  const level = EQUIPMENT_LEVELS.find((e) => e === equipment) ?? "gym";
+  const template = (DAY_EXERCISES[dayName] ?? []).slice(0, 5);
+  return fitToEquipment(template, level).map(({ exercise, replacement }) =>
+    replacement
+      ? { name: replacement.name, muscleGroup: replacement.muscleGroup, targetSets: exercise.targetSets }
+      : { ...exercise }
+  );
 }
 
 // ── Fetch Session Data with historical context & overrides ────
@@ -594,7 +626,9 @@ async function fetchSessionData(
       dbId: we.exercise.id,
     }));
   } else {
-    rawList = (DAY_EXERCISES[todayDayName] ?? []).slice(0, 5).map((e) => ({ ...e }));
+    const { workoutEquipment } =
+      (await prisma.user.findUnique({ where: { id: userId }, select: { workoutEquipment: true } })) ?? {};
+    rawList = exercisesForDay(todayDayName, workoutEquipment);
   }
 
   const exercises = await Promise.all(
@@ -770,7 +804,13 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
     return;
   }
 
-  const { daysPerWeek, splitType, splitName } = parsed.data;
+  const { daysPerWeek, equipment } = parsed.data;
+  let { splitType, splitName } = parsed.data;
+  // Training once or twice a week must never end in a longer plan.
+  if (daysPerWeek <= 2 && SPLIT_DAY_COUNT[splitType] !== daysPerWeek) {
+    splitType = RANK1_BY_DAYS[daysPerWeek];
+    splitName = ROUTINE_DISPLAY_NAMES[splitType];
+  }
   const { id: userId, timeZone } = req.user!;
 
   const meta = ROUTINE_CATALOGUE[splitType] ?? {
@@ -788,6 +828,7 @@ export async function setupWorkoutRoutine(req: Request, res: Response): Promise<
         workoutSplitType: splitType,
         workoutSplitName: splitName,
         workoutConfiguredAt: configuredAt,
+        workoutEquipment: equipment,
       },
     });
 
@@ -1447,7 +1488,7 @@ export async function recommendWorkoutRoutine(req: Request, res: Response): Prom
     }
 
     const rawDays = parseInt(req.query.days as string, 10);
-    const days = isNaN(rawDays) ? 4 : Math.min(Math.max(rawDays, 3), 6);
+    const days = isNaN(rawDays) ? 4 : Math.min(Math.max(rawDays, 1), 6);
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -1472,7 +1513,19 @@ export async function recommendWorkoutRoutine(req: Request, res: Response): Prom
 
     let items: SplitItem[] = [];
 
-    if (days === 3) {
+    if (days <= 2) {
+      const splitType = RANK1_BY_DAYS[days];
+      items = [
+        {
+          name: ROUTINE_DISPLAY_NAMES[splitType],
+          splitType,
+          tagline: ROUTINE_CATALOGUE[splitType].description,
+          breakdown: ROUTINE_CATALOGUE[splitType].days,
+          reasonTag: "Best Fit: Trains your whole body in few sessions",
+          rank: 1,
+        },
+      ];
+    } else if (days === 3) {
       if (exp === "new") {
         items = [
           {

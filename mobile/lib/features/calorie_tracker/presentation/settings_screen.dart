@@ -37,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _nameController = TextEditingController();
   final _ageController = TextEditingController();
   final _weightController = TextEditingController();
+  final _targetWeightController = TextEditingController();
   final _heightController = TextEditingController();
   final _inchesController = TextEditingController();
   final _calorieGoalController = TextEditingController();
@@ -71,6 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _nameController,
       _ageController,
       _weightController,
+      _targetWeightController,
       _heightController,
       _inchesController,
       _calorieGoalController,
@@ -165,6 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _nameController.dispose();
     _ageController.dispose();
     _weightController.dispose();
+    _targetWeightController.dispose();
     _heightController.dispose();
     _inchesController.dispose();
     _calorieGoalController.dispose();
@@ -177,6 +180,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// old values back. What the user is still editing stays as they typed it.
   void _showProfile(Map<String, dynamic> user, UnitSystem units) {
     final weightKg = _isEdited(_weightController) ? _typedWeightKg() : null;
+    final targetKg =
+        _isEdited(_targetWeightController) ? _typedTargetWeightKg() : null;
     final heightCm = _isEdited(_heightController) || _isEdited(_inchesController)
         ? _typedHeightCm()
         : null;
@@ -202,12 +207,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _fill(_calorieGoalController, _calorieGoalOf(user).toString());
     _fill(_waterGoalController, or(user['dailyWaterGoalMl'], '2500'));
     _fill(_weightController, _weightText(_number(user['weightKg'])));
+    _fill(_targetWeightController, _weightText(_number(user['targetWeightKg'])));
     final (height, inches) = _heightText(_number(user['heightCm']));
     _fill(_heightController, height);
     _fill(_inchesController, inches);
     // An unsaved weight or height moves to the new unit with everything else.
     if (unitsChanged && weightKg != null) {
       _weightController.text = _weightText(weightKg);
+    }
+    if (unitsChanged && targetKg != null) {
+      _targetWeightController.text = _weightText(targetKg);
     }
     if (unitsChanged && heightCm != null) {
       final (editedHeight, editedInches) = _heightText(heightCm);
@@ -243,11 +252,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// The saved value while the field is untouched, so that showing it in
   /// another unit never changes it.
-  double? _typedWeightKg() {
-    if (_weightController.text == _filled[_weightController]) {
-      return _number(_user['weightKg']);
-    }
-    final typed = parseDecimal(_weightController.text);
+  double? _typedWeightKg() => _weightKgIn(_weightController, 'weightKg');
+
+  double? _typedTargetWeightKg() =>
+      _weightKgIn(_targetWeightController, 'targetWeightKg');
+
+  double? _weightKgIn(TextEditingController controller, String field) {
+    if (controller.text == _filled[controller]) return _number(_user[field]);
+    final typed = parseDecimal(controller.text);
     return typed == null ? null : UnitConverter.toKg(typed, _units);
   }
 
@@ -327,6 +339,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             age: age,
             weightKg: weight,
             heightCm: height,
+            targetWeightKg: _typedTargetWeightKg(),
             gender: _gender,
             activityLevel: _activityLevel,
             goal: _goal,
@@ -1083,6 +1096,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 16),
+        _buildFieldLabel(
+            context,
+            Localizations.localeOf(context).languageCode == 'ar'
+                ? 'الوزن المستهدف (اختياري)'
+                : 'Target weight (optional)'),
+        TextFormField(
+          controller: _targetWeightController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: _buildInputDecoration(
+              hint: UnitConverter.weightUnit(_units),
+              icon: Icons.flag_rounded,
+              suffix: UnitConverter.weightUnit(_units)),
+          style: GoogleFonts.inter(color: context.auraTheme.textPrimary),
+          validator: (text) => (text ?? '').trim().isEmpty
+              ? null
+              : (_units == UnitSystem.metric
+                  ? _numberBetween(20, 400)
+                  : _numberBetween(45, 880))(text),
         ),
         const SizedBox(height: 16),
         _buildFieldLabel(context, l10n.profileGoal),

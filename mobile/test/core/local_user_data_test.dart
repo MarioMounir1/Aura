@@ -26,6 +26,15 @@ void main() {
   });
   tearDown(() => photo.parent.deleteSync(recursive: true));
 
+  test('a phone that had an account is told apart from a new one', () async {
+    expect(await LocalUserData.hasSignedInBefore(), isTrue);
+    // From before the app kept track of the owner.
+    SharedPreferences.setMockInitialValues({'onboarding_completed_anna': true});
+    expect(await LocalUserData.hasSignedInBefore(), isTrue);
+    SharedPreferences.setMockInitialValues({'app_language': 'en'});
+    expect(await LocalUserData.hasSignedInBefore(), isFalse);
+  });
+
   test('someone else signing in finds nothing of the previous person',
       () async {
     await LocalUserData.claim('ben');

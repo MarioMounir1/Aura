@@ -144,6 +144,7 @@ class BarcodeService {
   Future<String> logBarcodeProduct({
     required BarcodeProduct product,
     required double servingGrams,
+    String? mealType,
   }) async {
     final serving = product.forServing(servingGrams);
 
@@ -159,6 +160,7 @@ class BarcodeService {
           'carbs':       serving.carbs,
           'fats':        serving.fats,
           'servingGrams': servingGrams,
+          if (mealType != null) 'mealType': mealType,
         },
       );
     } on DioException catch (e) {

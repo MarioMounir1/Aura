@@ -2510,7 +2510,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                   ),
                   const SizedBox(height: 8),
                   Row(
-                    children: [3, 4, 5, 6].map((days) {
+                    children: [1, 2, 3, 4, 5, 6].map((days) {
                       final isSelected = selectedDays == days;
                       return Expanded(
                         child: Padding(
@@ -2539,7 +2539,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                               ),
                               child: Center(
                                 child: Text(
-                                  isArabic ? '$days أيام' : '$days Days',
+                                  '$days',
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: isSelected

@@ -26,10 +26,14 @@ class BarcodeConfirmationSheet extends StatefulWidget {
   final BarcodeProduct product;
   final BarcodeService service;
 
+  /// The meal being logged, as the server names it (e.g. breakfast).
+  final String? mealType;
+
   const BarcodeConfirmationSheet({
     super.key,
     required this.product,
     required this.service,
+    this.mealType,
   });
 
   @override
@@ -82,6 +86,7 @@ class _BarcodeConfirmationSheetState extends State<BarcodeConfirmationSheet> {
       await widget.service.logBarcodeProduct(
         product: widget.product,
         servingGrams: _servingGrams,
+        mealType: widget.mealType,
       );
       if (mounted) Navigator.of(context).pop(_currentServing);
     } catch (e) {

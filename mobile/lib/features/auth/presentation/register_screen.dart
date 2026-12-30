@@ -10,6 +10,7 @@ import '../../../../core/error/error_handler.dart';
 import 'bloc/auth_bloc.dart';
 import 'bloc/auth_event.dart';
 import 'bloc/auth_state.dart';
+import 'login_screen.dart';
 import 'widgets/auth_components.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -60,6 +61,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     context.read<AuthBloc>().add(AppleSignInSubmitted());
   }
 
+  void _goToSignIn() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.push(
+          MaterialPageRoute<void>(builder: (_) => const LoginScreen()));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -105,9 +116,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                AuraCircularBackButton(
-                                  onTap: isLoading ? null : () => Navigator.of(context).maybePop(),
-                                ),
+                                if (Navigator.of(context).canPop())
+                                  AuraCircularBackButton(
+                                    onTap: isLoading ? null : () => Navigator.of(context).maybePop(),
+                                  )
+                                else
+                                  const SizedBox.shrink(),
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -126,7 +140,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ),
                                     ),
                                     InkWell(
-                                      onTap: isLoading ? null : () => Navigator.of(context).maybePop(),
+                                      onTap: isLoading ? null : _goToSignIn,
                                       borderRadius: BorderRadius.circular(4),
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
@@ -164,7 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             // ── Category Eyebrow Tag ─────────────────────────
                             Text(
-                              'A GENTLER STARTING POINT',
+                              'CREATE YOUR ACCOUNT',
                               style: GoogleFonts.inter(
                                 textStyle: textTheme.labelSmall?.copyWith(
                                   fontWeight: FontWeight.w800,
@@ -181,7 +195,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             // ── Main Editorial Serif Headline ────────────────
                             Text(
-                              'Make room for\nyour well-being.',
+                              'Welcome to Aura',
                               style: GoogleFonts.inter(
                                 textStyle: textTheme.headlineMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
@@ -200,7 +214,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             // ── Subtitle ─────────────────────────────────────
                             Text(
-                              'A little support for the meals, movement, and moments that make you feel good.',
+                              'A few quick questions, then you can scan your first meal.',
                               style: GoogleFonts.inter(
                                 textStyle: textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w400,

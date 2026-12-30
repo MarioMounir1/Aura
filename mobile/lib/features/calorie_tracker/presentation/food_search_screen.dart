@@ -316,7 +316,9 @@ class _FoodSearchScreenState extends State<FoodSearchScreen> {
 
   void _showLogDialog(BuildContext context, Map<String, dynamic> item, String name, AppLocalizations l10n) {
     double servings = 1.0;
-    String mealType = 'lunch';
+    // Opened from "Log Breakfast", it starts on breakfast.
+    String mealType =
+        ModalRoute.of(context)?.settings.arguments as String? ?? 'lunch';
 
     showModalBottomSheet(
       context: context,

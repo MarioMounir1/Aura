@@ -26,6 +26,9 @@ import 'progress_summary_screen.dart';
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/services/in_app_review_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../profile/presentation/bloc/profile_bloc.dart';
+import '../../profile/presentation/bloc/profile_state.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DashboardTabWrapper extends StatefulWidget {
   const DashboardTabWrapper({super.key});
@@ -87,12 +90,21 @@ class _DashboardTabWrapperState extends State<DashboardTabWrapper> {
   }
 }
 
+/// The ways setup offers to make the first scan.
+enum FirstScan { camera, gallery, sample }
+
 class HomeShellScreen extends StatefulWidget {
   final int initialIndex;
   const HomeShellScreen({super.key, this.initialIndex = 0});
 
   /// Ask the Today screen to open its quick-log sheet (e.g. from a shortcut).
   static final ValueNotifier<int> quickLogRequests = ValueNotifier<int>(0);
+
+  /// What was picked at the end of setup. Today starts it once and clears it.
+  static FirstScan? firstScan;
+
+  /// Set by setup: hold the notification request until a meal is saved.
+  static const askNotificationsAfterMealKey = 'ask_notifications_after_meal';
 
   /// Switch tabs from anywhere below the shell (0 Today, 1 Train, 2 Progress, 3 Me).
   static void switchTab(BuildContext context, int index) {
@@ -115,9 +127,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       _openTappedNotification();
       // Gently prompt for push notification permissions & sync device token with backend
       Future.delayed(const Duration(milliseconds: 1500), () {
-        if (mounted) {
-          NotificationService().requestPermissions();
-        }
+        if (mounted) _askForNotifications();
       });
 
       // Track app open and trigger Google Play in-app review when eligible
@@ -127,6 +137,22 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
         }
       });
     });
+  }
+
+  /// New users are asked after their first saved meal instead (see Today).
+  Future<void> _askForNotifications() async {
+    final bloc = context.read<ProfileBloc>();
+    final profile = bloc.state is ProfileLoaded
+        ? bloc.state
+        : await bloc.stream
+            .firstWhere((s) => s is ProfileLoaded, orElse: () => bloc.state);
+    if (profile is! ProfileLoaded || !profile.isOnboardingCompleted) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted ||
+        prefs.getBool(HomeShellScreen.askNotificationsAfterMealKey) == true) {
+      return;
+    }
+    await NotificationService().requestPermissions();
   }
 
   void _openTappedNotification() {

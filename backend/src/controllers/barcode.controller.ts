@@ -96,6 +96,7 @@ const LogBarcodeSchema = z.object({
   fats: z.number().min(0).max(1000),
   /** The serving size the user chose in grams */
   servingGrams: z.number().min(1).max(10000),
+  mealType: z.enum(["breakfast", "lunch", "dinner", "snack"]).optional(),
 });
 
 // ── Helper: safe number extraction ────────────────────────────
@@ -353,7 +354,7 @@ export async function logBarcodeHandler(
     return;
   }
 
-  const { barcode, productName, calories, protein, carbs, fats, servingGrams } = parsed.data;
+  const { barcode, productName, calories, protein, carbs, fats, servingGrams, mealType } = parsed.data;
 
   let mealLog;
   try {
@@ -374,6 +375,7 @@ export async function logBarcodeHandler(
           source: "open_food_facts",
         } as any,
         source: "barcode",
+        mealType,
       },
       select: { id: true },
     });

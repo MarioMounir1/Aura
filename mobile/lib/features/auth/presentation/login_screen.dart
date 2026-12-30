@@ -86,6 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateToRegister() {
+    // New phones start on the sign-up screen, with this one on top of it.
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
     Navigator.push(
       context,
       PageRouteBuilder(

@@ -96,6 +96,7 @@ model User {
   workoutSplitType   String?
   workoutSplitName   String?
   workoutConfiguredAt DateTime?
+  workoutEquipment   String?     // gym | dumbbells | none; null (older accounts) = gym
 
   // Daily goals
   dailyCalorieGoal Int         @default(2000)

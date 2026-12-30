@@ -30,6 +30,16 @@ class LocalUserData {
   };
   static const _devicePrefix = 'in_app_review_';
 
+  /// Whether anyone has used an account on this phone. True after a logout,
+  /// and for installs from before the app kept track of the owner.
+  static Future<bool> hasSignedInBefore() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.containsKey(_ownerKey) ||
+        prefs
+            .getKeys()
+            .any((k) => k.startsWith('onboarding_completed_'));
+  }
+
   /// Call before anything of [userId] is stored on sign-in.
   static Future<void> claim(String userId) async {
     final prefs = await SharedPreferences.getInstance();

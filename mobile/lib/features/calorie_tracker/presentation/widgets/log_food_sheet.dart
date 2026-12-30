@@ -30,7 +30,7 @@ Future<void> showLogFoodSheet(
   BuildContext context, {
   required String title,
   required List<LogFoodOption> featured,
-  required List<LogFoodOption> more,
+  List<LogFoodOption> more = const [],
 }) {
   final t = context.auraTheme;
   return showModalBottomSheet<void>(
@@ -86,12 +86,14 @@ class _LogFoodSheet extends StatelessWidget {
           ),
           const SizedBox(height: AppSpace.lg),
           _Group(options: featured, onTap: (o) => _run(context, o)),
-          const SizedBox(height: AppSpace.xl),
-          Padding(
-            padding: const EdgeInsets.only(left: AppSpace.lg, bottom: AppSpace.sm),
-            child: Text('MORE WAYS TO LOG', style: AppType.label.copyWith(color: t.textSecondary, fontSize: 13)),
-          ),
-          _Group(options: more, onTap: (o) => _run(context, o)),
+          if (more.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.xl),
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpace.lg, bottom: AppSpace.sm),
+              child: Text('MORE WAYS TO LOG', style: AppType.label.copyWith(color: t.textSecondary, fontSize: 13)),
+            ),
+            _Group(options: more, onTap: (o) => _run(context, o)),
+          ],
         ],
       ),
     );

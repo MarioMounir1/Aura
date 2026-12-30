@@ -151,12 +151,14 @@ class _ManualLogSheet extends StatefulWidget {
   final void Function(MealEntry entry) onSaved;
   final ManualMealService service;
   final VoidCallback? onDeleted;
+  final String? initialCategory; // the meal being logged
   final MealEntry? initialEntry; // non-null â†’ edit mode
 
   const _ManualLogSheet({
     required this.onSaved,
     required this.service,
     this.onDeleted,
+    this.initialCategory,
     this.initialEntry,
   });
 
@@ -199,7 +201,8 @@ class _ManualLogSheetState extends State<_ManualLogSheet> {
       _selectedCategory = e.mealCategory ??
           MealCategoryHelper.detectCategory(e.foodName, e.createdAt);
     } else {
-      _selectedCategory = MealCategoryHelper.detectCategory('', DateTime.now());
+      _selectedCategory = widget.initialCategory ??
+          MealCategoryHelper.detectCategory('', DateTime.now());
     }
   }
 

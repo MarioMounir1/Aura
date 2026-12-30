@@ -29,7 +29,9 @@ import 'features/calorie_tracker/presentation/bloc/calorie_tracker_bloc.dart';
 import 'features/calorie_tracker/presentation/history_screen.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
 import 'features/auth/domain/repositories/auth_repository.dart';
+import 'core/services/local_user_data.dart';
 import 'features/auth/presentation/login_screen.dart';
+import 'features/auth/presentation/register_screen.dart';
 import 'features/auth/presentation/pre_screen.dart';
 import 'features/auth/presentation/bloc/auth_bloc.dart';
 import 'features/auth/presentation/bloc/auth_event.dart';
@@ -428,9 +430,18 @@ class _AuthWrapperState extends State<AuthWrapper> {
   bool _splashCompleted = false;
   bool _initialDataLoaded = false;
 
+  /// Decides which screen greets someone who is signed out.
+  bool _signedInBefore = false;
+
+  Future<void> _checkSignedInBefore() async {
+    final before = await LocalUserData.hasSignedInBefore();
+    if (mounted) setState(() => _signedInBefore = before);
+  }
+
   @override
   void initState() {
     super.initState();
+    _checkSignedInBefore();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final authState = context.read<AuthBloc>().state;
@@ -455,6 +466,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
         if (authState is Authenticated) {
           _loadAllUserData(context);
         } else if (authState is Unauthenticated) {
+          _checkSignedInBefore();
           _lastProfileLoaded = null;
           _initialDataLoaded = false;
           context.read<ProfileBloc>().add(ResetProfileEvent());
@@ -511,7 +523,9 @@ class _AuthWrapperState extends State<AuthWrapper> {
                   );
                 }
 
-                return const LoginScreen();
+                return _signedInBefore
+                    ? const LoginScreen()
+                    : const RegisterScreen();
               },
             ),
     );
