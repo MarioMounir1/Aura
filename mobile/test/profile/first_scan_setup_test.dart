@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:aura/core/cubit/unit_cubit.dart';
 import 'package:aura/core/theme/app_theme.dart';
 import 'package:aura/core/utils/unit_converter.dart';
@@ -25,13 +27,14 @@ void main() {
     HomeShellScreen.firstScan = null;
   });
 
-  Future<_ProfileBloc> pump(WidgetTester tester) async {
+  Future<_ProfileBloc> pump(WidgetTester tester,
+      {Stream<ProfileState> states = const Stream.empty()}) async {
     tester.view.physicalSize = const Size(400, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final bloc = _ProfileBloc();
     when(() => bloc.state).thenReturn(ProfileInitial());
-    when(() => bloc.stream).thenAnswer((_) => const Stream.empty());
+    when(() => bloc.stream).thenAnswer((_) => states);
     await tester.pumpWidget(MultiBlocProvider(
       providers: [
         BlocProvider<ProfileBloc>.value(value: bloc),
@@ -118,5 +121,98 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
     expect(find.text('Please choose male or female'), findsOneWidget);
+  });
+
+  /// Answers everything, up to "Scan your first meal".
+  Future<void> answerAll(WidgetTester tester) async {
+    await tester.tap(find.text('Lose Weight Slowly'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Female'));
+    await tester.pumpAndSettle();
+    for (final text in ['30', '165', '60']) {
+      await typeFocused(tester, text);
+    }
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lightly Active'));
+    await tester.pumpAndSettle();
+  }
+
+  /// The app was closed: nothing in memory survives, only what was stored.
+  Future<void> closeApp(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('closing the app on the last step keeps the step and answers',
+      (tester) async {
+    await pump(tester);
+    await answerAll(tester);
+    await closeApp(tester);
+
+    final bloc = await pump(tester);
+    expect(find.text('Step 4 of 4'), findsOneWidget);
+    await tester.ensureVisible(find.text('Try a sample meal'));
+    await tester.tap(find.text('Try a sample meal'));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    final saved = verify(() => bloc.add(captureAny())).captured.single
+        as UpdateProfileEvent;
+    expect((saved.gender, saved.age, saved.heightCm, saved.weightKg),
+        ('female', 30, 165, 60));
+    expect((saved.goal, saved.activityLevel), ('lose', 'lightly_active'));
+    expect(saved.dailyCalorieGoal, 1515);
+  });
+
+  testWidgets('answers in pounds and feet come back in pounds and feet',
+      (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Maintain Weight'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Imperial'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Male'));
+    await tester.pumpAndSettle();
+    for (final text in ['30', '5', '10', '180']) {
+      await typeFocused(tester, text);
+    }
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await closeApp(tester);
+
+    await pump(tester);
+    expect(find.text('Step 3 of 4'), findsOneWidget);
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widgetList<EditableText>(find.byType(EditableText))
+            .map((f) => f.controller.text),
+        ['30', '5', '10', '180']);
+  });
+
+  testWidgets('the answers leave the phone once the profile is saved',
+      (tester) async {
+    final states = StreamController<ProfileState>.broadcast();
+    addTearDown(states.close);
+    await pump(tester, states: states.stream);
+    await answerAll(tester);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(OnboardingScreen.draftKey), isNotNull);
+
+    states.add(ProfileLoaded(user: const {}, isOnboardingCompleted: true));
+    await tester.pumpAndSettle();
+    expect(prefs.getString(OnboardingScreen.draftKey), isNull);
+  });
+
+  testWidgets('answers that cannot be read start setup from the beginning',
+      (tester) async {
+    for (final bad in ['not json', '{"step":3}', '{"step":9,"goal":99}']) {
+      SharedPreferences.setMockInitialValues({OnboardingScreen.draftKey: bad});
+      await pump(tester);
+      expect(find.text('Step 1 of 4'), findsOneWidget, reason: bad);
+      expect(tester.takeException(), isNull);
+      await closeApp(tester);
+    }
   });
 }

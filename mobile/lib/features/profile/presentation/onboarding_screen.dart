@@ -8,6 +8,8 @@
 //   3  Daily target + "Scan your first meal"
 
 import '../../../core/widgets/press_scale.dart';
+import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -175,6 +177,10 @@ Map<String, int> _calcTdee({
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
+  /// The step and answers so far, so closing the app does not lose them. Wiped
+  /// with the rest of the personal data when someone else signs in.
+  static const draftKey = 'onboarding_draft';
+
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
@@ -221,6 +227,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       if (mounted) {
         final currentUnit = context.read<UnitCubit>().state;
         setState(() => _unitSystem = currentUnit);
+        unawaited(_restoreDraft());
       }
     });
   }
@@ -239,6 +246,80 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     _weightFocus.dispose();
     _fadeCtrl.dispose();
     super.dispose();
+  }
+
+  // ── Draft ─────────────────────────────────────────────────
+  Map<String, TextEditingController> get _draftFields => {
+        'age': _ageController,
+        'height': _heightController,
+        'feet': _heightFtController,
+        'inches': _heightInController,
+        'weight': _weightController,
+      };
+
+  Future<void> _saveDraft(int step) async {
+    final draft = jsonEncode({
+      'step': step,
+      'goal': _selectedGoalIndex,
+      'gender': _gender,
+      'units': _unitSystem.name,
+      'activity': _selectedActivityIndex,
+      for (final field in _draftFields.entries) field.key: field.value.text,
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(OnboardingScreen.draftKey, draft);
+    } catch (e) {
+      debugPrint('Could not keep the setup answers: $e');
+    }
+  }
+
+  /// Reopens setup where it was left. Starts from the beginning if the answers
+  /// are missing or no longer fit.
+  Future<void> _restoreDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final stored = prefs.getString(OnboardingScreen.draftKey);
+      if (stored == null || !mounted) return;
+      final draft = jsonDecode(stored) as Map<String, dynamic>;
+      final step = draft['step'] as int;
+      final goal = draft['goal'] as int?;
+      final gender = draft['gender'] as String?;
+      final activity = draft['activity'] as int?;
+      final units = UnitSystem.values.byName(draft['units'] as String);
+      final texts = {
+        for (final key in _draftFields.keys) key: draft[key] as String,
+      };
+      if (step < 1 ||
+          step > 3 ||
+          goal == null ||
+          goal < 0 ||
+          goal >= _goals.length ||
+          (step >= 2 && gender == null) ||
+          (step == 3 && activity == null) ||
+          (activity != null && (activity < 0 || activity >= _activities.length))) {
+        return;
+      }
+      setState(() {
+        _selectedGoalIndex = goal;
+        _gender = gender;
+        _selectedActivityIndex = activity;
+        _unitSystem = units;
+        _draftFields.forEach((key, field) => field.text = texts[key]!);
+      });
+      _pageController.jumpToPage(step);
+    } catch (e) {
+      debugPrint('Could not read the setup answers: $e');
+    }
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(OnboardingScreen.draftKey);
+    } catch (e) {
+      debugPrint('Could not remove the setup answers: $e');
+    }
   }
 
   // ── Unit Switching & Values ───────────────────────────────
@@ -299,6 +380,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   void _goTo(int step) {
     FocusManager.instance.primaryFocus?.unfocus();
     HapticFeedback.lightImpact();
+    unawaited(_saveDraft(step));
     _pageController.animateToPage(
       step,
       duration: const Duration(milliseconds: 380),
@@ -416,6 +498,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
               HomeShellScreen.firstScan = null;
               setState(() => _firstScan = null);
               _showError(state.message);
+            } else if (state is ProfileLoaded && state.isOnboardingCompleted) {
+              unawaited(_clearDraft());
             }
           },
           child: SafeArea(
