@@ -102,6 +102,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - shorebird.yaml
 
 dependency_overrides:
   # 12.4+ uses an iOS SDK symbol that Xcode 16 does not have.
