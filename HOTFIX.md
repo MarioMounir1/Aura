@@ -8,10 +8,14 @@ There are two tools. Use the first one that solves the problem.
 | Anything else in the app's own code | [A fix over the air](#2-send-a-fix) | About an hour with testing |
 | Icons, permissions, plugins, the Flutter version, Android files | A new Google Play build | Google's review time |
 
-> **Status:** the switches work once the server is deployed. Fixes over the air
-> do not work yet: finish [the one-time setup](#one-time-setup) first. The
-> `shorebird` commands below come from Shorebird's documentation and have not
-> been run for Aura yet.
+> **Status (30 December 2026):** the switches work once the server is deployed.
+> Aura is connected to Shorebird, but users cannot get fixes until one Play build
+> made with Shorebird is out ([how](#every-new-play-build-from-now-on)).
+>
+> **Tried on an emulator** with a test version (`0.0.1+1`): sending a changed word
+> to "test", seeing it after reopening, a phone not on "test" not getting it, and
+> the undo. **Not tried yet:** sending to 10%, sending to everyone, and a fix that
+> crashes.
 
 ## 1. Switch something off
 
@@ -113,7 +117,8 @@ shorebird patches rollback --release-version 1.2.0+111 --patch-number 1
 
 This works at every step: test, 10% or everyone. Phones hear about it the next
 time they check, and go back to the previous working version the next time Aura
-opens after that. So users may need to **open Aura twice**.
+opens after that. So users may need to **open Aura twice**: in the test, the
+first opening still showed the fix and the second did not.
 
 If the problem is the coach, ads or the trial, switch it off first (section 1).
 That is faster.
@@ -138,13 +143,17 @@ too. This is why step 4 starts with 10%.
 
 ## One-time setup
 
+**Done on 30 December 2026.** You only need this again on a new computer, and
+then without steps 1, 5, 6 and 7: `shorebird.yaml` is already in the code, and
+creating it again would make a second app that users do not have.
+
 Fixes can only reach app versions built with Shorebird. The version in the store
 today was not, so **one more normal Play build is needed**.
 
 1. Create an account at <https://console.shorebird.dev> (Google or Microsoft
    sign-in). The free plan covers 5,000 installed fixes a month: one fix on one
    phone counts as one.
-2. Install the Shorebird tool, which takes about 2.2 GB:
+2. Install the Shorebird tool. Keep at least 10 GB free for it and the builds:
 
    ```bash
    curl --proto '=https' --tlsv1.2 -sSfL https://shorebird.dev/install.sh | bash
@@ -156,16 +165,19 @@ today was not, so **one more normal Play build is needed**.
    shorebird login
    ```
 
-4. In the `mobile` folder, connect Aura. This creates `shorebird.yaml`:
+4. In Android Studio, open **Settings > Languages & Frameworks > Android SDK >
+   SDK Tools** and install **Android SDK Command-line Tools (latest)**. Without
+   it the build stops with "failed to strip debug symbols".
+5. In the `mobile` folder, connect Aura. This creates `shorebird.yaml`:
 
    ```bash
    shorebird init
    ```
 
-5. In `shorebird.yaml`, set `auto_update: false`. This is required. Otherwise
+6. In `shorebird.yaml`, set `auto_update: false`. This is required. Otherwise
    Shorebird also checks by itself, and always for live fixes, so the test phone
    would not stay on test.
-6. Commit `shorebird.yaml` and `pubspec.yaml`.
+7. Commit `shorebird.yaml` and `pubspec.yaml`.
 
 ## Every new Play build from now on
 
@@ -177,6 +189,8 @@ today was not, so **one more normal Play build is needed**.
    ```bash
    shorebird release android --flutter-version=3.50.1
    ```
+
+   Always give the Flutter version. Without it Shorebird uses a newer one.
 
    It sends a copy to Shorebird. It does not send anything to Google Play.
 4. Mark the exact code, which step 1 of every fix needs:
