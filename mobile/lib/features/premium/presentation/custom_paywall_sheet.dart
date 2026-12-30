@@ -221,6 +221,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
     final monthly = _offerings?.current?.monthly;
     final annual = _offerings?.current?.annual;
     final mediaQuery = MediaQuery.of(context);
+    final coachOn = AppSwitches.instance.value.coach;
 
     // Prices always come from the store (localized); fallbacks only show
     // while offerings are loading/unavailable.
@@ -332,7 +333,9 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Go Premium for unlimited AI food scans, an unlimited AI coach and personalized workout plans.',
+                      coachOn
+                          ? 'Go Premium for unlimited AI food scans, an unlimited AI coach and personalized workout plans.'
+                          : 'Go Premium for unlimited AI food scans and personalized workout plans.',
                       style: GoogleFonts.inter(color: context.auraTheme.textSecondary, fontSize: 13.5, height: 1.4),
                       textAlign: TextAlign.center,
                     ),
@@ -344,13 +347,15 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
                       subtitle: 'Snap any meal and get calories and macros in seconds, as often as you like.',
                     ),
                     const SizedBox(height: 12),
-                    _buildFeatureItem(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      iconColor: context.auraTheme.primary,
-                      title: 'Unlimited AI coach',
-                      subtitle: 'Ask anything, swap exercises and adjust your plan any time of day.',
-                    ),
-                    const SizedBox(height: 12),
+                    if (coachOn) ...[
+                      _buildFeatureItem(
+                        icon: Icons.chat_bubble_outline_rounded,
+                        iconColor: context.auraTheme.primary,
+                        title: 'Unlimited AI coach',
+                        subtitle: 'Ask anything, swap exercises and adjust your plan any time of day.',
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     _buildFeatureItem(
                       icon: Icons.fitness_center_rounded,
                       iconColor: context.auraTheme.primary,

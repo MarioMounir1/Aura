@@ -20,7 +20,7 @@ so that the server restarts:
 
 | Name | Value | What happens |
 | --- | --- | --- |
-| `SWITCH_COACH` | `off` | The coach chat and the daily coach card disappear. The server refuses coach requests, also from old app versions. Plans and workouts keep working. |
+| `SWITCH_COACH` | `off` | The coach chat and the daily coach card disappear, and the payment screen no longer lists the coach. The server refuses coach requests, also from old app versions. Plans and workouts keep working. |
 | `SWITCH_ADS` | `off` | No ads are loaded or shown. |
 | `SWITCH_TRIAL` | `off` | The payment screen stops offering a free trial, and Google Play sells the plan without one. |
 

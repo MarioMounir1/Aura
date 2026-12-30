@@ -11,8 +11,9 @@ SubscriptionOption _option(String id, {required bool basePlan}) =>
     SubscriptionOption(id, 'premium:yearly', 'premium', const [], const [],
         basePlan, null, false, null, null, null, null, null);
 
-void _set({bool ads = false, bool trial = false}) => AppSwitches.instance
-    .value = Switches(coach: true, ads: ads, trial: trial);
+void _set({bool ads = false, bool trial = false, bool coach = true}) =>
+    AppSwitches.instance.value =
+        Switches(coach: coach, ads: ads, trial: trial);
 
 void main() {
   tearDown(() => AppSwitches.instance.value = Switches.safe);
@@ -35,6 +36,12 @@ void main() {
     expect(find.textContaining('free trial'), findsNothing);
     expect(find.textContaining('days free'), findsNothing);
     expect(find.textContaining('Get Premium'), findsWidgets);
+
+    // A coach that is switched off is not sold either.
+    expect(find.textContaining('AI coach'), findsNWidgets(2));
+    _set(coach: false);
+    await tester.pump();
+    expect(find.textContaining('AI coach'), findsNothing);
   });
 
   test('without the trial, the plan at full price is bought', () {
