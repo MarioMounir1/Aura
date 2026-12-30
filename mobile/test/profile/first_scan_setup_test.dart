@@ -90,6 +90,26 @@ void main() {
     expect(saved.dailyCalorieGoal, 1515);
   });
 
+  testWidgets('pressing Next out of habit does not skip a field',
+      (tester) async {
+    await pump(tester);
+    await tester.tap(find.text('Lose Weight Slowly'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Male'));
+    await tester.pumpAndSettle();
+    for (final text in ['28', '175', '82']) {
+      await typeFocused(tester, text);
+      await tester.testTextInput.receiveAction(
+          text == '82' ? TextInputAction.done : TextInputAction.next);
+      await tester.pumpAndSettle();
+    }
+    expect(
+        tester
+            .widgetList<EditableText>(find.byType(EditableText))
+            .map((f) => f.controller.text),
+        ['28', '175', '82']);
+  });
+
   testWidgets('nothing is picked for the user', (tester) async {
     await pump(tester);
     expect(find.byIcon(Icons.check_rounded), findsNothing);

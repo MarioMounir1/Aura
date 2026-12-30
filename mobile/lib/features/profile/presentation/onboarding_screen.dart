@@ -927,8 +927,12 @@ class _NumberField extends StatelessWidget {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
       onChanged: onChanged,
-      // Replaces the default, which would also move the focus by itself.
-      onEditingComplete: onSubmitted,
+      // Replaces the default, which would also move the focus by itself. An
+      // empty field keeps it: typing already moved on, so a habitual Next
+      // would skip this field.
+      onEditingComplete: () {
+        if (controller.text.trim().isNotEmpty) onSubmitted?.call();
+      },
       style: GoogleFonts.inter(
         color: context.auraTheme.textPrimary,
         fontWeight: FontWeight.w700,
