@@ -211,24 +211,20 @@ class WorkoutBloc extends Bloc<WorkoutEvent, WorkoutState> {
     emit(currentState.copyWith(isSubmitting: true));
 
     try {
-      // 1. Perform Swap via repository
-      await repository.swapExercise(event.workoutExerciseId, event.newExerciseId);
-      
-      // 2. Fetch the metadata for the replacement exercise
-      final newExerciseDetail = currentState.availableExercises?.firstWhere(
-        (e) => e.id == event.newExerciseId,
-        orElse: () => Exercise(id: event.newExerciseId, name: 'Alternative Movement', muscleGroup: 'Alternative'),
-      );
+      final swapped = await repository.swapExercise(
+          event.workoutExerciseId, event.newExerciseId);
+      final newExercise = Exercise.fromJson(
+          swapped['exercise'] as Map<String, dynamic>? ?? const {});
 
-      // 3. Map logs to updated exercise state
+      // Map logs to updated exercise state
       final updatedLogs = currentState.currentLogs.map((log) {
         final matches = log.sets.any((s) => s.id == event.workoutExerciseId);
         if (matches) {
           final targetSetsCount = log.sets.length;
           return WorkoutLog(
             sessionId: log.sessionId,
-            exerciseName: newExerciseDetail?.name ?? 'Alternative Movement',
-            muscleGroup: newExerciseDetail?.muscleGroup ?? 'Alternative',
+            exerciseName: newExercise.name,
+            muscleGroup: newExercise.muscleGroup,
             lastWeekTopPerformance: null, // Reset history as movement changed
             sets: List.generate(targetSetsCount, (sIdx) => ExerciseSet(
               id: event.workoutExerciseId,

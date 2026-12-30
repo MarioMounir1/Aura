@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import prisma from "./prisma.service";
+import { EXERCISE_LIST } from "../config/exercise-list";
 
 /**
  * Sessions that count as a workout done. Abandoned sessions are closed
@@ -30,6 +31,29 @@ export interface FinishedWorkout {
     muscleGroup?: string | null;
     sets: Array<{ setNumber: number; reps: number; weightKg: number }>;
   }>;
+}
+
+/**
+ * Puts every listed exercise in the catalogue. The app only knows the
+ * exercises it loaded from there, so one that is first saved when somebody
+ * swaps to it would show up in their workout without its name.
+ */
+export async function addMissingExercises(): Promise<void> {
+  const known = new Set(
+    (await prisma.exercise.findMany({ select: { name: true } })).map((e) => e.name.toLowerCase())
+  );
+  const missing = EXERCISE_LIST.filter((e) => !known.has(e.name.toLowerCase()));
+  if (missing.length === 0) return;
+  await prisma.exercise.createMany({
+    // The seed's ids, so two servers starting at once can't add them twice.
+    data: missing.map(({ name, muscleGroup }) => ({
+      id: `seed-ex-${name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")}`,
+      name,
+      muscleGroup,
+    })),
+    skipDuplicates: true,
+  });
+  console.log(`✅ [Workout] Added ${missing.length} exercises to the catalogue`);
 }
 
 /** Catalogue id for each exercise, adding the ones the catalogue doesn't have. */

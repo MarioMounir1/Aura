@@ -21,6 +21,7 @@ const db = {
     findUnique: jest.fn(async ({ where }: any) => exercises.find((e) => e.id === where.id) ?? null),
     findFirst: jest.fn(async ({ where }: any) => exercises.find((e) => e.name.toLowerCase() === where.name.equals.toLowerCase()) ?? null),
     findMany: jest.fn(async () => exercises),
+    createMany: jest.fn(async ({ data }: any) => void exercises.push(...data)),
     create: jest.fn(async ({ data }: any) => {
       const made = { id: `ex-${data.name}`, ...data };
       exercises.push(made);
@@ -64,8 +65,9 @@ jest.mock('../services/usage.service', () => ({
   recordUsage: async () => undefined,
 }));
 
-import { canDoWith, EquipmentLevel, findListedExercise } from '../config/exercise-list';
+import { canDoWith, EquipmentLevel, EXERCISE_LIST, findListedExercise } from '../config/exercise-list';
 import { DAY_EXERCISES, exercisesForDay, getExerciseAlternatives, interpretWorkoutSessionRequest } from '../controllers/workout.controller';
+import { addMissingExercises } from '../services/workout.service';
 import { matchExercise, readEquipment, readExerciseCount, readTrainingDays } from '../services/coach-request';
 
 const FULL_BODY = DAY_EXERCISES['Full Body A'].slice(0, 5);
@@ -301,4 +303,12 @@ it('offers real alternatives that can be picked', async () => {
     expect(findListedExercise(alt.name)?.name).toBe(alt.name);
   }
   expect(allFit(data, 'dumbbells')).toEqual([]);
+});
+
+it('puts every listed exercise in the catalogue once', async () => {
+  exercises = [{ id: 'mine', name: 'leg press', muscleGroup: 'Quads' }];
+  await addMissingExercises();
+  await addMissingExercises();
+  expect(exercises).toHaveLength(EXERCISE_LIST.length);
+  expect(new Set(exercises.map((e) => e.id)).size).toBe(EXERCISE_LIST.length);
 });

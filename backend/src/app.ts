@@ -44,6 +44,7 @@ import { errorHandler } from "./middleware/validation";
 import prisma from "./services/prisma.service";
 import { execSync } from "child_process";
 import { startNotificationScheduler } from "./services/notification-scheduler.service";
+import { addMissingExercises } from "./services/workout.service";
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -272,6 +273,9 @@ if (process.env.NODE_ENV !== "test") {
 
     convertPer100gFoods().catch((err) =>
       console.error("❌ [FoodSearch] Converting per-100g foods failed:", err)
+    );
+    addMissingExercises().catch((err) =>
+      console.error("❌ [Workout] Adding missing exercises failed:", err)
     );
   });
 }
