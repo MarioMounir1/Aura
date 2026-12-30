@@ -27,6 +27,8 @@ class LocalUserData {
     'app_unit_system',
     'app_theme_mode',
     'widget_tip_done',
+    'app_updates_test',
+    'app_updates_starting',
   };
   static const _devicePrefix = 'in_app_review_';
 

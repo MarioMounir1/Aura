@@ -15,6 +15,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 
 import 'l10n/app_localizations.dart';
 import 'core/services/app_switches.dart';
+import 'core/services/app_updates.dart';
 import 'core/services/notification_service.dart';
 import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
@@ -97,9 +98,17 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // What the server has switched off, asked again when the app comes back.
+  // Before anything that a bad fix could break.
+  await AppUpdates.instance.onStart();
+
+  // What the server has switched off.
   AppSwitches.instance.refresh();
-  AppLifecycleListener(onResume: () => AppSwitches.instance.refresh());
+
+  // Both are asked for again when the app comes back.
+  AppLifecycleListener(onResume: () {
+    AppUpdates.instance.check();
+    AppSwitches.instance.refresh();
+  });
 
   // ── Firebase Initialization ───────────────────────────────────
   bool firebaseInitialized = false;
@@ -202,6 +211,8 @@ Future<void> main() async {
     initialThemeMode: savedThemeMode,
     initialUnitSystem: savedUnitSystem,
   ));
+
+  Future.delayed(const Duration(seconds: 5), AppUpdates.instance.started);
 
   // Non-blocking initialization of RevenueCat SDK in background
   try {

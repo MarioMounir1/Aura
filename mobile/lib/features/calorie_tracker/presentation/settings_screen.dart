@@ -20,6 +20,7 @@ import '../../auth/presentation/bloc/auth_bloc.dart';
 import '../../auth/presentation/bloc/auth_event.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../../core/services/notification_service.dart';
+import 'widgets/app_update_line.dart';
 import 'widgets/follow_aura_tile.dart';
 import 'widgets/health_sync_widgets.dart';
 
@@ -502,6 +503,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSectionTitle(context, isArabic ? 'الحساب' : 'ACCOUNT ACTIONS'),
                 const SizedBox(height: 10),
                 _buildAccountActionsGroup(context, l10n),
+                const SizedBox(height: 10),
+                const AppUpdateLine(),
                 const SizedBox(height: 24),
               ],
             ),
