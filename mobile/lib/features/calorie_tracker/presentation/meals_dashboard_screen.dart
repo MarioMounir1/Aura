@@ -36,6 +36,7 @@ import '../domain/entities/meal_log_entity.dart';
 import '../domain/scan_tip.dart';
 import '../data/models/llama_meal_response.dart';
 import '../../../core/services/analytics_service.dart';
+import '../../../core/services/app_switches.dart';
 import 'widgets/scan_share_card.dart';
 import '../data/models/ai_usage_quota.dart';
 import '../data/models/barcode_product.dart';
@@ -2030,11 +2031,16 @@ class _MealsDashboardState extends State<MealsDashboard> {
               const SizedBox(height: AppSpace.md),
               const WidgetTipCard(),
               const CalorieSuggestionCard(),
-              AiCoachBriefingCard(
-                calorieTarget: caloriesTarget,
-                caloriesConsumed: caloriesConsumed,
-                proteinTarget: proteinTarget,
-                proteinConsumed: proteinConsumed,
+              ValueListenableBuilder(
+                valueListenable: AppSwitches.instance,
+                builder: (_, switches, __) => switches.coach
+                    ? AiCoachBriefingCard(
+                        calorieTarget: caloriesTarget,
+                        caloriesConsumed: caloriesConsumed,
+                        proteinTarget: proteinTarget,
+                        proteinConsumed: proteinConsumed,
+                      )
+                    : const SizedBox.shrink(),
               ),
 
               const SizedBox(height: 120),

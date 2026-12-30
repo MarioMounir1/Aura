@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../services/app_switches.dart';
 import '../theme/app_colors.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -56,8 +57,10 @@ class AdMobInterstitialHelper {
   }
 
   /// Checks whether showing a full-screen interstitial ad right now is allowed
-  /// under the first-day rule, the cooldown (15 min) and daily cap (2/day).
+  /// under the server's switch, the first-day rule, the cooldown (15 min) and
+  /// the daily cap (2/day).
   static bool get canShowAdNow {
+    if (!AppSwitches.instance.value.ads) return false;
     final createdAt = accountCreatedAt;
     if (createdAt == null ||
         DateTime.now().difference(createdAt) < adFreePeriod) {
@@ -123,7 +126,7 @@ class AdMobInterstitialHelper {
 
     if (!canShowAdNow) {
       debugPrint(
-        'ℹ️ Skipping AdMob Interstitial (first day, cooldown or 2/day cap).',
+        'ℹ️ Skipping AdMob Interstitial (switched off, first day, cooldown or 2/day cap).',
       );
       onCompleted?.call();
       return;
@@ -213,6 +216,7 @@ class _AdBannerState extends State<AdBanner> {
   }
 
   void _loadBannerAd() {
+    if (!AppSwitches.instance.value.ads) return;
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
 
     _bannerAd = BannerAd(
@@ -256,8 +260,8 @@ class _AdBannerState extends State<AdBanner> {
           isPremium = state.isPremium;
         }
 
-        // Hide ads completely for Premium members
-        if (isPremium) {
+        // Hide ads completely for Premium members, or when switched off
+        if (isPremium || !AppSwitches.instance.value.ads) {
           return const SizedBox.shrink();
         }
 

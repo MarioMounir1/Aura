@@ -4,6 +4,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/services/app_switches.dart';
 import '../../../auth/domain/repositories/auth_repository.dart';
 import '../../domain/repositories/meal_repository.dart';
 import 'calorie_tracker_event.dart';
@@ -184,6 +185,8 @@ class CalorieTrackerBloc
     InitializeAds event,
     Emitter<CalorieTrackerState> emit,
   ) async {
+    await AppSwitches.instance.settled;
+    if (!AppSwitches.instance.value.ads) return;
     try {
       await MobileAds.instance.initialize();
     } catch (_) {

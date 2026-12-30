@@ -143,11 +143,28 @@ class PurchaseService {
   }
 
   /// Purchase a package and return the updated premium entitlement status
-  Future<bool> purchaseSubPackage(Package package) => _purchase(
-        () => Purchases.purchasePackage(package),
-        package.storeProduct,
-        package.storeProduct.price,
-      );
+  ///
+  /// Google Play adds the free trial by itself. [withTrial] false buys the plan
+  /// without it, so people get exactly what the payment screen says.
+  Future<bool> purchaseSubPackage(Package package, {bool withTrial = true}) {
+    final plain = withTrial ? null : planWithoutTrial(package.storeProduct);
+    return _purchase(
+      () => plain == null
+          ? Purchases.purchasePackage(package)
+          : Purchases.purchase(PurchaseParams.subscriptionOption(plain)),
+      package.storeProduct,
+      package.storeProduct.price,
+    );
+  }
+
+  /// The full-price option of [product]. Null on iPhone, which has no options.
+  @visibleForTesting
+  static SubscriptionOption? planWithoutTrial(StoreProduct product) {
+    for (final option in product.subscriptionOptions ?? const []) {
+      if (option.isBasePlan) return option;
+    }
+    return null;
+  }
 
   /// Purchase the yearly plan at the price a creator's code unlocked.
   Future<bool> purchaseCreatorOffer(Package yearly, CreatorOffer offer) =>
@@ -196,7 +213,8 @@ class PurchaseService {
   }
 
   /// Purchase a package (alias to match verification requirements)
-  Future<bool> purchasePackage(Package package) => purchaseSubPackage(package);
+  Future<bool> purchasePackage(Package package, {bool withTrial = true}) =>
+      purchaseSubPackage(package, withTrial: withTrial);
 
   /// Restore purchases (useful for Apple App Store/Google Play Store reviews)
   Future<bool> restorePurchases() async {

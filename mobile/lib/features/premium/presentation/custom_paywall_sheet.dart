@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../../core/widgets/press_scale.dart';
 import '../../../core/services/analytics_service.dart';
+import '../../../core/services/app_switches.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,6 +42,17 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
   void initState() {
     super.initState();
     _loadOfferings();
+    AppSwitches.instance
+      ..addListener(_onSwitches)
+      ..refresh();
+  }
+
+  void _onSwitches() => setState(() {});
+
+  @override
+  void dispose() {
+    AppSwitches.instance.removeListener(_onSwitches);
+    super.dispose();
   }
 
   Future<void> _loadOfferings() async {
@@ -104,7 +116,7 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
       final offer = _creatorOffer;
       final bool success = offer != null && package.packageType == PackageType.annual
           ? await PurchaseService.instance.purchaseCreatorOffer(package, offer)
-          : await PurchaseService.instance.purchasePackage(package);
+          : await PurchaseService.instance.purchasePackage(package, withTrial: _trialOn);
 
       if (!success) {
         if (mounted) {
@@ -166,7 +178,12 @@ class _CustomPaywallSheetState extends State<CustomPaywallSheet> {
   static const int _plannedTrialDays = 4;
   static String get _storeName => Platform.isIOS ? 'the App Store' : 'Google Play';
 
+  /// The App Store starts its own trial whatever the app asks for, so there the
+  /// text keeps following the store.
+  static bool get _trialOn => Platform.isIOS || AppSwitches.instance.value.trial;
+
   static int? _trialDays(Package? p) {
+    if (!_trialOn) return null;
     final product = p?.storeProduct;
     // Store unreachable (e.g. no RevenueCat key in debug): show the planned
     // 4-day trial so the paywall matches the Premium screen.

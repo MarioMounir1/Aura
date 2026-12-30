@@ -9,6 +9,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:aura/main.dart';
 import 'package:aura/core/error/failures.dart';
+import 'package:aura/core/services/app_switches.dart';
 import 'package:aura/core/utils/unit_converter.dart';
 import 'package:aura/core/widgets/ad_banner.dart';
 import 'package:aura/features/calorie_tracker/data/models/ai_usage_quota.dart';
@@ -163,6 +164,14 @@ void main() {
   });
 
   group('AdBanner & Paywall — Free Tier Monetization', () {
+    final real = AppSwitches.instance;
+    setUp(() {
+      AppSwitches.instance = AppSwitches(
+          () async => {'coach': true, 'ads': true, 'trial': true});
+      return AppSwitches.instance.refresh();
+    });
+    tearDown(() => AppSwitches.instance = real);
+
     test(
         'AdMobInterstitialHelper enforces 15-minute cooldown and 2/day anti-fatigue cap',
         () {

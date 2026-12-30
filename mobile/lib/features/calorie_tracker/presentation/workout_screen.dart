@@ -29,6 +29,7 @@ import '../../../core/utils/number_input.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../core/cubit/unit_cubit.dart';
 import '../../../core/services/analytics_service.dart';
+import '../../../core/services/app_switches.dart';
 import '../../premium/data/services/purchase_service.dart';
 import '../../profile/presentation/bloc/profile_bloc.dart';
 import '../../profile/presentation/bloc/profile_state.dart';
@@ -3095,16 +3096,21 @@ class _WorkoutScreenState extends State<WorkoutScreen>
 
             // 6. AI Coach Assistant Card (hidden mid-workout)
             if (_state != WorkoutHubState.activeWorkout)
-              CoachChatCard(
-                coachNote: _currentSession?.coachNote,
-                isArabic: isArabic,
-                dio: _dio,
-                onSessionUpdated: (updatedSession) {
-                  setState(() {
-                    _setCurrentSession(updatedSession);
-                  });
-                },
-                onRoutineUpdated: () => _loadRoutine(silent: true),
+              ValueListenableBuilder(
+                valueListenable: AppSwitches.instance,
+                builder: (_, switches, __) => switches.coach
+                    ? CoachChatCard(
+                        coachNote: _currentSession?.coachNote,
+                        isArabic: isArabic,
+                        dio: _dio,
+                        onSessionUpdated: (updatedSession) {
+                          setState(() {
+                            _setCurrentSession(updatedSession);
+                          });
+                        },
+                        onRoutineUpdated: () => _loadRoutine(silent: true),
+                      )
+                    : const SizedBox.shrink(),
               ),
             const SizedBox(height: 20),
 

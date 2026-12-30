@@ -150,6 +150,12 @@ class _CoachChatCardState extends State<CoachChatCard> {
         _scrollToBottom();
       }
     } catch (e) {
+      // Switched off while the chat was open: asking again hides it.
+      if (e is DioException &&
+          e.response?.data is Map &&
+          e.response?.data['code'] == 'COACH_OFF') {
+        await AppSwitches.instance.refresh(force: true);
+      }
       if (mounted) {
         final isPremiumRequired = e is DioException &&
             (e.response?.statusCode == 403 ||

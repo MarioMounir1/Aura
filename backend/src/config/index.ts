@@ -68,6 +68,22 @@ export const USAGE_LIMITS = {
   dailyAiCallCap: envInt("DAILY_AI_CALL_CAP", 100),
 };
 
+/**
+ * Switches that turn a part of the app off without an app update. Each is on
+ * unless its env var says off, false, no or 0. The app asks for them through
+ * GET /app-switches when it opens; see HOTFIX.md.
+ */
+const isOn = (name: string): boolean =>
+  !["off", "false", "no", "0"].includes((process.env[name] ?? "").trim().toLowerCase());
+
+export function getAppSwitches(): { coach: boolean; ads: boolean; trial: boolean } {
+  return {
+    coach: isOn("SWITCH_COACH"),
+    ads: isOn("SWITCH_ADS"),
+    trial: isOn("SWITCH_TRIAL"),
+  };
+}
+
 export function getScanLimit(scanType: "camera" | "gallery" | "barcode" | "voice" | string, isPremium: boolean): number {
   const tier = isPremium ? AI_SCAN_QUOTA.premium : AI_SCAN_QUOTA.free;
   return (tier as Record<string, number>)[scanType] ?? (isPremium ? 9999 : 2);

@@ -14,6 +14,7 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 
 import 'l10n/app_localizations.dart';
+import 'core/services/app_switches.dart';
 import 'core/services/notification_service.dart';
 import 'core/network/api_client.dart';
 import 'core/theme/app_theme.dart';
@@ -95,6 +96,10 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // What the server has switched off, asked again when the app comes back.
+  AppSwitches.instance.refresh();
+  AppLifecycleListener(onResume: () => AppSwitches.instance.refresh());
 
   // ── Firebase Initialization ───────────────────────────────────
   bool firebaseInitialized = false;

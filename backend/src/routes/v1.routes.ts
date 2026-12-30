@@ -24,9 +24,20 @@ import { getTodayMealPlan, getWeekMealPlan, generateMealPlan, markAsEaten } from
 import { setupWorkoutRoutine, getWorkoutRoutine, startSession, addExercise, logSet, finishSession, saveSession, discardSession, getAvailableExercises, getExerciseAlternatives, swapSessionExercise, overrideSessionType, recommendWorkoutRoutine, interpretWorkoutSessionRequest, getWeeklyRecap, getExerciseFormGuide } from "../controllers/workout.controller";
 import { registerDeviceToken, unregisterDeviceToken, getNotificationPreferences, updateNotificationPreferences } from "../controllers/notification.controller";
 import { requireAuth } from "../middleware/auth.middleware";
+import { requireCoachOn } from "../middleware/switch.middleware";
+import { getAppSwitches } from "../config";
 import { analyzeMealLimiter, authLimiter, barcodeLimiter, aiCoachLimiter, creatorCodeLimiter } from "../middleware/rateLimit.middleware";
 
 const router = Router();
+
+/**
+ * @route   GET /api/v1/app-switches
+ * @desc    Which parts of the app are on: { coach, ads, trial }
+ * @access  Public (asked before sign-in)
+ */
+router.get("/app-switches", (_req, res) => {
+  res.set("Cache-Control", "no-store").json({ success: true, data: getAppSwitches() });
+});
 
 // ── Auth Routes ────────────────────────────────────────────
 
@@ -339,14 +350,14 @@ router.post("/meals/voice-log", requireAuth, analyzeMealLimiter, voiceLogMealHan
  * @desc    Personalized holistic daily health & fitness briefing
  * @access  Private (JWT required)
  */
-router.get("/coach/daily-briefing", requireAuth, getDailyBriefingHandler);
+router.get("/coach/daily-briefing", requireAuth, requireCoachOn, getDailyBriefingHandler);
 
 /**
  * @route   GET /api/v1/coach/weekly-insights
  * @desc    7-day progress review with consistency score & milestone insights
  * @access  Private (JWT required)
  */
-router.get("/coach/weekly-insights", requireAuth, getWeeklyInsightsHandler);
+router.get("/coach/weekly-insights", requireAuth, requireCoachOn, getWeeklyInsightsHandler);
 
 /**
  * @route   POST /api/v1/meals/scan-barcode
@@ -524,7 +535,7 @@ router.post("/workouts/session/override", requireAuth, overrideSessionType);
  * @access  Private (JWT required)
  * @body    { message: string }
  */
-router.post("/workouts/session/interpret", requireAuth, aiCoachLimiter, interpretWorkoutSessionRequest);
+router.post("/workouts/session/interpret", requireAuth, requireCoachOn, aiCoachLimiter, interpretWorkoutSessionRequest);
 
 /**
  * @route   GET /api/v1/workouts/weekly-recap
