@@ -59,7 +59,7 @@ class _CoachChatCardState extends State<CoachChatCard> {
             _messages.add(CoachChatMessage(
               text: widget.isArabic
                   ? 'مرحباً! أنا مدربك الشخصي. لنبدأ بإعداد خطة تدريبية مخصصة لك. كم يوماً في الأسبوع تريد التدريب؟'
-                  : "Hi! I'm your AI Coach 💪 Let's set up your personalized workout plan. How many days a week do you want to train — 3, 4, 5, or 6?",
+                  : "Hi! I'm your AI Coach 💪 Let's set up your personalized workout plan. How many days a week do you want to train, from 1 to 6?",
               isUser: false,
             ));
           });

@@ -394,6 +394,7 @@ model WorkoutExercise {
   exerciseId      String
   exercise        Exercise        @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
   order           Int
+  targetSets      Int?            // null on workouts from before it was kept
   sets            ExerciseSet[]
   notes           String?
   createdAt       DateTime        @default(now())

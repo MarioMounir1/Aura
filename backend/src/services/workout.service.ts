@@ -84,7 +84,7 @@ export class WorkoutService {
   static async startWorkoutSession(
     userId: string,
     name: string,
-    exercises: Array<{ id?: string | null; name: string; muscleGroup?: string | null }> = [],
+    exercises: Array<{ id?: string | null; name: string; muscleGroup?: string | null; targetSets?: number }> = [],
     id?: string
   ) {
     const exerciseIds = await resolveExerciseIds(exercises);
@@ -94,7 +94,11 @@ export class WorkoutService {
         userId,
         name,
         exercises: {
-          create: exerciseIds.map((exerciseId, order) => ({ exerciseId, order })),
+          create: exerciseIds.map((exerciseId, order) => ({
+            exerciseId,
+            order,
+            targetSets: exercises[order].targetSets,
+          })),
         },
       },
       include: {

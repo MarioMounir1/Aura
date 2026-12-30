@@ -12,9 +12,10 @@ import { addDays, localDate, localDayBounds, startOfLocalDay, weekdayIndex } fro
 import { z } from "zod";
 import type { WorkoutSession } from "@prisma/client";
 import prisma from "../services/prisma.service";
-import { EQUIPMENT_LEVELS, fitToEquipment } from "../config/exercise-list";
+import { canDoWith, EQUIPMENT_LEVELS, EquipmentLevel, EXERCISE_LIST, findListedExercise, findSubstitute, fitToEquipment, ListedExercise, nameWords } from "../config/exercise-list";
+import { EquipmentRequest, isForToday, matchExercise, namedExercises, readEquipment, readExerciseCount, readSetCount, readSwap, saysTaken } from "../services/coach-request";
 import { COMPLETED_SESSION, WorkoutService } from "../services/workout.service";
-import { generateWorkoutCoachNote, generateExerciseCoachNote, generateRoutineRecommendationNote, generateSwapSuggestionNote, generateWorkoutSummaryNote, generateOvertrainingNote, interpretSessionRequest, generateWeeklyRecapNote, generateExerciseAlternatives, generateSessionRecommendations, generateExerciseFormGuide } from "../services/coach.service";
+import { generateWorkoutCoachNote, generateExerciseCoachNote, generateRoutineRecommendationNote, generateSwapSuggestionNote, generateWorkoutSummaryNote, generateOvertrainingNote, interpretSessionRequest, generateWeeklyRecapNote, extractPlanInfoFromMessage, generateSessionRecommendations, generateExerciseFormGuide } from "../services/coach.service";
 import { sendPostWorkoutReplenishNotification, sendPlateauAlertNotification } from "../services/notification.service";
 
 // ── Types ──────────────────────────────────────────────────
@@ -345,63 +346,46 @@ const SPLIT_DAY_COUNT: Record<string, number> = {
 // Rank-1 recommendation per day count (deterministic, no Ollama needed)
 const RANK1_BY_DAYS: Record<number, string> = { 1: "full_body_1", 2: "full_body_2", 3: "full_body", 4: "upper_lower", 5: "ul_ppl", 6: "ppl_2x" };
 
-/**
- * Resolves a proposed plan change from AI-extracted fields.
- * Returns { splitType, splitName, daysPerWeek, description } or null if unresolvable.
- */
-function resolveSplitForChangePlan(
-  proposedSplitName: string | undefined | null,
-  proposedDays: number | undefined | null,
-  currentDays: number
-): { splitType: string; splitName: string; daysPerWeek: number; description: string } | null {
-  // 1. Split name mentioned → fuzzy-match against catalogue
-  if (proposedSplitName) {
-    const query = proposedSplitName.toLowerCase().replace(/[^a-z0-9 ]/g, "");
-
-    // Direct check for hybrid PPL / Arnold requests
-    if ((query.includes("ppl") || query.includes("push")) && (query.includes("arnold") || query.includes("aronld") || query.includes("aronlod"))) {
-      return {
-        splitType: "ppl_arnold",
-        splitName: ROUTINE_DISPLAY_NAMES["ppl_arnold"],
-        daysPerWeek: 6,
-        description: ROUTINE_CATALOGUE["ppl_arnold"].description,
-      };
-    }
-
-    const tokens = query.split(/\s+/).filter(Boolean);
-    let bestKey: string | null = null;
-    let bestScore = 0;
-    for (const [key, meta] of Object.entries(ROUTINE_CATALOGUE)) {
-      const displayName = (ROUTINE_DISPLAY_NAMES[key] ?? key).toLowerCase();
-      const score = tokens.filter(t => displayName.includes(t) || key.includes(t)).length;
-      if (score > bestScore) { bestScore = score; bestKey = key; }
-    }
-    if (bestKey && bestScore > 0) {
-      const days = proposedDays ?? SPLIT_DAY_COUNT[bestKey] ?? currentDays;
-      return {
-        splitType: bestKey,
-        splitName: ROUTINE_DISPLAY_NAMES[bestKey] ?? bestKey,
-        daysPerWeek: days,
-        description: ROUTINE_CATALOGUE[bestKey].description,
-      };
-    }
-  }
-
-  // 2. Only days mentioned → pick rank-1 for that day count
-  const targetDays = proposedDays ?? null;
-  if (targetDays && RANK1_BY_DAYS[targetDays]) {
-    const key = RANK1_BY_DAYS[targetDays];
-    return {
-      splitType: key,
-      splitName: ROUTINE_DISPLAY_NAMES[key] ?? key,
-      daysPerWeek: targetDays,
-      description: ROUTINE_CATALOGUE[key].description,
-    };
-  }
-
-  return null;
+interface ResolvedPlan {
+  splitType: string;
+  splitName: string;
+  daysPerWeek: number;
 }
 
+/**
+ * The plan for a split and/or a number of days, or null if neither is known.
+ * The days the user can train always win over the split's name, so someone
+ * who trains twice a week never ends up with a longer plan.
+ */
+export function resolvePlan(
+  splitName: string | undefined | null,
+  days: number | undefined | null
+): ResolvedPlan | null {
+  const plan = (key: string): ResolvedPlan => ({
+    splitType: key,
+    splitName: ROUTINE_DISPLAY_NAMES[key] ?? key,
+    daysPerWeek: SPLIT_DAY_COUNT[key],
+  });
+  const wantedDays = days && RANK1_BY_DAYS[days] ? days : null;
+
+  if (splitName) {
+    const query = splitName.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
+    const tokens = query.split(/\s+/).filter(Boolean);
+    const score = (key: string) => {
+      const label = `${key} ${ROUTINE_DISPLAY_NAMES[key] ?? ""}`.toLowerCase();
+      return tokens.filter((t) => label.includes(t)).length;
+    };
+    const wantsBoth = /ppl|push/.test(query) && /arn?old|aronld|aronlod/.test(query);
+    const keys = wantsBoth ? ["ppl_arnold"] : Object.keys(ROUTINE_CATALOGUE);
+    const matches = keys
+      .filter((key) => wantsBoth || score(key) > 0)
+      .filter((key) => !wantedDays || SPLIT_DAY_COUNT[key] === wantedDays)
+      // Without days, a plain "full body" is the usual three-day one.
+      .sort((x, y) => score(y) - score(x) || Number(/_\d$/.test(x)) - Number(/_\d$/.test(y)));
+    if (matches.length > 0) return plan(matches[0]);
+  }
+  return wantedDays ? plan(RANK1_BY_DAYS[wantedDays]) : null;
+}
 
 // ── Fetch user's performance history for plateau detection ────
 async function getRecentPerformanceTrend(
@@ -619,9 +603,11 @@ async function fetchSessionData(
   }
 
   if (useActiveSession && activeSession) {
+    // Workouts from before sets were kept fall back to the plan's.
+    const planned = DAY_EXERCISES[todayDayName] ?? [];
     rawList = activeSession.exercises.map((we) => ({
       name: we.exercise.name,
-      targetSets: 3,
+      targetSets: we.targetSets ?? planned.find((e) => e.name === we.exercise.name)?.targetSets ?? 3,
       muscleGroup: we.exercise.muscleGroup,
       dbId: we.exercise.id,
     }));
@@ -1063,10 +1049,14 @@ export async function getWorkoutRoutine(req: Request, res: Response): Promise<vo
 export async function getAvailableExercises(req: Request, res: Response): Promise<void> {
   try {
     const exercises = await prisma.exercise.findMany({
-      select: { id: true, name: true, muscleGroup: true, mediaUrl: true, mediaType: true, thumbnailUrl: true },
+      select: { id: true, name: true, muscleGroup: true, mediaUrl: true, mediaType: true, thumbnailUrl: true, description: true },
       orderBy: { name: 'asc' },
     });
-    res.status(200).json({ success: true, data: exercises });
+    // The coach used to save its own wording ("Dumbbell equivalents") as exercises.
+    const real = exercises.filter(
+      (e) => !/^(AI-suggested|Auto-created)/.test(e.description ?? "") || findListedExercise(e.name)?.name === e.name
+    );
+    res.status(200).json({ success: true, data: real.map(({ description, ...e }) => e) });
   } catch (err) {
     console.error("❌ [Workout] getAvailableExercises error:", err);
     res.status(500).json({ success: false, error: "Internal server error" });
@@ -1314,37 +1304,44 @@ async function sendFinishedSession(res: Response, session: WorkoutSession): Prom
   });
 }
 
-// ── In-memory alternatives cache (5-min TTL per exerciseId) ─
-const _altCache = new Map<string, { data: { name: string; reason: string; muscleGroup: string }[]; expiresAt: number }>();
-const ALT_CACHE_TTL_MS = 5 * 60 * 1000;
+const KIT_REASON: Record<ListedExercise["kit"], string> = {
+  bodyweight: "with just your body weight",
+  dumbbells: "with dumbbells",
+  bench: "with dumbbells and a bench",
+  bar: "on a bar",
+  barbell: "with a barbell",
+  cable: "on a cable machine",
+  machine: "on a machine",
+};
 
 // ── GET /api/v1/workouts/exercises/:id/alternatives ────────────────
 export async function getExerciseAlternatives(req: Request, res: Response): Promise<void> {
-  const { id } = req.params;
   try {
-    const exercise = await prisma.exercise.findUnique({ where: { id } });
+    const [exercise, user] = await Promise.all([
+      prisma.exercise.findUnique({ where: { id: req.params.id } }),
+      prisma.user.findUnique({ where: { id: req.user!.id }, select: { workoutEquipment: true } }),
+    ]);
     if (!exercise) {
       res.status(404).json({ success: false, error: "Exercise not found" });
       return;
     }
 
-    // Check in-memory cache first
-    const cached = _altCache.get(id);
-    if (cached && Date.now() < cached.expiresAt) {
-      console.log(`✅ [Workout] getExerciseAlternatives cache hit for exerciseId=${id}`);
-      res.status(200).json({ success: true, data: cached.data, source: "cache" });
-      return;
+    const equipment = equipmentLevel(user?.workoutEquipment) ?? "gym";
+    const picked: ListedExercise[] = [];
+    while (picked.length < 3) {
+      const next = findSubstitute(exercise, equipment, picked.map((e) => e.name));
+      if (!next) break;
+      picked.push(next);
     }
-
-    // Generate AI alternatives
-    console.log(`🤖 [Workout] Generating AI alternatives for exercise: ${exercise.name} (${exercise.muscleGroup})`);
-    const suggestions = await generateExerciseAlternatives({ name: exercise.name, muscleGroup: exercise.muscleGroup });
-    const data = suggestions.map(s => ({ name: s.name, reason: s.reason, muscleGroup: s.muscleGroup }));
-
-    // Store in cache
-    _altCache.set(id, { data, expiresAt: Date.now() + ALT_CACHE_TTL_MS });
-
-    res.status(200).json({ success: true, data, source: "ai" });
+    const data = await Promise.all(
+      picked.map(async (listed) => ({
+        id: (await exerciseRecord(listed)).id,
+        name: listed.name,
+        muscleGroup: listed.muscleGroup,
+        reason: `A similar exercise ${KIT_REASON[listed.kit]}.`,
+      }))
+    );
+    res.status(200).json({ success: true, data });
   } catch (err) {
     console.error("❌ [Workout] getExerciseAlternatives error:", err);
     res.status(500).json({ success: false, error: "Internal server error" });
@@ -1400,10 +1397,17 @@ export async function getSessionRecommendations(req: Request, res: Response): Pr
     const currentSession = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, user.workoutConfiguredAt);
     const exerciseNames = currentSession.exercises.map((e) => e.name);
 
-    const recommendations = await generateSessionRecommendations({
+    const equipment = equipmentLevel(user.workoutEquipment) ?? "gym";
+    const allowed = EXERCISE_LIST.filter((e) => canDoWith(e, equipment) && !exerciseNames.includes(e.name));
+    const suggested = await generateSessionRecommendations({
       splitName,
       todayDayName: currentSession.todayDayName,
       exercises: exerciseNames,
+      allowed: allowed.map((e) => e.name),
+    });
+    const recommendations = suggested.flatMap((r) => {
+      const listed = allowed.find((e) => e.name.toLowerCase() === r.name.trim().toLowerCase());
+      return listed ? [{ name: listed.name, reason: r.reason, muscleGroup: listed.muscleGroup }] : [];
     });
 
     res.status(200).json({
@@ -1676,6 +1680,355 @@ export async function recommendWorkoutRoutine(req: Request, res: Response): Prom
   }
 }
 
+// ── What the coach can do to today's workout and the plan ─────
+// Every action reports what it really did. The AI only reads the request:
+// it never writes exercises, and its wording is never proof of a change.
+
+interface CoachResult {
+  done: boolean;
+  reply: string;
+}
+type Say = (en: string, ar: string) => string;
+
+interface CoachContext {
+  userId: string;
+  message: string;
+  session: CurrentSession;
+  equipment: EquipmentLevel;
+  say: Say;
+}
+
+const equipmentLevel = (value: unknown): EquipmentLevel | null =>
+  EQUIPMENT_LEVELS.find((e) => e === value) ?? null;
+
+/** The catalogue record of a listed exercise. */
+async function exerciseRecord(listed: ListedExercise) {
+  return (
+    (await prisma.exercise.findFirst({ where: { name: { equals: listed.name, mode: "insensitive" } } })) ??
+    (await prisma.exercise.create({ data: { name: listed.name, muscleGroup: listed.muscleGroup } }))
+  );
+}
+
+/** Today's workout as something that can be edited, started if need be. */
+async function openTodaySession({ userId, session }: CoachContext) {
+  const include = {
+    exercises: { include: { exercise: true, sets: true }, orderBy: { order: "asc" as const } },
+  };
+  const open = await prisma.workoutSession.findFirst({
+    where: { userId, endedAt: null },
+    include,
+    orderBy: { startedAt: "desc" },
+  });
+  if (open && (open.exercises.length > 0 || session.exercises.length === 0)) return open;
+
+  const exercises = {
+    create: session.exercises.flatMap((ex, order) =>
+      ex.id ? [{ exerciseId: ex.id, order, targetSets: ex.targetSets }] : []
+    ),
+  };
+  return open
+    ? prisma.workoutSession.update({ where: { id: open.id }, data: { exercises }, include })
+    : prisma.workoutSession.create({ data: { userId, name: session.todayDayName, exercises }, include });
+}
+
+const setsOf = (session: CurrentSession, name: string): number =>
+  session.exercises.find((e) => e.name === name)?.targetSets ?? 3;
+
+const todayList = (session: CurrentSession) => session.exercises.map((e) => e.name).join(", ");
+
+function askWhich({ session, say }: CoachContext): CoachResult {
+  return {
+    done: false,
+    reply:
+      session.exercises.length === 0
+        ? say("There are no exercises in today's workout, so I didn't change anything.", "لا توجد تمارين في تمرين اليوم، لذلك لم أغيّر شيئاً.")
+        : say(
+            `Which exercise do you mean? Today you have: ${todayList(session)}.`,
+            `أي تمرين تقصد؟ تمارين اليوم: ${todayList(session)}.`
+          ),
+  };
+}
+
+async function swapExercise(
+  ctx: CoachContext,
+  target: SessionExercise,
+  wantedName?: string | null
+): Promise<CoachResult> {
+  const { message, session, equipment, say } = ctx;
+  const inMessage = new Set(nameWords(message));
+  const userNamedIt = !!wantedName && nameWords(wantedName).every((w) => inMessage.has(w));
+  let wanted = findListedExercise(wantedName);
+  if (wanted && !userNamedIt && !canDoWith(wanted, equipment)) wanted = null;
+
+  const today = session.exercises.map((e) => e.name);
+  if (wanted && today.includes(wanted.name)) {
+    if (userNamedIt) {
+      return {
+        done: false,
+        reply: say(
+          `${wanted.name} is already in today's workout, so I didn't change anything.`,
+          `${wanted.name} موجود بالفعل في تمرين اليوم، لذلك لم أغيّر شيئاً.`
+        ),
+      };
+    }
+    wanted = null;
+  }
+
+  const replacement = wanted ?? findSubstitute(target, equipment, today);
+  if (!replacement) {
+    return {
+      done: false,
+      reply: say(
+        `I couldn't find a good swap for ${target.name}, so I left it in.`,
+        `لم أجد بديلاً مناسباً لتمرين ${target.name}، لذلك تركته كما هو.`
+      ),
+    };
+  }
+
+  const open = await openTodaySession(ctx);
+  const row = open.exercises.find((e) => e.exercise.name === target.name);
+  if (!row) return askWhich(ctx);
+  const sets = row.targetSets ?? target.targetSets;
+  const logged = row.sets.filter((s) => s.isCompleted).length;
+  const record = await exerciseRecord(replacement);
+  await prisma.workoutExercise.update({
+    where: { id: row.id },
+    data: { exerciseId: record.id, targetSets: sets },
+  });
+  await prisma.exerciseSet.deleteMany({ where: { workoutExerciseId: row.id } });
+
+  const notListed =
+    userNamedIt && !wanted
+      ? say(`"${wantedName}" isn't one exercise from our list, so I picked the closest one. `, `"${wantedName}" ليس تمريناً من قائمتنا، لذلك اخترت الأقرب. `)
+      : "";
+  const lost = logged > 0
+    ? say(` The ${logged} set(s) you logged for ${target.name} are gone.`, ` تم حذف ${logged} من المجموعات المسجلة لتمرين ${target.name}.`)
+    : "";
+  return {
+    done: true,
+    reply:
+      notListed +
+      say(
+        `Swapped ${target.name} for ${replacement.name}. Still ${sets} sets.`,
+        `تم استبدال ${target.name} بتمرين ${replacement.name}. ما زالت ${sets} مجموعات.`
+      ) +
+      lost,
+  };
+}
+
+/** "The leg press is taken": swaps the exercise the message is about, or asks. */
+async function swapTaken(ctx: CoachContext): Promise<CoachResult> {
+  const { message, session } = ctx;
+  const kitSaid = (["machine", "cable", "barbell"] as const).find((k) => message.toLowerCase().includes(k));
+  const onThatKit = session.exercises.filter((e) => findListedExercise(e.name)?.kit === kitSaid);
+  const target = matchExercise(session.exercises, message) ?? (kitSaid && onThatKit.length === 1 ? onThatKit[0] : null);
+  if (!target) return askWhich(ctx);
+  const suggested = namedExercises(message).find((e) => !session.exercises.some((s) => s.name === e.name));
+  return swapExercise(ctx, target, suggested?.name);
+}
+
+async function addToToday(ctx: CoachContext, name: string | null, sets: number): Promise<CoachResult> {
+  const { session, equipment, say } = ctx;
+  const today = session.exercises.map((e) => e.name);
+  const generic = !name || /^(an?\s+)?(another|more|new|extra|some)?\s*(exercises?|one|more)?$/i.test(name.trim());
+  const last = session.exercises[session.exercises.length - 1] ?? { name: "", muscleGroup: "Core" };
+  const listed = generic ? findSubstitute(last, equipment, today) : findListedExercise(name);
+  if (!listed) {
+    return {
+      done: false,
+      reply: say(
+        `I couldn't find ${name ? `"${name}"` : "another exercise"} in our exercise list, so I didn't add anything. Try one exercise, like "add Goblet Squat".`,
+        `لم أجد ${name ? `"${name}"` : "تمريناً آخر"} في قائمة التمارين، لذلك لم أضف شيئاً. جرّب تمريناً واحداً مثل Goblet Squat.`
+      ),
+    };
+  }
+  if (today.includes(listed.name)) {
+    return {
+      done: false,
+      reply: say(`${listed.name} is already in today's workout.`, `${listed.name} موجود بالفعل في تمرين اليوم.`),
+    };
+  }
+  const open = await openTodaySession(ctx);
+  const record = await exerciseRecord(listed);
+  await prisma.workoutExercise.create({
+    data: {
+      sessionId: open.id,
+      exerciseId: record.id,
+      order: Math.max(-1, ...open.exercises.map((e) => e.order)) + 1,
+      targetSets: sets,
+    },
+  });
+  return {
+    done: true,
+    reply: say(`Added ${listed.name} (${sets} sets) to today's workout.`, `تمت إضافة ${listed.name} (${sets} مجموعات) إلى تمرين اليوم.`),
+  };
+}
+
+async function removeFromToday(ctx: CoachContext, names: string[]): Promise<CoachResult> {
+  const open = await openTodaySession(ctx);
+  const ids = open.exercises.filter((e) => names.includes(e.exercise.name)).map((e) => e.id);
+  await prisma.workoutExercise.deleteMany({ where: { id: { in: ids } } });
+  return {
+    done: ids.length > 0,
+    reply: ctx.say(
+      `Removed ${names.join(", ")} from today's workout. The other exercises keep their sets.`,
+      `تمت إزالة ${names.join("، ")} من تمرين اليوم. بقية التمارين تحتفظ بمجموعاتها.`
+    ),
+  };
+}
+
+/** An easier day. Whatever is cut is said, exercise by exercise. */
+async function lightenToday(
+  ctx: CoachContext,
+  request: { exercises: number | null; sets: number | null; only: SessionExercise | null }
+): Promise<CoachResult> {
+  const { session, say } = ctx;
+  if (session.exercises.length === 0) return askWhich(ctx);
+
+  if (request.exercises && !request.sets) {
+    const cut = session.exercises.slice(request.exercises).map((e) => e.name);
+    return cut.length > 0
+      ? removeFromToday(ctx, cut)
+      : {
+          done: false,
+          reply: say(
+            `Today's workout already has only ${session.exercises.length} exercises, so I didn't change anything.`,
+            `تمرين اليوم يحتوي بالفعل على ${session.exercises.length} تمارين فقط، لذلك لم أغيّر شيئاً.`
+          ),
+        };
+  }
+
+  const open = await openTodaySession(ctx);
+  const changes: string[] = [];
+  for (const row of open.exercises) {
+    const name = row.exercise.name;
+    if (request.only && request.only.name !== name) continue;
+    const before = row.targetSets ?? setsOf(session, name);
+    const after = request.sets ?? (before > 2 ? before - 1 : before);
+    if (after === before) continue;
+    await prisma.workoutExercise.update({ where: { id: row.id }, data: { targetSets: after } });
+    changes.push(`• ${name}: ${before} → ${after}`);
+  }
+  return changes.length > 0
+    ? {
+        done: true,
+        reply: say(
+          `I changed the sets for today only:\n${changes.join("\n")}`,
+          `غيّرت عدد المجموعات لتمرين اليوم فقط:\n${changes.join("\n")}`
+        ),
+      }
+    : {
+        done: false,
+        reply: say("The sets are already like that, so I didn't change anything.", "عدد المجموعات كذلك بالفعل، لذلك لم أغيّر شيئاً."),
+      };
+}
+
+/** Goes through every exercise, today's and the whole plan's. */
+async function changeEquipment(
+  ctx: CoachContext,
+  splitType: string,
+  { equipment, todayOnly }: EquipmentRequest
+): Promise<CoachResult> {
+  const { userId, session, say } = ctx;
+  const wholePlan = !todayOnly || equipment === "gym";
+  if (wholePlan) {
+    await prisma.user.update({ where: { id: userId }, data: { workoutEquipment: equipment } });
+  }
+
+  const planChanges = (day: string) => {
+    const after = exercisesForDay(day, equipment);
+    return exercisesForDay(day, ctx.equipment).flatMap((before, i) =>
+      before.name === after[i].name ? [] : [{ from: before.name, to: after[i].name }]
+    );
+  };
+  const started = await prisma.workoutSession.count({
+    where: { userId, endedAt: null, exercises: { some: {} } },
+  });
+
+  let changes: { from: string; to: string }[] = [];
+  const stuck: string[] = [];
+  const alreadyDone: string[] = [];
+  if (equipment !== "gym" && (todayOnly || started > 0)) {
+    const open = await openTodaySession(ctx);
+    const rows = open.exercises.map((row) => ({ row, name: row.exercise.name, muscleGroup: row.exercise.muscleGroup }));
+    const isDone = (e: (typeof rows)[number]) => e.row.sets.some((s) => s.isCompleted);
+    for (const { exercise, replacement } of fitToEquipment(rows, equipment, isDone)) {
+      const listed = findListedExercise(exercise.name);
+      if (!replacement) {
+        if (listed && canDoWith(listed, equipment)) continue;
+        (isDone(exercise) ? alreadyDone : stuck).push(exercise.name);
+        continue;
+      }
+      const record = await exerciseRecord(replacement);
+      await prisma.workoutExercise.update({
+        where: { id: exercise.row.id },
+        data: { exerciseId: record.id, targetSets: exercise.row.targetSets ?? setsOf(session, exercise.name) },
+      });
+      changes.push({ from: exercise.name, to: replacement.name });
+    }
+  } else if (started === 0) {
+    changes = planChanges(session.todayDayName);
+  }
+
+  const otherDays = [...new Set(ROUTINE_CATALOGUE[splitType]?.days ?? [])].filter((d) => d !== session.todayDayName);
+  const others = wholePlan ? otherDays.flatMap(planChanges).length : 0;
+
+  const what = {
+    gym: say("a full gym", "نادٍ كامل"),
+    dumbbells: say("only dumbbells", "دمبلز فقط"),
+    none: say("no equipment", "بدون معدات"),
+  }[equipment];
+  const parts = [
+    say(`Got it: ${what}.`, `حسناً: ${what}.`),
+    changes.length > 0
+      ? say("I checked every exercise and changed these today:", "راجعت كل التمارين وغيّرت هذه اليوم:") +
+        `\n${changes.map((c) => `• ${c.from} → ${c.to}`).join("\n")}\n` +
+        say("The sets stay the same.", "عدد المجموعات لم يتغيّر.")
+      : session.exercises.length > 0
+        ? say("I checked every exercise and nothing had to change today.", "راجعت كل التمارين ولا حاجة لأي تغيير اليوم.")
+        : "",
+    stuck.length > 0 ? say(`I have no swap for ${stuck.join(", ")}: skip it.`, `لا بديل لدي لتمرين ${stuck.join("، ")}: يمكنك تخطيه.`) : "",
+    alreadyDone.length > 0
+      ? say(`I left ${alreadyDone.join(", ")} because you already logged sets for it.`, `تركت ${alreadyDone.join("، ")} لأنك سجلت مجموعات له.`)
+      : "",
+    others > 0
+      ? say(`On your other days I changed ${others} exercise${others === 1 ? "" : "s"} the same way.`, `وغيّرت ${others} من تمارين أيامك الأخرى بالطريقة نفسها.`)
+      : "",
+    wholePlan ? "" : say("This is for today only.", "هذا لليوم فقط."),
+  ];
+  return { done: true, reply: parts.filter(Boolean).join(" ") };
+}
+
+async function savePlan(userId: string, plan: ResolvedPlan, equipment?: EquipmentLevel): Promise<Date> {
+  const configuredAt = new Date();
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      workoutDays: plan.daysPerWeek,
+      workoutSplitType: plan.splitType,
+      workoutSplitName: plan.splitName,
+      workoutConfiguredAt: configuredAt,
+      workoutEquipment: equipment,
+    },
+  });
+  return configuredAt;
+}
+
+function planReply(say: Say, plan: ResolvedPlan, equipment?: EquipmentLevel): string {
+  const days = plan.daysPerWeek;
+  const kit = !equipment || equipment === "gym"
+    ? ""
+    : equipment === "dumbbells"
+      ? say(" Every exercise can be done with only dumbbells.", " كل التمارين يمكن أداؤها بالدمبلز فقط.")
+      : say(" Every exercise can be done with no equipment.", " كل التمارين يمكن أداؤها بدون معدات.");
+  return (
+    say(
+      `Your plan is now ${plan.splitName}, ${days} day${days === 1 ? "" : "s"} a week.`,
+      `خطتك الآن ${plan.splitName}، ${days} أيام في الأسبوع.`
+    ) + kit
+  );
+}
+
 // ── Interpret Natural Language Session Request ───────────────
 
 export async function interpretWorkoutSessionRequest(req: Request, res: Response): Promise<void> {
@@ -1714,456 +2067,191 @@ export async function interpretWorkoutSessionRequest(req: Request, res: Response
     res.setHeader("X-Coach-Remaining", coachRemaining === null ? "unlimited" : String(coachRemaining));
 
     const targetDateStr = localDate(new Date(), timeZone);
+    const text = message.trim();
+    const say: Say = (en, ar) => (/[\u0600-\u06FF]/.test(text) ? ar : en);
+    const askedEquipment = readEquipment(text);
+    const reply = (intent: string, result: CoachResult, session: CurrentSession | null) =>
+      res.status(200).json({
+        success: true,
+        data: { intent, actionExecuted: result.done, confirmationMessage: result.reply, currentSession: session },
+      });
 
-    // ── First-time users: route to onboarding mode in interpretSessionRequest ──
+    // ── First-time users: set the plan up in the chat ──────────
     if (isFirstTimeUser) {
-      const interpretation = await interpretSessionRequest(message.trim(), {
+      const planInfo = extractPlanInfoFromMessage(text);
+      if (askedEquipment) {
+        await prisma.user.update({ where: { id: userId }, data: { workoutEquipment: askedEquipment.equipment } });
+        if (!planInfo.proposedDays && !planInfo.proposedSplitName) {
+          const done = say("Got it. How many days a week do you want to train, from 1 to 6?", "حسناً. كم يوماً في الأسبوع تريد التدريب، من 1 إلى 6؟");
+          reply("set_equipment", { done: false, reply: done }, null);
+          return;
+        }
+      }
+      const interpretation = await interpretSessionRequest(text, {
         splitName: "",
         availableDayTypes: [],
         todayDayName: "",
         exercises: [],
       });
-
-      let actionExecuted = false;
-      let confirmationMessage = interpretation.reply;
-
-      if (interpretation.intent === "setup_routine") {
-        const resolved = resolveSplitForChangePlan(
-          interpretation.proposedSplitName ?? null,
-          typeof interpretation.proposedDays === "number" ? interpretation.proposedDays : null,
-          4 // default days when no current plan
-        );
-
-        if (resolved) {
-          const configuredAt = new Date();
-          await prisma.user.update({
-            where: { id: userId },
-            data: {
-              workoutDays: resolved.daysPerWeek,
-              workoutSplitType: resolved.splitType,
-              workoutSplitName: resolved.splitName,
-              workoutConfiguredAt: configuredAt,
-            },
-          });
-          actionExecuted = true;
-          confirmationMessage = interpretation.reply?.trim()
-            || `Your routine is set to ${resolved.splitName} (${resolved.daysPerWeek} days/week). Let's get started — today's session is ready!`;
-
-          const updatedSession = await fetchSessionData(userId, resolved.splitType, resolved.splitName, timeZone, targetDateStr, configuredAt);
-          res.status(200).json({
-            success: true,
-            data: {
-              intent: "setup_routine",
-              actionExecuted: true,
-              confirmationMessage,
-              currentSession: updatedSession,
-            },
-          });
-          return;
-        } else {
-          // Couldn't resolve — ask for more info
-          confirmationMessage = "I'd love to help you set up! Which routine would you prefer (e.g. Push/Pull/Legs, Upper/Lower) and how many days per week do you want to train?";
-        }
+      if (interpretation.intent !== "setup_routine") {
+        reply(interpretation.intent, { done: false, reply: interpretation.reply }, null);
+        return;
       }
-
-      // For question / unrecognized in first-time mode: return no session
-      res.status(200).json({
-        success: true,
-        data: {
-          intent: interpretation.intent,
-          actionExecuted,
-          confirmationMessage,
-          currentSession: null,
-        },
-      });
+      const plan = resolvePlan(interpretation.proposedSplitName, interpretation.proposedDays);
+      // Full body comes in 1, 2 and 3 days, so the name alone isn't enough.
+      if (!plan || (!interpretation.proposedDays && plan.splitType.startsWith("full_body"))) {
+        const ask = say("How many days a week do you want to train, from 1 to 6?", "كم يوماً في الأسبوع تريد التدريب، من 1 إلى 6؟");
+        reply("setup_routine", { done: false, reply: ask }, null);
+        return;
+      }
+      const equipment = askedEquipment?.equipment ?? equipmentLevel(user.workoutEquipment) ?? undefined;
+      const configuredAt = await savePlan(userId, plan, equipment);
+      const session = await fetchSessionData(userId, plan.splitType, plan.splitName, timeZone, targetDateStr, configuredAt);
+      reply("setup_routine", { done: true, reply: planReply(say, plan, equipment) }, session);
       return;
     }
 
     // ── Existing-user path ───────────────────────────────────
-    const splitType = user.workoutSplitType!;
-    const splitName = user.workoutSplitName ?? user.workoutSplitType!;
-
-    const currentSession = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, user.workoutConfiguredAt);
-    const meta = ROUTINE_CATALOGUE[splitType];
-    const availableDayTypes = meta?.days ?? [];
-
-    const interpretation = await interpretSessionRequest(message.trim(), {
-      splitName,
-      availableDayTypes,
-      todayDayName: currentSession.todayDayName,
-      exercises: currentSession.exercises,
-    });
-
-    let actionExecuted = false;
-    let swappedFrom: string | undefined;
-    let swappedTo: string | undefined;
-    let activeSplitType = splitType;
-    let activeSplitName = splitName;
-    let activeConfiguredAt = user.workoutConfiguredAt;
-    let confirmationMessage = interpretation.reply;
-
-    if (interpretation.intent === "override_day" && interpretation.dayType) {
-      const rawChosen = interpretation.dayType.trim();
-      const chosenType = rawChosen.toLowerCase() === "skip" ? "skip" : rawChosen;
-      await prisma.sessionOverride.upsert({
-        where: { userId_date: { userId, date: targetDateStr } },
-        update: { dayType: chosenType },
-        create: { userId, date: targetDateStr, dayType: chosenType },
-      });
-      actionExecuted = true;
-    } else if (interpretation.intent === "add_exercise") {
-      let addName = (interpretation.exerciseName ?? "").trim();
-      const targetSets = interpretation.targetSets && interpretation.targetSets > 0 ? interpretation.targetSets : 3;
-
-      // If exercise name is missing or generic (e.g. user just said "add more exercises", "add another"), pick a complementary exercise
-      if (!addName || addName.toLowerCase() === "exercise" || addName.toLowerCase() === "more" || addName.toLowerCase() === "another exercise" || addName.toLowerCase() === "more exercises") {
-        const existingNames = new Set(currentSession.exercises.map(e => e.name.toLowerCase()));
-        const allDayEx = Object.values(DAY_EXERCISES).flat();
-        const candidate = allDayEx.find(e => !existingNames.has(e.name.toLowerCase()));
-        addName = candidate ? candidate.name : "Dips";
-      }
-
-      let dbEx = await prisma.exercise.findFirst({
-        where: { name: { equals: addName, mode: "insensitive" } },
-      });
-      if (!dbEx) {
-        dbEx = await prisma.exercise.create({
-          data: {
-            name: addName,
-            muscleGroup: "Accessories",
-            description: `Auto-created exercise record for ${addName}`,
-          },
-        });
-      }
-
-      let activeSession = await prisma.workoutSession.findFirst({
-        where: { userId, endedAt: null },
-      });
-
-      if (!activeSession) {
-        activeSession = await prisma.workoutSession.create({
-          data: {
-            userId,
-            name: currentSession.todayDayName,
-            startedAt: new Date(),
-          },
-        });
-        for (let i = 0; i < currentSession.exercises.length; i++) {
-          const ex = currentSession.exercises[i];
-          if (ex.id) {
-            await prisma.workoutExercise.create({
-              data: {
-                sessionId: activeSession.id,
-                exerciseId: ex.id,
-                order: i + 1,
-              },
-            });
-          }
-        }
-      }
-
-      const existingCount = await prisma.workoutExercise.count({ where: { sessionId: activeSession.id } });
-      await prisma.workoutExercise.create({
-        data: {
-          sessionId: activeSession.id,
-          exerciseId: dbEx.id,
-          order: existingCount + 1,
-        },
-      });
-
-      actionExecuted = true;
-      if (!confirmationMessage || confirmationMessage.includes("wasn't sure")) {
-        confirmationMessage = `Added ${dbEx.name} (${targetSets} sets) to today's session.`;
-      }
-    } else if (interpretation.intent === "remove_exercise" && interpretation.exerciseName) {
-      const remQuery = interpretation.exerciseName.trim().toLowerCase();
-      let activeSession: any = await prisma.workoutSession.findFirst({
-        where: { userId, endedAt: null },
-        include: { exercises: { include: { exercise: true } } },
-      });
-
-      if (!activeSession) {
-        const createdSess = await prisma.workoutSession.create({
-          data: {
-            userId,
-            name: currentSession.todayDayName,
-            startedAt: new Date(),
-          },
-        });
-        for (let i = 0; i < currentSession.exercises.length; i++) {
-          const ex = currentSession.exercises[i];
-          if (ex.id) {
-            await prisma.workoutExercise.create({
-              data: {
-                sessionId: createdSess.id,
-                exerciseId: ex.id,
-                order: i + 1,
-              },
-            });
-          }
-        }
-        activeSession = await prisma.workoutSession.findFirst({
-          where: { id: createdSess.id },
-          include: { exercises: { include: { exercise: true } } },
-        });
-      }
-
-      if (activeSession && activeSession.exercises.length > 0) {
-        const targetWe = activeSession.exercises.find((we: any) =>
-          we.exercise.name.toLowerCase().includes(remQuery)
-        ) ?? activeSession.exercises[0];
-
-        if (targetWe) {
-          await prisma.exerciseSet.deleteMany({ where: { workoutExerciseId: targetWe.id } });
-          await prisma.workoutExercise.delete({ where: { id: targetWe.id } });
-          actionExecuted = true;
-          if (!confirmationMessage || confirmationMessage.includes("wasn't sure")) {
-            confirmationMessage = `Removed ${targetWe.exercise.name} from today's workout.`;
-          }
-        }
-      }
-    } else if (interpretation.intent === "swap_exercise") {
-      const queryName = (interpretation.exerciseName ?? "").toLowerCase().trim();
-      let targetEx = currentSession.exercises.find(
-        (e) => queryName && (e.name.toLowerCase().includes(queryName) || queryName.includes(e.name.toLowerCase()) || e.muscleGroup.toLowerCase().includes(queryName))
+    let splitType = user.workoutSplitType!;
+    let splitName = user.workoutSplitName ?? splitType;
+    let configuredAt = user.workoutConfiguredAt;
+    const session = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, configuredAt);
+    const ctx: CoachContext = {
+      userId,
+      message: text,
+      session,
+      equipment: equipmentLevel(user.workoutEquipment) ?? "gym",
+      say,
+    };
+    const finish = async (intent: string, result: CoachResult) =>
+      reply(
+        intent,
+        result,
+        result.done
+          ? await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, configuredAt)
+          : session
       );
 
-      // Smart fuzzy token matching if no direct substring match
-      if (!targetEx && queryName) {
-        const qTokens = queryName.split(/\s+/).filter((t) => t.length > 2);
-        let bestScore = 0;
-        for (const e of currentSession.exercises) {
-          const eTokens = e.name.toLowerCase().split(/\s+/).concat(e.muscleGroup.toLowerCase().split(/\s+/));
-          const score = qTokens.filter((t) => eTokens.some((et) => et.includes(t) || t.includes(et))).length;
-          if (score > bestScore) {
-            bestScore = score;
-            targetEx = e;
-          }
-        }
-      }
-
-      targetEx = targetEx ?? currentSession.exercises[0];
-
-      if (targetEx && targetEx.id) {
-        let altName: string | null = interpretation.replacementExercise ?? null;
-        let altReason: string | null = interpretation.reason ?? null;
-
-        if (!altName) {
-          const cached = _altCache.get(targetEx.id);
-          if (cached && Date.now() < cached.expiresAt && cached.data.length > 0) {
-            altName = cached.data[0].name;
-            altReason = cached.data[0].reason;
-          } else {
-            const suggestions = await generateExerciseAlternatives({ name: targetEx.name, muscleGroup: targetEx.muscleGroup });
-            if (suggestions.length > 0) {
-              const cacheData = suggestions.map(s => ({ name: s.name, reason: s.reason, muscleGroup: s.muscleGroup }));
-              _altCache.set(targetEx.id, { data: cacheData, expiresAt: Date.now() + ALT_CACHE_TTL_MS });
-              altName = suggestions[0].name;
-              altReason = suggestions[0].reason;
-            }
-          }
-        }
-
-        let alt = altName ? await prisma.exercise.findFirst({ where: { name: { equals: altName, mode: "insensitive" } } }) : null;
-        if (!alt && altName) {
-          alt = await prisma.exercise.create({
-            data: { name: altName, muscleGroup: targetEx.muscleGroup, description: `AI-suggested alternative for ${targetEx.name}` },
-          });
-        }
-        if (!alt) {
-          const fallbacks = await prisma.exercise.findMany({
-            where: { muscleGroup: targetEx.muscleGroup, id: { not: targetEx.id } },
-            take: 1,
-          });
-          if (fallbacks.length > 0) alt = fallbacks[0];
-        }
-
-        if (alt) {
-          swappedFrom = targetEx.name;
-          swappedTo = alt.name;
-
-          let activeSession: any = await prisma.workoutSession.findFirst({
-            where: { userId, endedAt: null },
-            include: { exercises: true },
-          });
-
-          if (!activeSession) {
-            const { start: todayStart, end: todayEnd } = localDayBounds(targetDateStr, timeZone);
-            const recentlyClosed = await prisma.workoutSession.findFirst({
-              where: {
-                userId,
-                name: { equals: currentSession.todayDayName, mode: "insensitive" },
-                startedAt: { gte: todayStart, lt: todayEnd },
-                notes: { contains: "Auto-closed" },
-              },
-              include: { exercises: true },
-              orderBy: { startedAt: "desc" },
-            });
-
-            if (recentlyClosed) {
-              activeSession = await prisma.workoutSession.update({
-                where: { id: recentlyClosed.id },
-                data: { endedAt: null, notes: null },
-                include: { exercises: true },
-              });
-            } else {
-              const createdSess = await prisma.workoutSession.create({
-                data: {
-                  userId,
-                  name: currentSession.todayDayName,
-                  startedAt: new Date(),
-                },
-              });
-              for (let i = 0; i < currentSession.exercises.length; i++) {
-                const ex = currentSession.exercises[i];
-                if (ex.id) {
-                  await prisma.workoutExercise.create({
-                    data: {
-                      sessionId: createdSess.id,
-                      exerciseId: ex.id,
-                      order: i + 1,
-                    },
-                  });
-                }
-              }
-              activeSession = await prisma.workoutSession.findFirst({
-                where: { id: createdSess.id },
-                include: { exercises: true },
-              });
-            }
-          }
-
-          if (activeSession) {
-            const we = activeSession.exercises.find((e: any) => e.exerciseId === targetEx.id) ?? activeSession.exercises[0];
-            if (we) {
-              await prisma.workoutExercise.update({
-                where: { id: we.id },
-                data: { exerciseId: alt.id },
-              });
-              await prisma.exerciseSet.deleteMany({ where: { workoutExerciseId: we.id } });
-              actionExecuted = true;
-            }
-          } else {
-            actionExecuted = true;
-          }
-
-          if (swappedFrom && swappedTo) {
-            const reasonClause = altReason ? ` (${altReason})` : "";
-            if (!confirmationMessage.toLowerCase().includes(swappedTo.toLowerCase())) {
-              confirmationMessage = `Swapped ${swappedFrom} for ${swappedTo}${reasonClause}.`;
-            }
-          }
-        }
-      }
-    } else if (interpretation.intent === "lighter_intensity") {
-      const countMatch = message.match(/(\d+)/);
-      const parsedMatch = countMatch ? parseInt(countMatch[1], 10) : null;
-      const targetCount = interpretation.targetCount ?? (parsedMatch && parsedMatch > 0 && parsedMatch <= 15 ? parsedMatch : null);
-
-      let activeSession: any = await prisma.workoutSession.findFirst({
-        where: { userId, endedAt: null },
-        include: { exercises: { include: { exercise: true } } },
-      });
-
-      if (!activeSession) {
-        const createdSess = await prisma.workoutSession.create({
-          data: {
-            userId,
-            name: currentSession.todayDayName,
-            startedAt: new Date(),
-          },
-        });
-        for (let i = 0; i < currentSession.exercises.length; i++) {
-          const ex = currentSession.exercises[i];
-          if (ex.id) {
-            await prisma.workoutExercise.create({
-              data: {
-                sessionId: createdSess.id,
-                exerciseId: ex.id,
-                order: i + 1,
-              },
-            });
-          }
-        }
-        activeSession = await prisma.workoutSession.findFirst({
-          where: { id: createdSess.id },
-          include: { exercises: { include: { exercise: true } } },
-        });
-      }
-
-      if (interpretation.targetSets && interpretation.targetSets > 0 && activeSession) {
-        const targetSetsNum = interpretation.targetSets;
-        actionExecuted = true;
-        confirmationMessage = `Got it! Adjusted target volume for today's workout to ${targetSetsNum} sets.`;
-      } else if (activeSession && targetCount && targetCount > 0 && activeSession.exercises.length > targetCount) {
-        const toRemove = activeSession.exercises.slice(targetCount);
-        for (const r of toRemove) {
-          await prisma.exerciseSet.deleteMany({ where: { workoutExerciseId: r.id } });
-          await prisma.workoutExercise.delete({ where: { id: r.id } });
-        }
-        actionExecuted = true;
-        confirmationMessage = `Got it! Reduced today's workout to your top ${targetCount} main exercises.`;
-      } else {
-        actionExecuted = true;
-        if (!confirmationMessage || confirmationMessage.includes("wasn't sure")) {
-          confirmationMessage = `Lightened today's intensity. Focus on clean form and lower overall volume today!`;
-        }
-      }
-    } else if (interpretation.intent === "change_plan" || interpretation.intent === "setup_routine") {
-      const currentDays = user.workoutDays ?? 4;
-      const resolved = resolveSplitForChangePlan(
-        interpretation.proposedSplitName,
-        typeof interpretation.proposedDays === "number" ? interpretation.proposedDays : null,
-        currentDays
-      );
-
-      if (resolved) {
-        const configuredAt = new Date();
-        console.log(`⏳ [Workout] Executing change_plan via chat for user ${userId}: ${resolved.splitName} (${resolved.daysPerWeek}d/${resolved.splitType})`);
-
-        await prisma.user.update({
-          where: { id: userId },
-          data: {
-            workoutDays: resolved.daysPerWeek,
-            workoutSplitType: resolved.splitType,
-            workoutSplitName: resolved.splitName,
-            workoutConfiguredAt: configuredAt,
-          },
-        });
-
-        await prisma.sessionOverride.deleteMany({
-          where: { userId, date: { gte: targetDateStr } },
-        });
-
-        actionExecuted = true;
-        activeSplitType = resolved.splitType;
-        activeSplitName = resolved.splitName;
-        activeConfiguredAt = configuredAt;
-
-        if (!confirmationMessage || confirmationMessage.includes("tap Confirm")) {
-          confirmationMessage = `Switched your routine to ${resolved.splitName} (${resolved.daysPerWeek} days/week). Today's session is now updated.`;
-        }
-      } else {
-        actionExecuted = false;
-        if (!confirmationMessage || confirmationMessage.toLowerCase().includes("switched")) {
-          confirmationMessage = "I'd be happy to change your workout plan! Which routine would you like to switch to (e.g. Upper/Lower, PPL, Arnold split) or how many days a week would you like to train?";
-        }
-      }
+    // Clear requests don't need the AI, and must not depend on its mood.
+    const planInfo = extractPlanInfoFromMessage(text);
+    const newPlan =
+      planInfo.proposedSplitName !== undefined ||
+      (planInfo.proposedDays !== undefined && planInfo.proposedDays !== user.workoutDays);
+    if (askedEquipment && !newPlan) {
+      await finish("set_equipment", await changeEquipment(ctx, splitType, askedEquipment));
+      return;
+    }
+    const swap = readSwap(text);
+    const swapFrom = swap && findListedExercise(swap.to) ? matchExercise(session.exercises, swap.from) : null;
+    if (swap && swapFrom) {
+      await finish("swap_exercise", await swapExercise(ctx, swapFrom, swap.to));
+      return;
+    }
+    if (saysTaken(text) && (matchExercise(session.exercises, text) || /machine|cable|bench|rack|barbell|equipment/i.test(text))) {
+      await finish("swap_exercise", await swapTaken(ctx));
+      return;
     }
 
-    // Fetch updated session data using effective split type
-    const updatedSession = await fetchSessionData(userId, activeSplitType, activeSplitName, timeZone, targetDateStr, activeConfiguredAt);
-
-    res.status(200).json({
-      success: true,
-      data: {
-        intent: interpretation.intent,
-        actionExecuted,
-        confirmationMessage,
-        currentSession: updatedSession,
-      },
+    const ai = await interpretSessionRequest(text, {
+      splitName,
+      availableDayTypes: ROUTINE_CATALOGUE[splitType]?.days ?? [],
+      todayDayName: session.todayDayName,
+      exercises: session.exercises,
     });
+    const target = matchExercise(session.exercises, ai.exerciseName || text);
+    const validSets = (n: number | null | undefined) =>
+      typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 10 ? n : null;
 
+    switch (ai.intent) {
+      case "set_equipment": {
+        const equipment = equipmentLevel(ai.equipment);
+        await finish(
+          ai.intent,
+          equipment
+            ? await changeEquipment(ctx, splitType, { equipment, todayOnly: isForToday(text) })
+            : { done: false, reply: say("What can you train with: a gym, only dumbbells, or no equipment?", "بماذا يمكنك التدريب: نادٍ، دمبلز فقط، أم بدون معدات؟") }
+        );
+        return;
+      }
+      case "swap_exercise":
+        await finish(ai.intent, target ? await swapExercise(ctx, target, ai.replacementExercise ?? swap?.to) : askWhich(ctx));
+        return;
+      case "add_exercise":
+        await finish(ai.intent, await addToToday(ctx, ai.exerciseName ?? null, readSetCount(text) ?? validSets(ai.targetSets) ?? 3));
+        return;
+      case "remove_exercise":
+        await finish(ai.intent, target ? await removeFromToday(ctx, [target.name]) : askWhich(ctx));
+        return;
+      case "lighter_intensity":
+        await finish(
+          ai.intent,
+          await lightenToday(ctx, {
+            exercises: readExerciseCount(text) ?? validSets(ai.targetCount),
+            sets: readSetCount(text) ?? validSets(ai.targetSets),
+            only: ai.exerciseName ? target : null,
+          })
+        );
+        return;
+      case "override_day": {
+        const wanted = (ai.dayType ?? "").trim().toLowerCase();
+        const dayType = ["skip", "Rest", ...Object.keys(DAY_EXERCISES)].find((d) => d.toLowerCase() === wanted);
+        if (!dayType) {
+          const days = [...new Set(ROUTINE_CATALOGUE[splitType]?.days ?? [])].join(", ");
+          await finish(ai.intent, { done: false, reply: say(`Which day do you want today: ${days}?`, `أي يوم تريد اليوم: ${days}؟`) });
+          return;
+        }
+        await prisma.sessionOverride.upsert({
+          where: { userId_date: { userId, date: targetDateStr } },
+          update: { dayType },
+          create: { userId, date: targetDateStr, dayType },
+        });
+        await finish(ai.intent, { done: true, reply: ai.reply });
+        return;
+      }
+      case "change_plan":
+      case "setup_routine": {
+        const days = ai.proposedDays ?? null;
+        const currentDays = user.workoutDays ?? null;
+        const isFullBody = /full\s*-?body/i.test(ai.proposedSplitName ?? "");
+        // Someone who trains once or twice a week keeps that number.
+        const trainsLittle = currentDays !== null && currentDays <= 2;
+        const plan = resolvePlan(ai.proposedSplitName, days ?? (trainsLittle && isFullBody ? currentDays : null));
+        if (!plan) {
+          await finish(ai.intent, {
+            done: false,
+            reply: say(
+              "Which plan would you like (for example Full Body, Upper/Lower or Push/Pull/Legs), and how many days a week, from 1 to 6?",
+              "أي خطة تريد (مثل Full Body أو Upper/Lower أو Push/Pull/Legs)، وكم يوماً في الأسبوع من 1 إلى 6؟"
+            ),
+          });
+          return;
+        }
+        if (!days && trainsLittle && plan.daysPerWeek > 2) {
+          await finish(ai.intent, {
+            done: false,
+            reply: say(
+              `${plan.splitName} needs ${plan.daysPerWeek} days a week and you train ${currentDays}, so I didn't change your plan. To switch, say "${plan.splitName}, ${plan.daysPerWeek} days a week".`,
+              `خطة ${plan.splitName} تحتاج ${plan.daysPerWeek} أيام في الأسبوع وأنت تتدرب ${currentDays}، لذلك لم أغيّر خطتك.`
+            ),
+          });
+          return;
+        }
+        const equipment = askedEquipment?.equipment;
+        configuredAt = await savePlan(userId, plan, equipment);
+        splitType = plan.splitType;
+        splitName = plan.splitName;
+        await prisma.sessionOverride.deleteMany({ where: { userId, date: { gte: targetDateStr } } });
+        if (askedEquipment) {
+          // A workout already started today has to fit the equipment too.
+          const now = await fetchSessionData(userId, splitType, splitName, timeZone, targetDateStr, configuredAt);
+          await changeEquipment({ ...ctx, session: now }, splitType, askedEquipment);
+        }
+        await finish(ai.intent, { done: true, reply: planReply(say, plan, equipment ?? ctx.equipment) });
+        return;
+      }
+      default:
+        await finish(ai.intent, { done: false, reply: ai.reply });
+    }
   } catch (err) {
     console.error("❌ [Workout] interpretWorkoutSessionRequest error:", err);
     res.status(500).json({ success: false, error: "Internal server error" });

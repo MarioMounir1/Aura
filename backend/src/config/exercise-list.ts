@@ -218,7 +218,8 @@ const WORD_ALIASES: Record<string, string> = {
   db: "dumbbell", bb: "barbell", rdl: "romanian deadlift", ohp: "overhead press",
 };
 
-function words(name: string): string[] {
+/** The words of an exercise name, so "DB Rows" and "Dumbbell Row" compare equal. */
+export function nameWords(name: string): string[] {
   return name
     .toLowerCase()
     .replace(/[-']/g, " ")
@@ -236,10 +237,10 @@ function words(name: string): string[] {
  * "DB row" are understood; "Dumbbell equivalents" and "A or B" are not.
  */
 export function findListedExercise(name: string | null | undefined): ListedExercise | null {
-  const wanted = words(name ?? "");
+  const wanted = nameWords(name ?? "");
   if (wanted.length === 0) return null;
   const key = wanted.join(" ");
-  const exact = EXERCISE_LIST.find((e) => words(e.name).join(" ") === key);
+  const exact = EXERCISE_LIST.find((e) => nameWords(e.name).join(" ") === key);
   if (exact) return exact;
 
   // Every word must belong to the exercise, and one word alone only counts
@@ -248,10 +249,10 @@ export function findListedExercise(name: string | null | undefined): ListedExerc
     return null;
   }
   const matches = EXERCISE_LIST.filter((e) => {
-    const own = words(e.name);
+    const own = nameWords(e.name);
     return wanted.every((w) => own.includes(w));
   });
-  return matches.sort((a, b) => words(a.name).length - words(b.name).length)[0] ?? null;
+  return matches.sort((a, b) => nameWords(a.name).length - nameWords(b.name).length)[0] ?? null;
 }
 
 export function canDoWith(exercise: ListedExercise, equipment: EquipmentLevel): boolean {
@@ -282,13 +283,15 @@ export function findSubstitute(
 
 /**
  * Goes through every exercise and replaces the ones that need kit the user
- * doesn't have. Sets are kept as they are.
+ * doesn't have. Sets are kept as they are, and so is anything [keep] picks.
  */
 export function fitToEquipment<T extends { name: string; muscleGroup: string }>(
   exercises: T[],
-  equipment: EquipmentLevel
+  equipment: EquipmentLevel,
+  keep: (exercise: T) => boolean = () => false
 ): Array<{ exercise: T; replacement: ListedExercise | null }> {
   const fits = (e: T) => {
+    if (keep(e)) return true;
     const listed = findListedExercise(e.name);
     return listed ? canDoWith(listed, equipment) : equipment === "gym";
   };

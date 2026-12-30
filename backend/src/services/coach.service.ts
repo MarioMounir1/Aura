@@ -1,5 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { resolveGeminiModelName } from "../config";
+import { readExerciseCount, readTrainingDays } from "./coach-request";
 
 function getGenAI(): GoogleGenerativeAI {
   const apiKey = process.env.GEMINI_API_KEY || "";
@@ -361,12 +362,13 @@ export interface InterpretContext {
   splitName: string;
   availableDayTypes: string[];
   todayDayName: string;
-  exercises: { id?: string; workoutExerciseId?: string; name: string; muscleGroup: string }[];
+  exercises: { name: string; muscleGroup: string; targetSets: number }[];
 }
 
 export interface InterpretResult {
-  intent: "override_day" | "swap_exercise" | "add_exercise" | "remove_exercise" | "lighter_intensity" | "question" | "change_plan" | "setup_routine" | "chat" | "unrecognized";
+  intent: "override_day" | "swap_exercise" | "add_exercise" | "remove_exercise" | "lighter_intensity" | "question" | "set_equipment" | "change_plan" | "setup_routine" | "chat" | "unrecognized";
   dayType?: string | null;
+  equipment?: string | null;
   exerciseName?: string | null;
   replacementExercise?: string | null;
   targetSets?: number | null;
@@ -379,43 +381,25 @@ export interface InterpretResult {
 
 export function extractPlanInfoFromMessage(msg: string): { proposedDays: number | undefined; proposedSplitName: string | undefined } {
   const lower = msg.toLowerCase().trim();
-  let proposedDays: number | undefined = undefined;
+  // No guessing: a split named without days leaves the days open.
+  const proposedDays = readTrainingDays(msg);
   let proposedSplitName: string | undefined = undefined;
-
-  const numberWords: Record<string, number> = { three: 3, four: 4, five: 5, six: 6 };
-  if (/^[3-6]$/.test(lower)) {
-    proposedDays = parseInt(lower, 10);
-  } else if (numberWords[lower]) {
-    proposedDays = numberWords[lower];
-  } else {
-    const daysMatch = lower.match(/(\d+)\s*(?:days?|d|times?|x|\/wk|a week|per week|-day)?/i);
-    if (daysMatch) {
-      const parsed = parseInt(daysMatch[1], 10);
-      if (parsed >= 3 && parsed <= 6) {
-        proposedDays = parsed;
-      }
-    }
-  }
 
   const isPpl = lower.includes("ppl") || lower.includes("push pull") || lower.includes("push/pull") || lower.includes("push leg");
   const isArnold = lower.includes("arnold") || lower.includes("aronld") || lower.includes("aronlod") || lower.includes("arnolod");
 
   if (isPpl && isArnold) {
     proposedSplitName = "PPL / Arnold Split";
-    if (!proposedDays) proposedDays = 6;
   } else if (isArnold) {
     proposedSplitName = "Arnold Split";
-    if (!proposedDays) proposedDays = 6;
   } else if (isPpl) {
     proposedSplitName = "Push / Pull / Legs";
   } else if (lower.includes("upper lower") || lower.includes("upper/lower") || lower.includes("upper & lower")) {
     proposedSplitName = "Upper / Lower Split";
-    if (!proposedDays) proposedDays = 4;
   } else if (lower.includes("bro split") || lower.includes("bodypart")) {
     proposedSplitName = "Bro Split";
   } else if (lower.includes("full body") || lower.includes("fullbody")) {
     proposedSplitName = "Full Body Split";
-    if (!proposedDays) proposedDays = 3;
   }
 
   return { proposedDays, proposedSplitName };
@@ -445,11 +429,11 @@ export async function interpretSessionRequest(
   // ── First-time onboarding path ─────────────────────────────
   if (isFirstTimeSetup) {
     const setupSystemPrompt = `You are a friendly AI fitness coach helping a brand-new user set up their first workout plan.
-Your job is to collect two pieces of information: (1) how many days per week they want to train (3–6), and (2) which training split they prefer.
-Available splits: Full Body Split (3d), Push/Pull/Legs (3d or 6d), Upper/Lower Split (4d), Bro Split 4-Day (4d), Hybrid PPL Split (5d), 5-Day Bodypart Split (5d), Arnold Split (6d).
+Your job is to collect two pieces of information: (1) how many days per week they want to train (1–6), and (2) which training split they prefer.
+Available splits: Full Body (1d or 2d), Full Body Split (3d), Push/Pull/Legs (3d or 6d), Upper/Lower Split (4d), Bro Split 4-Day (4d), Hybrid PPL Split (5d), 5-Day Bodypart Split (5d), Arnold Split (6d).
 
 Classify the user message into one of:
-- "setup_routine": the user has provided enough info to configure a plan (days mentioned and/or split named). Extract "proposedDays" (integer 3–6) and "proposedSplitName" (closest matching split name, or null if not mentioned).
+- "setup_routine": the user has provided enough info to configure a plan (days mentioned and/or split named). Extract "proposedDays" (integer 1–6, exactly what they said; for a range take the higher number) and "proposedSplitName" (closest matching split name, or null if not mentioned).
 - "question": they are asking a general fitness question unrelated to setup.
 - "unrecognized": greeting, vague, or totally off-topic — respond warmly and guide them to share their training frequency.
 
@@ -465,7 +449,7 @@ Respond ONLY with valid JSON:
 
     const setupFallback: InterpretResult = {
       intent: "unrecognized",
-      reply: "I'm here to help you set up your training plan! How many days a week are you looking to train — 3, 4, 5, or 6?",
+      reply: "I'm here to help you set up your training plan! How many days a week are you looking to train, from 1 to 6?",
     };
 
     const setupRes = await callOllamaJsonChatDetailed<InterpretResult>(
@@ -493,7 +477,7 @@ Respond ONLY with valid JSON:
 
   // ── Gemini AI classification & dynamic response ──────────────
   const availableDaysStr = context.availableDayTypes.join(", ") || "(none)";
-  const currentExercisesStr = context.exercises.map((e) => `${e.name} (${e.muscleGroup})`).join(", ") || "(none)";
+  const currentExercisesStr = context.exercises.map((e) => `${e.name} (${e.muscleGroup}, ${e.targetSets} sets)`).join(", ") || "(none)";
 
   const systemPrompt = `You are Aura AI — a warm, friendly, highly intelligent AI Personal Fitness & Health Assistant powered by Google Gemini. You engage in open, natural conversation on ANY topic (fitness, workouts, health, recovery, general chat, questions, life).
 
@@ -504,11 +488,16 @@ Analyze the user's message and determine if they are asking to modify their work
 4. "override_day": change/skip today's split day. "dayType" in [${availableDaysStr}] or "skip".
 5. "lighter_intensity": user wants fewer exercises, lower volume, or an easier session (e.g. "make it 5 exercises", "reduce exc to 5 only", "cut to 4"). Extract "targetCount" (number of exercises) or "targetSets".
 6. "change_plan": switch training split going forward (e.g. "switch to Upper/Lower", "Arnold split", "4 days a week"). Extract "proposedSplitName" and "proposedDays".
-7. "chat": any general conversation, question, greeting, or statement (e.g. "how are you", "what is protein", "tell me a joke", "I feel great").
+7. "set_equipment": user says what they can train with (e.g. "I only have dumbbells", "no equipment", "I'm back at the gym"). "equipment" is "gym", "dumbbells" or "none".
+8. "chat": any general conversation, question, greeting, or statement (e.g. "how are you", "what is protein", "tell me a joke", "I feel great").
+
+"replacementExercise" is ONE exercise, never a choice or a description, and null if the user didn't name one.
+You cannot change the workout yourself. For "chat", never say that you changed exercises, sets, reps or the plan.
 
 Respond ONLY with valid JSON:
 {
-  "intent": "add_exercise" | "remove_exercise" | "swap_exercise" | "override_day" | "lighter_intensity" | "change_plan" | "chat",
+  "intent": "add_exercise" | "remove_exercise" | "swap_exercise" | "override_day" | "lighter_intensity" | "change_plan" | "set_equipment" | "chat",
+  "equipment": "gym" | "dumbbells" | "none" | null,
   "dayType": string | null,
   "exerciseName": string | null,
   "replacementExercise": string | null,
@@ -559,9 +548,7 @@ Respond ONLY with valid JSON:
             };
           }
 
-          const numMatch = message.match(/(\d+)/);
-          const isReduce = lower.includes("reduce") || lower.includes("exc") || lower.includes("exercise") || lower.includes("only") || lower.includes("make") || lower.includes("limit") || lower.includes("cut");
-          const targetCount = (numMatch && isReduce) ? parseInt(numMatch[1], 10) : null;
+          const targetCount = readExerciseCount(message);
 
           return {
             intent: targetCount ? "lighter_intensity" : "chat",
@@ -590,9 +577,7 @@ Respond ONLY with valid JSON:
       };
     }
 
-    const numMatch = message.match(/(\d+)/);
-    const isReduce = lower.includes("reduce") || lower.includes("exc") || lower.includes("exercise") || lower.includes("only") || lower.includes("make") || lower.includes("limit") || lower.includes("cut");
-    const targetCount = (numMatch && isReduce) ? parseInt(numMatch[1], 10) : null;
+    const targetCount = readExerciseCount(message);
 
     let replyText = "I'm right here with you! Tell me what's on your mind — whether you want to adjust today's workout, ask a fitness question, or switch your routine.";
 
@@ -657,49 +642,6 @@ export async function generateWeeklyRecapNote(summary: WeeklyRecapSummaryInput):
   return callOllamaChat(systemPrompt, userPrompt, fallback, { callerName: "generateWeeklyRecapNote" });
 }
 
-// ── 10. AI Exercise Alternatives Generator ───────────────────
-
-export interface ExerciseAlternativeSuggestion {
-  name: string;
-  reason: string;
-  muscleGroup: string;
-}
-
-export async function generateExerciseAlternatives(exercise: {
-  name: string;
-  muscleGroup: string;
-}): Promise<ExerciseAlternativeSuggestion[]> {
-  const systemPrompt = `You are a certified strength coach. Given an exercise name and its target muscle group, suggest 2-3 alternative exercises that train the same primary muscle group using different equipment or body positioning. Respond ONLY with this exact JSON schema:
-{
-  "alternatives": [
-    { "name": "Exercise Name", "reason": "One short sentence why this is a good swap.", "muscleGroup": "same muscle group" }
-  ]
-}
-Produce exactly 2 to 3 entries. No markdown, no extra keys.`;
-
-  const userPrompt = `Exercise: ${exercise.name}. Muscle group: ${exercise.muscleGroup}. Suggest 2-3 gym-practical alternatives.`;
-
-  const fallback: { alternatives: ExerciseAlternativeSuggestion[] } = {
-    alternatives: [
-      { name: `${exercise.muscleGroup} Machine Press`, reason: `Machine variation for ${exercise.muscleGroup} with guided path and reduced stabilizer demand.`, muscleGroup: exercise.muscleGroup },
-      { name: `${exercise.muscleGroup} Cable Fly`, reason: `Cable variation provides constant tension through the full range of motion.`, muscleGroup: exercise.muscleGroup },
-    ],
-  };
-
-  const result = await callOllamaJsonChat<{ alternatives: ExerciseAlternativeSuggestion[] }>(
-    systemPrompt,
-    userPrompt,
-    fallback,
-    { callerName: "generateExerciseAlternatives", timeoutMs: 10000 }
-  );
-
-  const list = result?.alternatives;
-  if (!Array.isArray(list) || list.length === 0) return fallback.alternatives;
-  return list.slice(0, 3).filter(
-    (a) => typeof a.name === "string" && a.name.trim().length > 0
-  );
-}
-
 // ── 11. AI Session Exercise Recommendations Generator ────────
 
 export interface ExerciseRecommendation {
@@ -712,6 +654,7 @@ export async function generateSessionRecommendations(input: {
   splitName: string;
   todayDayName: string;
   exercises: string[];
+  allowed: string[];
 }): Promise<ExerciseRecommendation[]> {
   const currentStr = input.exercises.join(", ");
   const systemPrompt = `You are a world-class strength & conditioning coach. Analyze the user's workout session for today and suggest 3-4 complementary exercise additions that fill missing muscle groups or provide ideal accessory work.
@@ -722,6 +665,7 @@ Respond ONLY with this exact JSON schema:
     { "name": "Exercise Name", "reason": "One concise sentence explaining why this is a great addition.", "muscleGroup": "Target Muscle Group" }
   ]
 }
+Only use names from this list, spelled exactly the same: ${input.allowed.join(", ")}.
 Produce exactly 3 to 4 recommendations. No markdown formatting, no intro text.`;
 
   const userPrompt = `Routine: ${input.splitName}. Day: ${input.todayDayName}. Current exercises in session: [${currentStr}]. Recommend 3-4 complementary exercise additions.`;
