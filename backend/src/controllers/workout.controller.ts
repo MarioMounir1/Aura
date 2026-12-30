@@ -286,11 +286,27 @@ const DAY_EXERCISES: Record<string, SessionExercise[]> = {
     { name: "Lunges", targetSets: 3, muscleGroup: "Glutes", lastWeekWeight: 20, lastWeekReps: 12 },
     { name: "Dumbbell Shoulder Press", targetSets: 3, muscleGroup: "Shoulders", lastWeekWeight: 22, lastWeekReps: 12 },
   ],
+  "Full Body A": [
+    { name: "Goblet Squat", targetSets: 3, muscleGroup: "Quads" },
+    { name: "Dumbbell Bench Press", targetSets: 3, muscleGroup: "Chest" },
+    { name: "Lat Pulldown", targetSets: 3, muscleGroup: "Lats" },
+    { name: "Romanian Deadlifts", targetSets: 3, muscleGroup: "Hamstrings" },
+    { name: "Dumbbell Shoulder Press", targetSets: 3, muscleGroup: "Shoulders" },
+  ],
+  "Full Body B": [
+    { name: "Leg Press", targetSets: 3, muscleGroup: "Quads" },
+    { name: "Incline Dumbbell Press", targetSets: 3, muscleGroup: "Upper Chest" },
+    { name: "Cable Row", targetSets: 3, muscleGroup: "Mid Back" },
+    { name: "Lunges", targetSets: 3, muscleGroup: "Glutes" },
+    { name: "Dumbbell Lateral Raises", targetSets: 3, muscleGroup: "Side Delts" },
+  ],
   "Rest": [],
 };
 
 // ── Static routine catalogue ───────────────────────────────
 const ROUTINE_CATALOGUE: Record<string, { description: string; days: string[] }> = {
+  full_body_1: { description: "1 full-body session a week",                               days: ["Full Body A", "Rest", "Rest", "Rest", "Rest", "Rest", "Rest"] },
+  full_body_2: { description: "2 full-body sessions a week, with rest in between",        days: ["Full Body A", "Rest", "Rest", "Full Body B", "Rest", "Rest", "Rest"] },
   full_body:    { description: "3 full-body sessions — all major muscle groups each day", days: ["Full Body (Heavy)", "Rest", "Full Body (Moderate)", "Rest", "Full Body (Light)", "Rest", "Rest"] },
   ppl_1x:      { description: "Classic PPL hit once per week — 3 dedicated sessions",    days: ["Push", "Pull", "Legs", "Rest", "Rest", "Rest", "Rest"] },
   upper_lower: { description: "Each muscle group 2× per week — optimal frequency",       days: ["Upper (Heavy)", "Lower (Heavy)", "Rest", "Upper (Volume)", "Lower (Volume)", "Rest", "Rest"] },
@@ -304,6 +320,8 @@ const ROUTINE_CATALOGUE: Record<string, { description: string; days: string[] }>
 
 // Friendly display names for each splitType key
 const ROUTINE_DISPLAY_NAMES: Record<string, string> = {
+  full_body_1:  "Full Body (1 Day)",
+  full_body_2:  "Full Body (2 Days)",
   full_body:    "Full Body Split",
   ppl_1x:       "Push / Pull / Legs",
   upper_lower:  "Upper / Lower Split",
@@ -317,7 +335,7 @@ const ROUTINE_DISPLAY_NAMES: Record<string, string> = {
 
 // Number of active training days for each split
 const SPLIT_DAY_COUNT: Record<string, number> = {
-  full_body: 3, ppl_1x: 3, upper_lower: 4, bro_split: 4,
+  full_body_1: 1, full_body_2: 2, full_body: 3, ppl_1x: 3, upper_lower: 4, bro_split: 4,
   ul_ppl: 5, bro_split_5: 5, ppl_2x: 6, arnold_split: 6, ppl_arnold: 6,
 };
 
