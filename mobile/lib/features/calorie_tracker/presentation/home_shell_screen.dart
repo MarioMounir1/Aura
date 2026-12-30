@@ -17,6 +17,7 @@ import 'bloc/dashboard_state.dart';
 import 'bloc/dashboard_event.dart';
 import 'bloc/food_search_bloc.dart';
 import 'bloc/food_search_state.dart';
+import 'bloc/nutrition_progress_bloc.dart';
 import 'bloc/workout_bloc.dart';
 import 'bloc/workout_state.dart';
 import 'meals_dashboard_screen.dart';
@@ -190,6 +191,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
     if (_currentIndex != index) {
       HapticFeedback.selectionClick();
       setState(() => _currentIndex = index);
+      // Every tab stays alive, so Progress would keep its first numbers.
+      if (index == 2) context.read<NutritionProgressBloc>().refresh();
     }
   }
 

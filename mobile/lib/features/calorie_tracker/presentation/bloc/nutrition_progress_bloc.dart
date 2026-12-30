@@ -46,21 +46,35 @@ class NutritionProgressError extends NutritionProgressState {
 class NutritionProgressBloc extends Bloc<NutritionProgressEvent, NutritionProgressState> {
   final TrackerRepository repository;
 
+  /// The range asked for last. A slower answer for another one is dropped.
+  int _days = 7;
+
   NutritionProgressBloc(this.repository) : super(NutritionProgressInitial()) {
     on<LoadNutritionHistory>((event, emit) async {
-      emit(NutritionProgressLoading());
+      _days = event.days;
+      final shown = state;
+      // A refresh of what is on screen keeps it there until the answer is in.
+      final isRefresh =
+          shown is NutritionProgressLoaded && shown.selectedDays == event.days;
+      if (!isRefresh) emit(NutritionProgressLoading());
       final result = await repository.getNutritionHistory(days: event.days);
+      if (event.days != _days) return;
       result.fold(
-        (failure) => emit(NutritionProgressError(failure.message)),
+        (failure) {
+          if (!isRefresh) emit(NutritionProgressError(failure.message));
+        },
         (data) {
           try {
             final model = NutritionHistoryModel.fromJson(data);
             emit(NutritionProgressLoaded(model, event.days));
           } catch (e) {
-            emit(NutritionProgressError('Failed to parse nutrition history'));
+            emit(const NutritionProgressError('Failed to parse nutrition history'));
           }
         },
       );
     });
   }
+
+  /// Loads the range on screen again, so meals logged since then count.
+  void refresh() => add(LoadNutritionHistory(days: _days));
 }
