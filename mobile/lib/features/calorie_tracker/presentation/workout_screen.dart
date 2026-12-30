@@ -15,6 +15,7 @@ import '../../../core/widgets/press_scale.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -57,6 +58,28 @@ enum WorkoutHubState { unconfigured, loading, ready, activeWorkout }
 typedef _C = AppColors;
 
 // ── Active Workout In-Place Set Draft ────────────────────────
+/// The running workout's sets after the plan changed under it: they follow
+/// their exercise. A swapped-in exercise gets none, so it starts with its own
+/// weight, unless sets were already finished in its place.
+@visibleForTesting
+Map<int, List<T>> setsAfterPlanChange<T>(
+  Map<int, List<T>> sets, {
+  required List<String> before,
+  required List<String> after,
+  required bool Function(T set) isDone,
+}) {
+  final result = <int, List<T>>{};
+  for (var i = 0; i < after.length; i++) {
+    final was = before.indexOf(after[i]);
+    if (was >= 0) {
+      if (sets[was] != null) result[i] = sets[was]!;
+    } else if (before.length == after.length && (sets[i]?.any(isDone) ?? false)) {
+      result[i] = sets[i]!;
+    }
+  }
+  return result;
+}
+
 class _ActiveSetDraft {
   final int setIndex;
   final String label;
@@ -542,8 +565,8 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                       .toList() ??
                   [],
             );
-      _currentSession =
-          sessionData != null ? CurrentSession.fromJson(sessionData) : null;
+      _setCurrentSession(
+          sessionData != null ? CurrentSession.fromJson(sessionData) : null);
       if (!preserveActiveState && _state != WorkoutHubState.activeWorkout) {
         _state = WorkoutHubState.ready;
       }
@@ -611,6 +634,31 @@ class _WorkoutScreenState extends State<WorkoutScreen>
   }
 
   // ── Active Workout In-Place Helpers ──────────────────────────
+  /// Call inside setState. Keeps a running workout in step with the plan.
+  void _setCurrentSession(CurrentSession? session) {
+    final before = _currentSession?.exercises.map((e) => e.name).toList();
+    _currentSession = session;
+    final after = session?.exercises.map((e) => e.name).toList();
+    if (_sessionStartTimeMs == null ||
+        before == null ||
+        after == null ||
+        after.isEmpty ||
+        listEquals(before, after)) {
+      return;
+    }
+    final sets = setsAfterPlanChange(_activeExerciseSets,
+        before: before, after: after, isDone: (s) => s.isCompleted);
+    _activeExerciseSets
+      ..clear()
+      ..addAll(sets);
+    final active = _activeExerciseIndex < before.length
+        ? after.indexOf(before[_activeExerciseIndex])
+        : -1;
+    _activeExerciseIndex =
+        active >= 0 ? active : _activeExerciseIndex.clamp(0, after.length - 1);
+    _persistActiveWorkoutState();
+  }
+
   List<SessionExercise> _getEffectiveExercises() {
     if (_currentSession != null && _currentSession!.exercises.isNotEmpty) {
       return _currentSession!.exercises;
@@ -3053,7 +3101,7 @@ class _WorkoutScreenState extends State<WorkoutScreen>
                 dio: _dio,
                 onSessionUpdated: (updatedSession) {
                   setState(() {
-                    _currentSession = updatedSession;
+                    _setCurrentSession(updatedSession);
                   });
                 },
                 onRoutineUpdated: () => _loadRoutine(silent: true),
