@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../utils/constants.dart';
 import '../utils/local_day.dart';
+import 'server_route.dart';
 
 class ApiClient {
   static ApiClient? _instance;
@@ -28,6 +29,8 @@ class ApiClient {
         },
       ),
     );
+
+    useServerRoute(_dio);
 
     // Auth token interceptor
     _dio.interceptors.add(

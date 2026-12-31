@@ -12,6 +12,7 @@
 
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../../core/network/server_route.dart';
 import '../../../../core/utils/constants.dart';
 import '../models/barcode_product.dart';
 
@@ -35,6 +36,8 @@ class BarcodeService {
         headers: {'Accept': 'application/json'},
       ),
     );
+
+    useServerRoute(dio);
 
     dio.interceptors.add(
       InterceptorsWrapper(

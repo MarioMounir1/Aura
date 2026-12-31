@@ -49,6 +49,7 @@ import 'widgets/calorie_suggestion_card.dart';
 import 'widgets/health_sync_widgets.dart';
 import '../../../../core/error/error_handler.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/server_route.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/constants.dart';
 import '../../../../core/utils/number_input.dart';

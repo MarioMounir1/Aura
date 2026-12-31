@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../../core/network/server_route.dart';
 import '../../../../core/utils/constants.dart';
 import '../models/llama_meal_response.dart';
 import '../models/ai_usage_quota.dart';
@@ -46,6 +47,8 @@ class LocalLlamaService {
         },
       ),
     );
+
+    useServerRoute(dio);
 
     // Inject JWT token from secure storage on every request
     dio.interceptors.add(

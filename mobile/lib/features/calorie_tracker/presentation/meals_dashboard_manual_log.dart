@@ -17,6 +17,7 @@ class ManualMealService {
         },
       ),
     );
+    useServerRoute(_dio);
     // Inject JWT on every request â€” same pattern as LocalLlamaService
     _dio.interceptors.add(
       InterceptorsWrapper(
