@@ -2,7 +2,7 @@ name: aura
 description: Aura — AI-powered nutrition & fitness ecosystem
 
 publish_to: "none"
-version: 1.2.0+110
+version: 1.2.1+111
 
 environment:
   sdk: ">=3.3.0 <4.0.0"
