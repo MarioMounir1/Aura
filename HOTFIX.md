@@ -47,7 +47,7 @@ Good to know:
 
 Run every `shorebird` command in the `mobile` folder.
 
-In the examples the version in the store is `1.2.0+111` and the fix is number
+In the examples the version in the store is `1.2.1+111` and the fix is number
 `1`. Use your own numbers. `shorebird patch` prints the fix number, and Google
 Play Console shows the version.
 
@@ -56,7 +56,7 @@ Play Console shows the version.
 Start from the exact code of the version users have, not from newer work:
 
 ```bash
-git switch -c hotfix/short-name release-1.2.0+111
+git switch -c hotfix/short-name release-1.2.1+111
 ```
 
 Fix the bug, then run the tests. All must pass:
@@ -71,7 +71,7 @@ the bug again.
 ### Step 2: send it to "test" (your phone only)
 
 ```bash
-shorebird patch android --track=test --release-version=1.2.0+111
+shorebird patch android --track=test --release-version=1.2.1+111
 ```
 
 **If Shorebird warns that native code or assets changed, stop.** That fix needs a
@@ -92,7 +92,7 @@ small word **Aura**, then tap **Get them**.
 ### Step 4: send it to 10% of users
 
 ```bash
-shorebird patches promote --release-version 1.2.0+111 --patch-number 1 --rollout 10
+shorebird patches promote --release-version 1.2.1+111 --patch-number 1 --rollout 10
 ```
 
 This moves the fix from "test" to "live". Shorebird calls live `stable`.
@@ -104,7 +104,7 @@ Wait a day. In Firebase Crashlytics, look for new crashes in this version.
 ### Step 5: send it to everyone
 
 ```bash
-shorebird patches rollout --release-version 1.2.0+111 --patch-number 1 --percentage 100
+shorebird patches rollout --release-version 1.2.1+111 --patch-number 1 --percentage 100
 ```
 
 You can go to 50 first. The number can only go up. To stop, undo the fix.
@@ -112,7 +112,7 @@ You can go to 50 first. The number can only go up. To stop, undo the fix.
 ## 3. Undo a fix
 
 ```bash
-shorebird patches rollback --release-version 1.2.0+111 --patch-number 1
+shorebird patches rollback --release-version 1.2.1+111 --patch-number 1
 ```
 
 This works at every step: test, 10% or everyone. Phones hear about it the next
@@ -133,7 +133,7 @@ That is faster.
 - **A fix that cannot load is dropped.** Aura closes once, and the next time it
   opens the phone uses the last working version.
 - **A fix only reaches the version it was made for.** Every fix belongs to one
-  exact version, such as `1.2.0+111`. If users have two versions, send the fix
+  exact version, such as `1.2.1+111`. If users have two versions, send the fix
   once for each.
 
 **What does not happen by itself:** if a fix loads but crashes later, phones do
@@ -183,6 +183,10 @@ today was not, so **one more normal Play build is needed**.
 
 1. **Deploy the server first**, then release the app. Without the new server, the
    app shows no ads and no trial offer.
+   - Render does **not** change the database. If `backend/prisma/schema.prisma`
+     changed since the last deploy, back up the live database and add the new
+     tables and columns first. Otherwise logins can stop working.
+   - With Auto-Deploy on, pushing to `main` puts the server live at once.
 2. Raise the version in `pubspec.yaml`.
 3. Build with Shorebird instead of `flutter build appbundle`:
 
@@ -196,13 +200,13 @@ today was not, so **one more normal Play build is needed**.
 4. Mark the exact code, which step 1 of every fix needs:
 
    ```bash
-   git tag release-1.2.0+111
+   git tag release-1.2.1+111
    ```
 
 5. Upload the `.aab` file it made to Google Play as usual.
 
 ## If the server itself is the problem
 
-Go back to the previous deploy on Render. If the new server has already saved
-data, use the branch `rollback/old-server-new-columns`: the older server refuses
-to start on that data.
+Deploy the branch `rollback/old-server-new-columns`. Do not use Render's Rollback
+button to go back to a deploy from before 31 December 2026: those miss security
+fixes.
